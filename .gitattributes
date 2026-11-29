@@ -1,0 +1,12 @@
+# Store text files with LF in the repository; each platform's git settings
+# decide the working-tree line endings. Prevents LF/CRLF churn showing up as
+# modifications when files are rewritten by tools on Windows.
+* text=auto
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
