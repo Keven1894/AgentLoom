@@ -3,7 +3,7 @@
 **Executable governance framework for builder agents** — knowledge graphs, propose→review→accept,
 Tier-A validators, and a human review dashboard.
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17561540.svg)](https://doi.org/10.5281/zenodo.20650518)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17561540.svg)](https://doi.org/10.5281/zenodo.17561540)
 ![Code: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)
 ![Docs: CC BY-NC 4.0](https://img.shields.io/badge/Docs-CC%20BY--NC%204.0-lightgrey.svg)
 
@@ -198,9 +198,9 @@ Full narrative: [dual-helix-clarification.md](docs/dual-helix-clarification.md) 
   author = {Guan, Boyuan (Keven) and Juh{\'a}sz, Levente and Cui, Wencong},
   title = {AgentLoom: Executable Governance Framework for Builder Agents},
   year = {2026},
-  version = {3.0.0},
+  version = {3.1.0},
   url = {https://github.com/Keven1894/AgentLoom},
-  doi = {10.5281/zenodo.20650518}
+  doi = {10.5281/zenodo.24698059}
 }
 ```
 
