@@ -217,10 +217,11 @@ Repeat (continuous learning with continuous governance)
 |--------------|---------------------|------------------------|
 | Research roadmap | ✅ Core content | 📖 Cross-reference |
 | Framework methodology | ✅ Complete specification | 📖 Integration guide |
-| Governance protocols | 📖 Integration requirements | ✅ Complete specification |
+| Governance principles and per-field placements | 📖 Integration requirements | ✅ Complete specification (`core/governance/`, domain packs) |
+| Execution mechanisms that enforce them (effect gating, idempotency, memory boundaries, contract surfaces) | ✅ Specification (`docs/builder/execution/`); code in agentloom-runtime | 📖 Cross-reference |
 | Case studies (technical) | ✅ Engineering implementation | 📖 Governance aspects |
 | Rule templates | 📖 Examples for context | ✅ Comprehensive library |
-| Experimental code | ✅ Framework components | ✅ Governance runtime |
+| Code | ✅ Framework components; runtime code in agentloom-runtime | — (specification and templates only) |
 | Publication drafts | ✅ Framework papers | ✅ Governance papers |
 | Documentation site | ✅ Engineering guide | ✅ Governance guide |
 
@@ -228,6 +229,12 @@ Repeat (continuous learning with continuous governance)
 
 - ✅ Primary/authoritative content
 - 📖 Cross-reference or integration guide
+
+*Allocation revised November 2026: co-agenticOS holds principles and per-field rules; the mechanisms that enforce them at run time moved to AgentLoom and agentloom-runtime.*
+
+### 4.3 The strands at the level of one role
+
+The dual helix also describes how a single role in a multi-agent system matures: the engineering strand grows its capability (prompt → retrieval → distilled model), and the governance strand decides what may be promoted from trace to memory to model. See the [role maturity ladder](../research/role-maturity-ladder.md).
 
 ---
 
