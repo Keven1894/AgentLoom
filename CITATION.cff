@@ -11,7 +11,6 @@ contributors:
     email: levente.juhasz@ufl.edu
   - family-names: Cui
     given-names: Wencong
-    email: wecui@fiu.edu
 title: "AgentLoom: Executable Governance Framework for Builder Agents"
 abstract: >
   AgentLoom v3 is a runnable framework for knowledge-graph-grounded agent governance:

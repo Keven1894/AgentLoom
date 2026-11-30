@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "https://agentic-ai.dev/schemas/project-graph.json",
     "title": "Project Knowledge Graph (RESERVED — not currently in use)",
-    "description": "JSON Schema for a project-graph node type. NOT used by the workshop's 6-KG model (builder x domain x {skills, knowledge, behaviors}). Kept here for forward-compatibility with envistor-data's project-graph concept; if the workshop ever introduces a project layer, this schema can be activated by adding a TARGETS entry to src/agentloom/kg/validate_schemas.py. Until then, validate_schemas.py does NOT load this file.",
+    "description": "JSON Schema for a project-graph node type. NOT used by the workshop's 6-KG model (builder x domain x {skills, knowledge, behaviors}). Kept here for forward-compatibility with a deployment-level project graph; if the workshop ever introduces a project layer, this schema can be activated by adding a TARGETS entry to src/agentloom/kg/validate_schemas.py. Until then, validate_schemas.py does NOT load this file.",
     "type": "object",
     "required": [
         "graphType",

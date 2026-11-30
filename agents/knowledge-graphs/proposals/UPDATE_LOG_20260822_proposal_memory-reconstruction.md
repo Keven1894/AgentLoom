@@ -1,7 +1,7 @@
 # UPDATE_LOG: Proposal — Memory Reconstruction
 
 **Date**: 2026-08-22
-**Author (agent)**: envita-builder
+**Author (agent)**: builder
 **Slug**: memory-reconstruction
 **Proposed node type**: knowledge
 **Target graph**: builder-knowledge

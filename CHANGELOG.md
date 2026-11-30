@@ -26,6 +26,49 @@ ecosystem split (co-agenticOS → AgentLoom → agentloom-runtime → workshop).
 
 ---
 
+## 3.1.0 — 2026-11-30
+
+The framework review of November 2026: memory and retrieval as the core, the
+execution mechanisms that enforce co-agenticOS's governance principles, and the
+skill contract as code.
+
+### Added
+- **`agentloom-skills`** (`src/agentloom/skills/`): the skill contract as code.
+  A skill is a procedure (one Markdown file with Agent Skills frontmatter); code is
+  an optional capability. Invariants S1–S8, one-way sync from skill files to graph
+  nodes and host pointer files (`sync --check` fails on drift), configuration in
+  `.agentloom/skills.json`. `make skills-validate` is part of `validate-all`.
+- **General skill set** in the builder role: software-engineering pack
+  (`code-quality-check`, `git-workflow`) and `benchmark-llm-providers`.
+- **Execution boundaries** (`docs/builder/execution/`): effect gating,
+  intent-scoped idempotency, memory boundary enforcement, published contract
+  surfaces, each with its maturity stated.
+- **Architecture**: memory and retrieval (the four tiers, store catalog,
+  federated retrieval, and what agentloom-runtime ships today), host rule
+  projection, agent service descriptor (MCP and GAS bindings); research note on
+  the role maturity ladder.
+- **Protocols**: knowledge propagation lifecycle (instance manifest, distribution
+  ledger, single-skill quiz) and the promotion path with its cross-repository gate.
+- Eleven knowledge-graph proposals for the new documents (awaiting review).
+
+### Changed
+- A skill is a procedure; executable code is a capability (architecture page;
+  the behavior `every-skill-must-have-script` now reads "must have a procedure
+  file"; id unchanged). The six builder skills gained frontmatter.
+- Case-study contributions must show evidence of real use and apply the
+  framework's Stage 0–4; co-authorship is offered after review, not automatically.
+- Repository allocation between co-agenticOS (principles, domain packs) and
+  AgentLoom / agentloom-runtime (enforcement mechanisms) updated.
+- New dependency: `pyyaml`.
+
+### Fixed
+- The seven builder behavior files referenced by the behaviors graph were missing;
+  restored.
+- Institution names, internal hosts, people's institutional addresses, an agent
+  mailbox address and private-repository links removed from public text.
+
+---
+
 ## 3.0.0 — 2026-06-11
 
 ### Added

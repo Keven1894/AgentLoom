@@ -395,7 +395,7 @@ Authors: Guan, B., Smith, J., Jones, A., & Lee, K.
 
 ### Co-Authorship Criteria
 
-**Automatic co-authorship if:**
+**Co-authorship may be offered if** (decided after review, never automatic):
 - ✅ Substantial case study contribution (validated implementation)
 - ✅ Novel patterns or insights documented
 - ✅ Significant metrics and evidence provided
@@ -518,6 +518,8 @@ After case study is merged:
 
 ### Technical Validity
 
+- [ ] Evidence of real use is provided and can be opened (repository, rule files or knowledge graph, run logs, deployment)
+- [ ] The framework's Stage 0–4 are applied to the project, not used as labels for unrelated work steps
 - [ ] Framework application is correct
 - [ ] Stage identification is accurate
 - [ ] Implementation details are sound
@@ -593,7 +595,7 @@ Include:
 
 **A:**
 
-**Automatic co-authorship:**
+**Co-authorship may be offered for:**
 - Substantial case study (production validated, novel insights)
 - Active collaboration on paper writing
 - Significant contribution to framework understanding

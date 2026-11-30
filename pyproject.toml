@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentloom"
-version = "3.0.0"
+version = "3.1.0"
 description = "Executable governance framework for builder agents: knowledge graphs, propose-review-accept, Tier-A validators, and a human review dashboard. Generalized from production research data lifecycle management practice."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -29,6 +29,7 @@ dependencies = [
     "jsonpatch>=1.33,<2",
     "fastapi>=0.110,<1",
     "uvicorn[standard]>=0.27,<1",
+    "pyyaml>=6,<7",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +45,7 @@ Repository = "https://github.com/Keven1894/AgentLoom"
 agentloom-validate = "agentloom.validators.run_all:main"
 agentloom-kg-validate = "agentloom.kg.validate_all:main"
 agentloom-sync-clinerules = "agentloom.sync_clinerules:main"
+agentloom-skills = "agentloom.skills.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

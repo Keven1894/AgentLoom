@@ -18,7 +18,7 @@
       "type": "skill",
       "name": "Propose KG Node",
       "category": "kg-tools",
-      "description": "Agent-callable; writes candidate node JSON + UPDATE_LOG to proposals/.",
+      "description": "File a candidate knowledge-graph node (skill, knowledge or behavior) as a proposal for human review, without changing the canonical graph. Use when you meet an undocumented data quirk, a procedure repeated in two or more places, a mistake made twice, or a corner case worth recording.",
       "path": "agents/skills/builder/skill-propose-node.md",
       "parent": "skill:builder:root",
       "links": {
@@ -27,14 +27,18 @@
           "knowledge:builder:kg-update-log-template",
           "knowledge:builder:kg-node-schema"
         ]
-      }
+      },
+      "status": "production",
+      "capabilities": [
+        "src/agentloom/kg/propose_node.py"
+      ]
     },
     {
       "id": "skill:builder:validate-kg",
       "type": "skill",
       "name": "Validate KG",
       "category": "kg-tools",
-      "description": "Run schema + integrity validators over all 6 active KGs.",
+      "description": "Run the schema and integrity validators over all knowledge graphs in one command. Use before committing any knowledge-graph change, and whenever CI reports a graph failure.",
       "path": "agents/skills/builder/skill-validate-kg.md",
       "parent": "skill:builder:root",
       "links": {
@@ -42,14 +46,18 @@
           "knowledge:builder:kg-node-schema",
           "knowledge:builder:governance-tiers"
         ]
-      }
+      },
+      "status": "production",
+      "capabilities": [
+        "src/agentloom/kg/validate_all.py"
+      ]
     },
     {
       "id": "skill:builder:wire-validator",
       "type": "skill",
       "name": "Wire Validator",
       "category": "kg-tools",
-      "description": "Scaffold a Tier-A validator script and link it into a behavior node.",
+      "description": "Scaffold the validator script for a behavior that declares an enforcement tier, and link the two in the behavior node. Use after writing a new non-soft behavior. Not yet implemented: wire validators by hand meanwhile.",
       "path": "agents/skills/builder/skill-wire-validator.md",
       "parent": "skill:builder:root",
       "links": {
@@ -57,14 +65,15 @@
           "knowledge:builder:validator-authoring-guide",
           "knowledge:builder:governance-tiers"
         ]
-      }
+      },
+      "status": "development"
     },
     {
       "id": "skill:builder:emit-cline",
       "type": "skill",
       "name": "Emit Cline Format",
       "category": "transpiler",
-      "description": "Compile canonical KG into Cline platform-native rules + settings.",
+      "description": "Compile the canonical knowledge graph (skills, knowledge, behaviors) into Cline's native rule files. Use when a Cline workspace must receive the agent. Not yet implemented; the contract is documented.",
       "path": "agents/skills/builder/skill-emit-cline.md",
       "parent": "skill:builder:root",
       "links": {
@@ -72,14 +81,15 @@
           "knowledge:builder:agentloom-architecture",
           "knowledge:builder:kg-node-schema"
         ]
-      }
+      },
+      "status": "development"
     },
     {
       "id": "skill:builder:emit-claude-code",
       "type": "skill",
       "name": "Emit Claude Code Format",
       "category": "transpiler",
-      "description": "Compile canonical KG into Claude Code .claude/skills/ + AGENTS.md + CLAUDE.md.",
+      "description": "Compile the canonical knowledge graph into Claude Code's native format (skills folder, AGENTS.md, CLAUDE.md). Use when a Claude Code workspace must receive the agent. Not yet implemented; the contract is documented.",
       "path": "agents/skills/builder/skill-emit-claude-code.md",
       "parent": "skill:builder:root",
       "links": {
@@ -87,14 +97,15 @@
           "knowledge:builder:agentloom-architecture",
           "knowledge:builder:kg-node-schema"
         ]
-      }
+      },
+      "status": "development"
     },
     {
       "id": "skill:builder:audit-catalog-ui",
       "type": "skill",
-      "name": "Audit catalog UI against storytelling + JSON-LD rules",
+      "name": "Audit Catalog UI",
       "category": "catalog-tools",
-      "description": "User-facing audit tool that walks starter/*/index.html, runs both the visible-section check and the JSON-LD check, prints grouped violations with hints. Complements (does not replace) the two CI-facing Tier-A validators by giving developers actionable feedback in one command.",
+      "description": "Audit a data-catalog HTML page for its required visible sections and its Schema.org Dataset JSON-LD in one pass, with a hint for each violation. Use when a catalog page fails CI. Not yet implemented.",
       "path": "agents/skills/builder/skill-audit-catalog-ui.md",
       "parent": "skill:builder:root",
       "links": {
@@ -102,7 +113,41 @@
           "knowledge:builder:data-catalog-ui-storytelling",
           "knowledge:builder:dataset-jsonld-discovery"
         ]
-      }
+      },
+      "status": "development"
+    },
+    {
+      "id": "skill:builder:benchmark-llm-providers",
+      "type": "skill",
+      "name": "Benchmark Language-Model Providers",
+      "description": "Choose a model for a batch language-model pipeline by benchmarking candidate providers on a small, ground-truth-audited pilot set - quality gates first, then cost. Use before scaling any batch pipeline (classification, extraction, metadata enrichment), and when a new model generation ships.",
+      "category": "evaluation",
+      "path": "agents/skills/builder/skill-benchmark-llm-providers.md",
+      "status": "production",
+      "parent": "skill:builder:root",
+      "links": {}
+    },
+    {
+      "id": "skill:builder:code-quality-check",
+      "type": "skill",
+      "name": "Code Quality Check",
+      "description": "Check code before it is committed - lint, format, type-check, a basic security scan and the test suite - and explain every finding in plain words. Use before every commit that changes code, and when CI reports a lint, type or test failure.",
+      "category": "software-engineering",
+      "path": "agents/skills/builder/skill-code-quality-check.md",
+      "status": "development",
+      "parent": "skill:builder:root",
+      "links": {}
+    },
+    {
+      "id": "skill:builder:git-workflow",
+      "type": "skill",
+      "name": "Git Workflow",
+      "description": "Run everyday Git work safely - branch, commit with clear messages, keep the branch current, open a pull request - following the team's conventions and never rewriting shared history. Use for any change that will be committed, and whenever a person asks to save, share or publish work in a repository.",
+      "category": "software-engineering",
+      "path": "agents/skills/builder/skill-git-workflow.md",
+      "status": "development",
+      "parent": "skill:builder:root",
+      "links": {}
     }
   ],
   "metadata": {

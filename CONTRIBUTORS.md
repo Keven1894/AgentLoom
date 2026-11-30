@@ -41,7 +41,6 @@ This project exists thanks to all the people who contribute to advancing product
 **Dr. Wencong Cui**
 
 - **Role:** UCGIS 2026 workshop co-organizer
-- **Email:** <wecui@fiu.edu>
 - **GitHub:** [@Vincent-Cui](https://github.com/Vincent-Cui)
 - **Contributions:**
   - UCGIS 2026 workshop co-organization

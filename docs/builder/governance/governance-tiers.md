@@ -60,14 +60,14 @@ Tier B validators are introduced in Phase 5 of the workshop sprint, not in Phase
 **What it catches**:
 - Workflow invariants: every PR has a linked plan doc, every accepted proposal has an UPDATE_LOG, every commit modifying a KG passes both validators
 - Cross-system invariants: dashboard `/timeline` row count matches `git log agents/knowledge-graphs/UPDATE_LOG_*` count, schema files in repo match the ones referenced by the deployed validator
-- Drift invariants: no schema in the repo diverges from the corresponding canonical schema in the upstream `envistor-data` reference
+- Drift invariants: no schema in the repo diverges from the corresponding canonical schema in the upstream reference deployment
 
 **Cost**: Higher. Often involves orchestration (querying GitHub, running git commands, comparing files across repos).
 
 **Examples**:
 - `every-pr-modifying-kg-runs-both-validators` (CI workflow check)
 - `every-accepted-proposal-has-update-log` (post-merge hook)
-- `schema-drift-from-envistor` (scheduled comparison)
+- `schema-drift-from-upstream` (scheduled comparison)
 
 Tier C validators are introduced in Phase 5+ of the workshop sprint.
 

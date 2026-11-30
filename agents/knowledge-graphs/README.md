@@ -1,8 +1,7 @@
 # Knowledge Graphs — `ucgis-agentloom-2026`
 
-Two roles × three graph types = **6 KG files**. The split mirrors the
-[`envistor-data`](https://github.com/Keven1894/envistor-data) production setup,
-adapted to workshop scope.
+Two roles × three graph types = **6 KG files**. The split mirrors a reference production deployment (EnviStor / Envita, whose repository is
+private), adapted to workshop scope.
 
 | Role | Skills graph | Knowledge graph | Behaviors graph |
 | --- | --- | --- | --- |
@@ -20,11 +19,11 @@ adapted to workshop scope.
 - **Knowledge** (array key: `nodes`) — Domain facts, schemas, conventions, gotchas. Each node has a `path` field pointing at a `.md` file under `docs/builder/...` or `docs/domain/...`.
 - **Behaviors** (array key: `behaviors`) — Rules with executable validators. Each behavior has YAML frontmatter declaring its enforcement tier (`hard | test | process | soft`) + a path to its validator (Tier ≠ soft).
 
-The **Schema reference** is in [`SCHEMA.md`](./SCHEMA.md) (ported verbatim from `envistor-data`; workshop-irrelevant fields like `team_members` are tolerated but unused).
+The **Schema reference** is in [`SCHEMA.md`](./SCHEMA.md) (ported verbatim from the reference deployment; workshop-irrelevant fields like `team_members` are tolerated but unused).
 
 ## Validation
 
-Two complementary validators (both ported from `envistor-data`):
+Two complementary validators (both ported from the reference deployment):
 
 ```bash
 # Cross-platform unified runner — exit 0 iff both pass
@@ -67,7 +66,7 @@ The directory `agents/knowledge-graphs/proposals/` holds candidate nodes the bui
 4. Human reviews the diff; on accept: `python src/agentloom/kg/accept_proposal.py <slug>` (which delegates to `kg_editor.py` with auto-backup)
 5. Accepted proposal is removed from `proposals/`; the `UPDATE_LOG` is committed to git as the audit trail
 
-The `proposals/` directory + `UPDATE_LOG_*` files are the workshop's **provenance trail** — what makes the dual-helix "governance" strand visible and reviewable. See [`docs/plan/todo/2026-05-18-builder-first-envita-reuse-decision.md`](https://github.com/Keven1894/envistor-data/blob/main/docs/plan/todo/2026-05-18-builder-first-envita-reuse-decision.md) (in the planning repo) for the design rationale.
+The `proposals/` directory + `UPDATE_LOG_*` files are the workshop's **provenance trail** — what makes the dual-helix "governance" strand visible and reviewable. The design rationale is recorded in the maintainers' private planning repository.
 
 ## Status
 
@@ -76,7 +75,7 @@ Phase 1 Day 1 closed 2026-05-18 (ahead of schedule, commit `fcbc647`):
 - ✅ KG infrastructure ported from Envita (validator, schema validator, kg_editor, 5 schemas)
 - ✅ 6 empty KG skeletons in place
 - ✅ `make kg-validate` exits 0
-- ✅ Schemas reconciled grade-A clean upstream (8/8 PASS in envistor) and synced here
+- ✅ Schemas reconciled grade-A clean upstream (8/8 PASS in the reference deployment) and synced here
 - ✅ Workshop-scoped `MAINTENANCE.md` written
 - ⏳ Builder-KG bootstrap content (15 meta nodes) — Day 2 (May 20, possibly earlier)
 - ⏳ `propose_node.py` + dashboard MVP — Day 3 (May 21)

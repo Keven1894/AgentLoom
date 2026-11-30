@@ -1,3 +1,13 @@
+---
+name: audit-catalog-ui
+description: Audit a data-catalog HTML page for its required visible sections and its Schema.org Dataset JSON-LD in one pass, with a hint for each violation. Use when a catalog page fails CI. Not yet implemented.
+metadata:
+  id: skill:builder:audit-catalog-ui
+  category: catalog-tools
+  status: development
+  audience: builder
+---
+
 # Skill: Audit Catalog UI
 
 **ID**: `skill:builder:audit-catalog-ui`

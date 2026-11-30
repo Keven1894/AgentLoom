@@ -41,7 +41,7 @@ PROJECT STATUS REPORT - 2025-11-12
 
 WORK PROJECTS:
 - DIVA: 5 commits (7 days) → REVIEW (new feature detected)
-- FIU Platform: 2 commits (3 days) → SKIP (bug fixes)
+- Project A: 2 commits (3 days) → SKIP (bug fixes)
 - EnviStor Data: 0 commits → OK
 ...
 
@@ -92,7 +92,7 @@ def update_dossier(project, dossier_number, reason):
 
 ```json
 {
-  "project_name": "fiugis-agent-platform",
+  "project_name": "project-c-agent-platform",
   "extraction_version": "1.0",
   "initial_extraction_date": "2025-11-12",
   "last_updated": "2025-11-12",
@@ -125,7 +125,7 @@ def update_dossier(project, dossier_number, reason):
 
 **Example:**
 ```markdown
-#### FIU Multi-Agent Platform ⭐
+#### Project A: Multi-Agent Platform ⭐
 - **Extracted:** 2025-11-12 (v1.0)
 - **Last Review:** 2025-11-12
 - **Next Review:** 2025-12-12 (monthly)
@@ -149,7 +149,7 @@ def update_dossier(project, dossier_number, reason):
 
 ### High-Velocity Projects (Weekly Updates)
 
-**Projects:** FIU Platform, EnviStor Dev, Fiugis Dev Agent
+**Projects:** Project A, Project B, Project C
 
 **Why:** Active development, frequent changes, high research value
 

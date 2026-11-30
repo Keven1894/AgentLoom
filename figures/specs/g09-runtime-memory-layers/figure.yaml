@@ -23,12 +23,10 @@ required_labels:
   - graph-RAG
   - Governance
 constraints:
-  - No MySQL envita_prod, no Envita names, no internal hostnames.
+  - No database or table names, no Envita names, no internal hostnames.
 forbidden_text:
   - Envita
   - EnviStor
-  - envita_prod
-  - MySQL envita
 output:
   model: gpt-image-2
   size: 2048x1152

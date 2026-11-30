@@ -121,7 +121,7 @@ With **100% extraction complete** (13 of 13 projects), we now need a strategy fo
 **Instead of:** Full re-extraction for every change  
 **Do:** Incremental updates where possible
 
-**Example: FIU Platform adds new agent**
+**Example: Project A adds a new agent**
 
 **Affected:**
 - Dossier 02: AI Agents & Intent System (UPDATE)

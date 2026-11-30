@@ -26,9 +26,7 @@ required_labels:
   - Anti-pattern
 forbidden_text:
   - Envita
-  - envita_prod
   - wencong-assistant
-  - MySQL envita
 output:
   model: gpt-image-2
   size: 2048x1152
