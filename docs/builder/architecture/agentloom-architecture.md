@@ -33,7 +33,7 @@ Tracks are **not orthogonal** — a skill *implements* one or more behaviors, a 
 
 Each agent built with AgentLoom has at least two roles:
 
-- **`role-builder`** — meta-knowledge: "what AgentLoom is, how to author a skill / knowledge / behavior, how to propose new nodes." Stable; changes only when the framework itself evolves.
+- **`role-builder`** — meta-knowledge: "what AgentLoom is, how to author a skill / knowledge / behavior, how to propose new nodes." Stable; changes only when the framework itself evolves. It also carries AgentLoom's **general skill set**, the skills every AgentLoom agent is trained in for building and operating agents: a software-engineering pack (code quality, Git workflow) and evaluation skills (model benchmarking), so that people without software training can build products with the agent.
 - **`role-domain`** — domain-specific knowledge: "how to ingest USGS Earthquakes, how to render points on MapLibre, how to publish FAIR metadata." Grows with the agent's experience.
 
 Roles are physical KG-file separation. Each role has its own `<role>-{skills,knowledge,behaviors}-graph.json`. A `master-graph.json` (the registry) maps roles to their graph files.

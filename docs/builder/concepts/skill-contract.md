@@ -54,8 +54,9 @@ agentloom-skills sync --check      # exit 1 if nodes or pointers are stale
 agentloom-skills sync              # write node contract fields and pointer files
 ```
 
-`sync` owns only the contract fields of a node. Links, parents and new kinds of node still go through
-the [propose-review protocol](../protocols/propose-review-protocol.md). Retired skills keep their file
+`sync` owns only the contract fields of a node, and creates the node when a new skill file appears;
+the pull request that adds the file is the review. Links between nodes, and knowledge and behavior
+nodes, still go through the [propose-review protocol](../protocols/propose-review-protocol.md). Retired skills keep their file
 and node, so references to them still resolve.
 
 ## Configuration
