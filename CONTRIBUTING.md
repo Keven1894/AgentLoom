@@ -61,13 +61,17 @@ git push origin case-study-[your-domain]
 
 - ✅ Must apply the framework to a real project (not theoretical)
 - ✅ Must document all 5 stages or explain current stage
+- ✅ Must show **evidence of real use that a reviewer can open**: a repository, the agent's rule files or
+  knowledge graph, run logs, or a deployment (redacted where needed)
+- ✅ Must map the work to the framework's own stages (0 system prompt, 1 documentation, 2 indexing and
+  metadata, 3 retrieval, 4 fine-tuning); renaming one's own work steps as "stages" is not a framework application
 - ✅ Must provide metrics and evidence
 - ✅ Must use AI-agent-enabled workflow (Cursor or similar)
 - ✅ Must follow case study template
 
 **Benefits:**
 
-- 🎓 Co-authorship opportunity on research papers
+- 🎓 Co-authorship on research papers may be offered after review, by the criteria in the Case Studies Guide
 - 📢 Visibility in framework documentation
 - 🤝 Collaboration with framework creators
 - 🏆 Attribution in CONTRIBUTORS.md and git history
@@ -224,7 +228,9 @@ Significant documentation (new guides, major sections, comprehensive updates):
 - ✅ Framework stages clearly documented
 - ✅ Used AI-agent-enabled workflow
 
-**Co-Authorship:** Substantial case study contributions are eligible for co-authorship on research papers. See [Case Studies README](docs/case-studies/README.md) for policy.
+**Co-Authorship:** Substantial, reviewed case study contributions may be offered co-authorship on research papers; it is decided after review, never automatic. See [Case Studies README](docs/case-studies/README.md) for policy.
+
+Submissions without evidence of real use, or that do not apply the framework's stages, are closed with a short explanation.
 
 ---
 
