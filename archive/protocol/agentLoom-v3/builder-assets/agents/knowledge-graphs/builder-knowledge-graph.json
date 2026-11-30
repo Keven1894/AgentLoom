@@ -232,13 +232,13 @@
       "type": "document",
       "title": "3-Track Architecture Pattern",
       "description": "GOLD! This is the 3-track architecture pattern we use. Path: 'docs/developer/agent-design/3-track-architecture.md'. Referenced by agent-development workflow. This is a universal builder pattern that we already use in Manager Agent. MUST extract.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/agent-design/3-track-architecture.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -247,13 +247,13 @@
       "type": "document",
       "title": "Knowledge Graph Design Pattern",
       "description": "GOLD! KG design documentation. Referenced by KG integrity behavior and KG management skills. Universal pattern for how to design and maintain knowledge graphs. MUST extract.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/agent-design/knowledge-graphs.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -262,13 +262,13 @@
       "type": "document",
       "title": "Behavior Design Pattern",
       "description": "GOLD! Universal pattern for designing agent behaviors. Path: 'docs/developer/agent-design/behavior-design.md'. Referenced by agent-development workflow. This is exactly what we need for builder patterns.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/agent-design/behavior-design.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -277,13 +277,13 @@
       "type": "document",
       "title": "Skill Design Pattern",
       "description": "GOLD! Universal pattern for designing agent skills. Referenced by skill-creation workflow. Essential builder pattern documentation.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/agent-design/skill-design.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -292,13 +292,13 @@
       "type": "document",
       "title": "Markdown Conventions",
       "description": "GOLD! Universal markdown conventions for documentation. Referenced by documentation-first behavior. We use markdown extensively in Manager Agent - this is highly relevant.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/implementation/markdown-conventions.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -307,13 +307,13 @@
       "type": "document",
       "title": "JSON Schema Patterns",
       "description": "GOLD! Universal JSON schema patterns. Related to KG design. Referenced by JSON validation and KG integrity skills. We use JSON extensively for KGs - highly relevant.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/implementation/json-schemas.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -322,13 +322,13 @@
       "type": "document",
       "title": "Developer Patterns Folder",
       "description": "GOLD! Universal patterns folder containing: content-extraction, graph-construction, cross-linking, validation. All universal builder patterns.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/patterns",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -337,13 +337,13 @@
       "type": "document",
       "title": "Graph Construction Pattern",
       "description": "GOLD! Universal pattern for constructing knowledge graphs. Related to KG design. Referenced by auto-integrate skill. This is exactly what we're doing with Manager Agent KGs!",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/patterns/graph-construction.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -352,13 +352,13 @@
       "type": "document",
       "title": "Cross-Linking Pattern",
       "description": "GOLD! Universal pattern for cross-linking between KG tracks. Referenced by intelligent-linking and validate-cross-track skills. We use this in Manager Agent!",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/patterns/cross-linking.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -367,13 +367,13 @@
       "type": "document",
       "title": "Validation Pattern",
       "description": "GOLD! Universal validation patterns. Referenced by testing-validation workflow. We just built KG validation - highly relevant!",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 1.0,
       "path": "docs/builder/patterns/validation.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -382,13 +382,13 @@
       "type": "document",
       "title": "Agent Design Documentation",
       "description": "Universal agent design documentation. Contains: 3-track-architecture, knowledge-graphs, behavior-design, skill-design. All universal builder patterns applicable to any agent project.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 0.95,
       "path": "docs/builder/agent-design",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -397,13 +397,13 @@
       "type": "document",
       "title": "File Processing Patterns",
       "description": "Universal pattern for processing different file types (PDF, Word, HTML). Referenced by knowledge-extraction workflow and processing skills. Applicable to any agent that processes documents.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 0.95,
       "path": "docs/builder/implementation/file-processing.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     },
@@ -412,13 +412,13 @@
       "type": "document",
       "title": "Content Extraction Pattern",
       "description": "Universal pattern for extracting content from documents. Referenced by knowledge-extraction workflow. Applicable to any agent that processes knowledge sources.",
-      "source_project": "fiu-teaching-agent",
+      "source_project": "teaching-agent",
       "extracted_date": "2025-11-30",
       "confidence": 0.95,
       "path": "docs/builder/patterns/content-extraction.md",
       "links": {
         "extracted_from": [
-          "proj:work:fiu-teaching-agent"
+          "proj:work:teaching-agent"
         ]
       }
     }

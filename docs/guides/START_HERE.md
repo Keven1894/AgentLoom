@@ -328,7 +328,6 @@ Knowledge Growth                        Bounded Autonomy
 
 - **Main Repo:** <https://github.com/Keven1894/AgentLoom>
 - **Governance Repo:** <https://github.com/Keven1894/co-agenticOS>
-- **Author Website:** <https://giscloud.fiu.edu/gis/about/faculty-and-staff/boyuan-guan/>
 - **DOI:** 10.5281/zenodo.17561541
 
 ---

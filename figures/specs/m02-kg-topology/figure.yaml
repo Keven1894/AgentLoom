@@ -32,8 +32,6 @@ constraints:
   - Domain row must look empty/minimal.
 forbidden_text:
   - Envita
-  - role-envistor-curator
-  - envita_prod
 output:
   model: gpt-image-2
   size: 2048x1152

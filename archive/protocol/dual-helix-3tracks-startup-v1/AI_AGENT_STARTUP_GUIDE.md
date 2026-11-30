@@ -3,7 +3,7 @@
 
 **Version**: 1.0  
 **Created**: November 2025  
-**Based on**: FIU Teaching Agent Architecture
+**Based on**: a university teaching-agent architecture
 
 ---
 
@@ -76,7 +76,7 @@ Before writing any code, answer these questions:
 
 ### Step 2: Define the 3-Track System
 
-The FIU Teaching Agent uses a **3-Track Architecture**:
+The teaching agent uses a **3-Track Architecture**:
 
 1. **Behaviors Track**: Rules, workflows, policies
 2. **Knowledge Track**: Domain content (courses, docs, etc.)
@@ -862,7 +862,7 @@ Create markdown files following the YAML schema and update docs-graph.json.
 
 - **Questions**: [Your contact/forum]
 - **Issues**: [Issue tracker]
-- **Examples**: See FIU Teaching Agent as reference implementation
+- **Examples**: See the teaching agent as reference implementation
 
 ---
 
@@ -891,7 +891,7 @@ Create markdown files following the YAML schema and update docs-graph.json.
 
 ---
 
-**This guide is based on the FIU Teaching Agent project. For a working example, see: [Repository Link]**
+**This guide is based on a university teaching-agent project.**
 
 **Version History:**
 - 1.0 (Nov 2025): Initial release

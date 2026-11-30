@@ -3,7 +3,7 @@
 **Last Updated**: 2026-05-18
 **Audience**: workshop attendees authoring KG nodes, agents calling the editor, reviewers approving proposals
 
-This is the **operational runbook** for keeping the workshop KGs healthy. For the conceptual overview (memory layers, retrieval routing, the dual-validator architecture), read [`README.md`](README.md) and the source-of-truth methodology doc in the upstream `envistor-data` repo: [`docs/knowledge-graphs/KG_MEMORY_METHODOLOGY.md`](https://github.com/Keven1894/envistor-data/blob/keven/docs/knowledge-graphs/KG_MEMORY_METHODOLOGY.md).
+This is the **operational runbook** for keeping the workshop KGs healthy. For the conceptual overview (memory layers, retrieval routing, the dual-validator architecture), read [`README.md`](README.md) and [`docs/builder/architecture/kg-node-schema.md`](../../docs/builder/architecture/kg-node-schema.md); the source-of-truth methodology lives in the upstream reference deployment (private repository).
 
 ---
 
@@ -36,7 +36,7 @@ Three editing channels, ranked by safety:
 | `domain-knowledge-graph.json` | Workshop content knowledge (source schemas, gotchas) | knowledge | `nodes` |
 | `domain-behaviors-graph.json` | Workshop content rules + validators | behaviors | `behaviors` |
 
-Schemas in `src/agentloom/kg/lib/schemas/`. The **schemas validate STRUCTURE, not TAXONOMY** — they check required fields, types, and the `const graphType`, but do NOT enforce id patterns, exhaustive type enums, or path patterns. Taxonomy is the integrity validator's job, with reviewer judgement as the third rail. (Full rationale in [`KG_VALIDATION_ARCHITECTURE.md`](https://github.com/Keven1894/envistor-data/blob/keven/docs/knowledge-graphs/KG_VALIDATION_ARCHITECTURE.md) upstream.)
+Schemas in `src/agentloom/kg/lib/schemas/`. The **schemas validate STRUCTURE, not TAXONOMY** — they check required fields, types, and the `const graphType`, but do NOT enforce id patterns, exhaustive type enums, or path patterns. Taxonomy is the integrity validator's job, with reviewer judgement as the third rail. (The full rationale is in the upstream reference deployment's validation architecture document (private repository) upstream.)
 
 ---
 
@@ -50,7 +50,7 @@ The builder agent is the primary KG author during Phase 2. The workflow is:
    - `agents/knowledge-graphs/proposals/<timestamp>-<slug>.json` — proposed node payload
    - `agents/knowledge-graphs/UPDATE_LOG_<date>_proposal_<slug>.md` — justification + source-context
 4. Agent opens a PR with label `kg-proposal`
-5. Reviewer (Keven) reviews diff in PR
+5. A maintainer reviews the diff in the PR
 6. **On accept** → `python src/agentloom/kg/accept_proposal.py <slug>` → `kg_editor.add_<type>(...)` → both validators run → both PASS or auto-rollback → proposal file deleted, UPDATE_LOG kept as audit trail
 7. **On reject** → close PR with reason; UPDATE_LOG kept anyway as "considered and rejected" record
 
@@ -118,7 +118,7 @@ Diagnosis order:
 4. **If you backed up before the edit**: `python src/agentloom/kg/rollback_kg.py <kg-file>` restores from the most recent `.bak_*`
 5. **Re-run validator** until PASS
 
-> Full reconciliation methodology: [`docs/plan/completed/2026-05-18-kg-schema-drift-reconciliation-COMPLETE.md`](https://github.com/Keven1894/envistor-data/blob/keven/docs/plan/completed/2026-05-18-kg-schema-drift-reconciliation-COMPLETE.md) (real-world case from upstream).
+> The full reconciliation method comes from a real-world case in the upstream reference deployment (private repository).
 
 ---
 
@@ -131,6 +131,5 @@ Once the workshop infrastructure stabilizes, add `make kg-validate` to a pre-com
 ## See also
 
 - [`README.md`](README.md) — orientation, role + graph-type explanation
-- [`SCHEMA.md`](SCHEMA.md) — node-shape conventions (note: ported verbatim from envistor-data; some fields like `team_members` are tolerated but unused in workshop scope)
-- Upstream methodology: [`docs/knowledge-graphs/KG_MEMORY_METHODOLOGY.md`](https://github.com/Keven1894/envistor-data/blob/keven/docs/knowledge-graphs/KG_MEMORY_METHODOLOGY.md) (4-figure narrative tour)
-- Upstream architecture: [`docs/knowledge-graphs/KG_VALIDATION_ARCHITECTURE.md`](https://github.com/Keven1894/envistor-data/blob/keven/docs/knowledge-graphs/KG_VALIDATION_ARCHITECTURE.md) (dual-validator deep-dive)
+- [`SCHEMA.md`](SCHEMA.md) — node-shape conventions (note: ported verbatim from the reference deployment; some fields like `team_members` are tolerated but unused in workshop scope)
+- Memory methodology: the knowledge-graph memory concepts are summarized in [`docs/builder/architecture/kg-node-schema.md`](../../docs/builder/architecture/kg-node-schema.md)

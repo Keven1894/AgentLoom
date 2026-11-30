@@ -121,4 +121,4 @@ The schema accepts any non-empty string. Reviewers enforce the conventions.
 - `agentloom-architecture.md` — why the 3-track / 2-role split
 - `propose-review-protocol.md` — how new nodes get added safely
 - `validator-authoring-guide.md` — how to write a Tier-A validator
-- The upstream methodology doc embeds 4 figures explaining all of this: `envistor-data/docs/knowledge-graphs/KG_MEMORY_METHODOLOGY.md`
+- The upstream reference deployment's methodology document (private) explains this with four figures

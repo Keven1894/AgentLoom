@@ -376,7 +376,7 @@ Result: PRODUCTION-READY
 ```javascript
 // 1. Email master function
 sendDivaEmail({
-  to: 'user@domain.com',
+  to: 'user@example.org',
   subject: 'Subject',
   body: 'Message',
   html: '<p>Optional HTML</p>',  // optional
@@ -480,7 +480,7 @@ ask_doc.py --model llama3.2:3b "What database does prod use?"
 **DIVA n8n Workflow (Complete Example):**
 
 ```
-Gmail Account: ai.agents.mailer@gmail.com
+Gmail Account: <agent-mailbox>@example.org
        ↓
 ┌──────────────────────────────────────┐
 │ n8n Workflow: Email Request Handler  │
@@ -1337,7 +1337,7 @@ You are [NAME], a [ROLE] for [DOMAIN] at [ORGANIZATION].
 **Example (GIS Domain):**
 ```markdown
 You are a data processing assistant for GIS data analysis 
-at FIU GIS Center.
+at a university GIS research center.
 
 You help researchers process environmental buoy data, detect 
 anomalies, and generate reports.
@@ -1499,7 +1499,7 @@ If docs are outdated, update them.
 import { sendDivaEmail } from './ai-backend/mail/diva_mailer.js';
 
 await sendDivaEmail({ 
-  to: 'user@domain.com', 
+  to: 'user@example.org', 
   subject: 'Subject Line', 
   body: 'Message content',
   html: '<p>Optional HTML version</p>'  // optional
@@ -1574,11 +1574,11 @@ Result: Wrong answer (picks wrong database)
   "relationships": {
     "dev_uses": "localhost",
     "prod_uses": "localhost",
-    "dpantherdb04temp": "mentioned but NOT used"
+    "legacy-db-host": "mentioned but NOT used"
   },
   "criticalFacts": [
     "⚠️ CRITICAL: Both dev and prod use localhost",
-    "⚠️ CRITICAL: dpantherdb04temp is mentioned but NOT actively used",
+    "⚠️ CRITICAL: legacy-db-host is mentioned but NOT actively used",
     "⚠️ CRITICAL: Connection port is 5432 for all"
   ],
   "ambiguities": [
@@ -1589,7 +1589,7 @@ Result: Wrong answer (picks wrong database)
     }
   ],
   "tips": [
-    "dpantherdb04temp appears in comments but is not the active database",
+    "legacy-db-host appears in comments but is not the active database",
     "Look for uncommented values to find active configuration"
   ]
 }
@@ -3057,7 +3057,6 @@ The DIVA case study started exactly where you are now: one person with a problem
 ### Stay Connected
 
 - **Repository:** https://github.com/Keven1894/Agentic-AI-Research-Roadmap
-- **Website:** https://dataversedev.fiu.edu/ai/
 - **Updates:** Watch repository for announcements
 
 ---
@@ -3071,7 +3070,7 @@ This guide is built on the foundation of:
 - **Real-world experience** (successful production deployment)
 
 **Special thanks to:**
-- FIU Library & GIS Center team
+- The university library and GIS team that ran DIVA
 - Dataverse community
 - AI research community
 

@@ -1,7 +1,7 @@
 # Dataverse DIVA Case Study
 
 **Domain:** Digital Libraries & Institutional Repositories  
-**Source Project:** FIU Dataverse — Dataverse Intelligent Virtual Assistant (DIVA)  
+**Source Project:** a university library's Dataverse installation — Dataverse Intelligent Virtual Assistant (DIVA)  
 **Extraction Date:** 2025-11-10 (see archived `inputRAW/digital-library-domain/dataverse-diva/`)  
 **Status:** Production system, 3+ months continuous operation  
 **Primary Contact:** Dr. Boyuan (Keven) Guan (bguan@fiu.edu)
@@ -10,7 +10,7 @@
 
 ## Executive Summary
 
-DIVA is the first production-validated AI agent engineered specifically for managing institutional repository platforms. Operating as both a **virtual system administrator** and **core developer** for FIU’s Dataverse installation, DIVA documents and executes end-to-end workflows, demonstrating the Agentic-AI Engineering Framework in a high-stakes, compliance-heavy environment.
+DIVA is the first production-validated AI agent engineered specifically for managing institutional repository platforms. Operating as both a **virtual system administrator** and **core developer** for a university library’s Dataverse installation, DIVA documents and executes end-to-end workflows, demonstrating the Agentic-AI Engineering Framework in a high-stakes, compliance-heavy environment.
 
 **Key takeaways:**
 - **Domain specialization:** No documented competitors in digital library operations; addresses a 70+ installation Dataverse community.
@@ -96,7 +96,7 @@ These tasks have been added to the project TODO tracker for prioritisation.
 
 ```
 Guan, B. (2025). DIVA: Dataverse Intelligent Virtual Assistant. 
-Florida International University Libraries. https://dataversedev.fiu.edu/ai/
+Case study in AgentLoom, docs/case-studies/dataverse-diva.md.
 ```
 
 For reproducibility, cite this case study as:

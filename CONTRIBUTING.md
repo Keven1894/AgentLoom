@@ -21,7 +21,7 @@ Before contributing, understand that this project consists of two complementary 
 
 Before any push to the public GitHub repos (`AgentLoom`, `agentloom-runtime`,
 `co-agenticOS`), run an internal-info scan on changed paths and require **0 BLOCK**
-(e.g. `Scripts/oss_release/scan_internal_info.py` in the envistor-data workspace).
+(the maintainers' private release scanner).
 Do not commit institution-specific deployment code, credentials, or production data.
 Copyright stays under the maintainer's personal name. Optional contributor metadata belongs in
 `CITATION.cff` when needed for papers — not required on the public README or landing page.

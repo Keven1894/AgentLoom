@@ -42,7 +42,7 @@ Files live at: `agents/knowledge-graphs/UPDATE_LOG_*.md` (committed to git; neve
 # UPDATE_LOG: Proposal — <Node Title>
 
 **Date**: 2026-MM-DD
-**Author (agent)**: <agent name or "human-keven">
+**Author (agent)**: <agent name or "human-<name>">
 **Slug**: <kebab-case-slug>
 **Proposed node type**: skill | knowledge | behavior
 **Target graph**: builder-skills | domain-knowledge | ...
@@ -189,4 +189,4 @@ For changes that affect many nodes at once (schema reconciliation, axis-confusio
 
 - `propose-review-protocol.md` — when and how to propose
 - `governance-tiers.md` — bigger picture of governance layers
-- Real example: `Scripts/migrations/2026-05-18-kg-schema-drift-reconciliation.py` (upstream `envistor-data` repo) and its companion completion doc
+- Real example: a schema-drift reconciliation migration in the upstream reference deployment (private), with its completion record

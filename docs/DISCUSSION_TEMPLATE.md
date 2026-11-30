@@ -176,9 +176,7 @@ Use the Discussions tab to:
 
 **Dr. Boyuan (Keven) Guan**  
 Lead Developer & Research Engineer  
-FIU Library & GIS Center  
-📧 bguan@fiu.edu  
-🌐 https://dataversedev.fiu.edu/ai/
+📧 bguan@fiu.edu
 
 ---
 
@@ -186,7 +184,7 @@ FIU Library & GIS Center
 
 This framework emerged from:
 - Months of real-world agent development
-- Collaboration across FIU Library, GIS Center, CS Department, and DOIT
+- Collaboration across university library, GIS, computer science and IT teams
 - Support from partners including Pelican, OSG, and research collaborators
 - The incredible capabilities of Claude 4.5, GPT-5, and Cursor
 

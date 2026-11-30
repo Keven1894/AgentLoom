@@ -28,8 +28,6 @@ required_labels:
 forbidden_text:
   - Envita
   - EnviStor
-  - envita_prod
-  - MySQL envita
 output:
   model: gpt-image-2
   size: 2048x1152
