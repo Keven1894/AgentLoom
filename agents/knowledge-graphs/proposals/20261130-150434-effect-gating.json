@@ -1,0 +1,18 @@
+{
+  "id": "knowledge:domain:effect-gating",
+  "type": "concept",
+  "data": {
+    "title": "Effect Gating",
+    "description": "Running an agent on several machines duplicates clock- and inbound-triggered effects (two digests, two auto-replies). The rule 'gate effects, not processes' with a registry-resolved master role makes the dangerous case impossible while keeping read-only copies useful. Enforced in the reference deployment; priority item D-A6.",
+    "category": "domain-proposed",
+    "path": "docs/builder/execution/effect-gating.md",
+    "tags": [
+      "domain",
+      "proposed"
+    ]
+  },
+  "relationships": {
+    "parent": "knowledge:builder:execution-boundaries",
+    "children": []
+  }
+}

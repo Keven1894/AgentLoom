@@ -1,0 +1,18 @@
+{
+  "id": "knowledge:domain:intent-scoped-idempotency",
+  "type": "concept",
+  "data": {
+    "title": "Intent-Scoped Idempotency",
+    "description": "Classical idempotency assumes the client resends the same request; a model rewrites its retry. Keys must come from what the model read, only exact matches suppress, and the tool must return a determinate non-error outcome for duplicates. Observe-only in the reference deployment.",
+    "category": "domain-proposed",
+    "path": "docs/builder/execution/intent-scoped-idempotency.md",
+    "tags": [
+      "domain",
+      "proposed"
+    ]
+  },
+  "relationships": {
+    "parent": "knowledge:builder:execution-boundaries",
+    "children": []
+  }
+}
