@@ -10,7 +10,7 @@ Tier-A validators, and a human review dashboard.
 **Documentation:** https://keven1894.github.io/AgentLoom/
 
 **Author:** Dr. Boyuan (Keven) Guan ([@Keven1894](https://github.com/Keven1894))  
-**Version:** 3.0.0 (executable framework sync, June 2026)
+**Version:** 3.1.0 (framework review: memory and retrieval, execution boundaries, skill contract; November 2026)
 
 **Project status:** Personal open-source research software. Patterns were generalized from production **research data lifecycle management** at an
 academic library (10+ governed agents, 100+ TB under management; historical aerial
@@ -75,7 +75,8 @@ Two consumption modes:
    your project's knowledge through the propose-review workflow below.
 2. **As a tool.** `pip install -e .` gives you the governance CLI anywhere:
    `agentloom-validate` (Tier-A behavior validators), `agentloom-kg-validate`
-   (KG schema + integrity), and `agentloom-sync-clinerules` (host-rule sync).
+   (KG schema + integrity), `agentloom-skills` (skill contract: validate and sync), and
+   `agentloom-sync-clinerules` (host-rule sync).
 
 For a worked, forkable instance built this way, see the
 [UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop).
