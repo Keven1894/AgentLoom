@@ -1,3 +1,15 @@
+---
+name: propose-node
+description: File a candidate knowledge-graph node (skill, knowledge or behavior) as a proposal for human review, without changing the canonical graph. Use when you meet an undocumented data quirk, a procedure repeated in two or more places, a mistake made twice, or a corner case worth recording.
+metadata:
+  id: skill:builder:propose-node
+  category: kg-tools
+  status: production
+  audience: builder
+  capabilities:
+  - src/agentloom/kg/propose_node.py
+---
+
 # Skill: Propose KG Node
 
 **ID**: `skill:builder:propose-node`

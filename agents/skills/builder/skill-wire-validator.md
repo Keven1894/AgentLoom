@@ -1,3 +1,13 @@
+---
+name: wire-validator
+description: 'Scaffold the validator script for a behavior that declares an enforcement tier, and link the two in the behavior node. Use after writing a new non-soft behavior. Not yet implemented: wire validators by hand meanwhile.'
+metadata:
+  id: skill:builder:wire-validator
+  category: kg-tools
+  status: development
+  audience: builder
+---
+
 # Skill: Wire Validator
 
 **ID**: `skill:builder:wire-validator`

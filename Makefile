@@ -1,4 +1,4 @@
-.PHONY: help install test kg-validate kg-validate-schemas kg-validate-integrity validate-behaviors validate-all kg-bootstrap dashboard sync-clinerules clean
+.PHONY: help install test kg-validate kg-validate-schemas kg-validate-integrity validate-behaviors validate-all kg-bootstrap dashboard sync-clinerules skills-validate clean
 
 help:
 	@echo "AgentLoom v3 — executable framework targets:"
@@ -31,7 +31,11 @@ kg-validate-integrity:
 validate-behaviors:
 	python -m agentloom.validators.run_all
 
-validate-all: kg-validate validate-behaviors
+skills-validate:
+	python -m agentloom.skills validate
+	python -m agentloom.skills sync --check
+
+validate-all: kg-validate validate-behaviors skills-validate
 
 kg-bootstrap:
 	python -m agentloom.kg.bootstrap_builder_kg

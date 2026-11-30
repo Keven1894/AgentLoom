@@ -1,3 +1,13 @@
+---
+name: emit-cline
+description: Compile the canonical knowledge graph (skills, knowledge, behaviors) into Cline's native rule files. Use when a Cline workspace must receive the agent. Not yet implemented; the contract is documented.
+metadata:
+  id: skill:builder:emit-cline
+  category: transpiler
+  status: development
+  audience: builder
+---
+
 # Skill: Emit Cline Format
 
 **ID**: `skill:builder:emit-cline`

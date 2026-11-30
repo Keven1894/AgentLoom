@@ -4,13 +4,13 @@
 **Author (agent)**: builder
 **Slug**: promotion-path
 **Proposed node type**: knowledge
-**Target graph**: domain-knowledge
+**Target graph**: builder-knowledge
 
 ---
 
 ## Justification (the "why")
 
-Code invented in an instance needs a defined route into the framework: incubate, extract into the runtime, install into instances, keeping four properties, behind a cross-repository gate (generality screening, binding evidence, release scan, clean-clone test, owner review).
+Code invented in an instance needs a defined route into the framework: incubate, extract into the runtime, install into instances, keeping four properties, behind a cross-repository gate.
 
 ## Source context
 
@@ -20,20 +20,20 @@ AgentLoom ecosystem sync, Phase C1c (2026-11-30): propagation process (L-1) and 
 
 ```json
 {
-  "id": "knowledge:domain:promotion-path",
+  "id": "knowledge:builder:promotion-path",
   "type": "protocol",
   "data": {
     "title": "Promotion Path",
-    "description": "Code invented in an instance needs a defined route into the framework: incubate, extract into the runtime, install into instances, keeping four properties, behind a cross-repository gate (generality screening, binding evidence, release scan, clean-clone test, owner review).",
-    "category": "domain-proposed",
+    "description": "Code invented in an instance needs a defined route into the framework: incubate, extract into the runtime, install into instances, keeping four properties, behind a cross-repository gate.",
+    "category": "builder-proposed",
     "path": "docs/builder/protocols/promotion-path.md",
     "tags": [
-      "domain",
+      "builder",
       "proposed"
     ]
   },
   "relationships": {
-    "parent": "knowledge:domain:root",
+    "parent": "knowledge:builder:root",
     "children": []
   }
 }

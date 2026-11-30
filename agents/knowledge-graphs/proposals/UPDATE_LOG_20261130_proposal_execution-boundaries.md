@@ -4,7 +4,7 @@
 **Author (agent)**: builder
 **Slug**: execution-boundaries
 **Proposed node type**: knowledge
-**Target graph**: domain-knowledge
+**Target graph**: builder-knowledge
 
 ---
 
@@ -20,20 +20,20 @@ AgentLoom ecosystem sync, Phase C1b (2026-11-30): execution mechanisms moved fro
 
 ```json
 {
-  "id": "knowledge:domain:execution-boundaries",
+  "id": "knowledge:builder:execution-boundaries",
   "type": "concept",
   "data": {
     "title": "Execution Boundaries",
     "description": "The governance helix covered rules, coordination, memory boundaries and verification, but not the mechanisms that enforce them while an agent runs. This index introduces that category and its four mechanisms, each with disclosed maturity.",
-    "category": "domain-proposed",
+    "category": "builder-proposed",
     "path": "docs/builder/execution/README.md",
     "tags": [
-      "domain",
+      "builder",
       "proposed"
     ]
   },
   "relationships": {
-    "parent": "knowledge:domain:root",
+    "parent": "knowledge:builder:root",
     "children": []
   }
 }

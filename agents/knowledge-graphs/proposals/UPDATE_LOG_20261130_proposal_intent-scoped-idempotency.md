@@ -4,13 +4,13 @@
 **Author (agent)**: builder
 **Slug**: intent-scoped-idempotency
 **Proposed node type**: knowledge
-**Target graph**: domain-knowledge
+**Target graph**: builder-knowledge
 
 ---
 
 ## Justification (the "why")
 
-Classical idempotency assumes the client resends the same request; a model rewrites its retry. Keys must come from what the model read, only exact matches suppress, and the tool must return a determinate non-error outcome for duplicates. Observe-only in the reference deployment.
+Classical idempotency assumes the client resends the same request; a model rewrites its retry. Keys must come from what the model read, only exact matches suppress, and duplicates get a determinate non-error outcome. Observe-only in the reference deployment.
 
 ## Source context
 
@@ -20,15 +20,15 @@ AgentLoom ecosystem sync, Phase C1b (2026-11-30): execution mechanisms moved fro
 
 ```json
 {
-  "id": "knowledge:domain:intent-scoped-idempotency",
+  "id": "knowledge:builder:intent-scoped-idempotency",
   "type": "concept",
   "data": {
     "title": "Intent-Scoped Idempotency",
-    "description": "Classical idempotency assumes the client resends the same request; a model rewrites its retry. Keys must come from what the model read, only exact matches suppress, and the tool must return a determinate non-error outcome for duplicates. Observe-only in the reference deployment.",
-    "category": "domain-proposed",
+    "description": "Classical idempotency assumes the client resends the same request; a model rewrites its retry. Keys must come from what the model read, only exact matches suppress, and duplicates get a determinate non-error outcome. Observe-only in the reference deployment.",
+    "category": "builder-proposed",
     "path": "docs/builder/execution/intent-scoped-idempotency.md",
     "tags": [
-      "domain",
+      "builder",
       "proposed"
     ]
   },

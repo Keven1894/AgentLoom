@@ -1,3 +1,13 @@
+---
+name: emit-claude-code
+description: Compile the canonical knowledge graph into Claude Code's native format (skills folder, AGENTS.md, CLAUDE.md). Use when a Claude Code workspace must receive the agent. Not yet implemented; the contract is documented.
+metadata:
+  id: skill:builder:emit-claude-code
+  category: transpiler
+  status: development
+  audience: builder
+---
+
 # Skill: Emit Claude Code Format
 
 **ID**: `skill:builder:emit-claude-code`

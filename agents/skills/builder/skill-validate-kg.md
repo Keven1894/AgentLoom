@@ -1,3 +1,15 @@
+---
+name: validate-kg
+description: Run the schema and integrity validators over all knowledge graphs in one command. Use before committing any knowledge-graph change, and whenever CI reports a graph failure.
+metadata:
+  id: skill:builder:validate-kg
+  category: kg-tools
+  status: production
+  audience: builder
+  capabilities:
+  - src/agentloom/kg/validate_all.py
+---
+
 # Skill: Validate KG
 
 **ID**: `skill:builder:validate-kg`

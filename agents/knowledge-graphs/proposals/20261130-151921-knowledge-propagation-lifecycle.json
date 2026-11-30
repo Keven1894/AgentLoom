@@ -1,0 +1,18 @@
+{
+  "id": "knowledge:builder:knowledge-propagation-lifecycle",
+  "type": "protocol",
+  "data": {
+    "title": "Knowledge Propagation Lifecycle",
+    "description": "Knowledge moves between agents through four channels (crystallize, share, release, harvest). Without an instance manifest, a distribution ledger and a single-skill quiz, shared copies drift silently and local inventions never flow back.",
+    "category": "builder-proposed",
+    "path": "docs/builder/protocols/knowledge-propagation-lifecycle.md",
+    "tags": [
+      "builder",
+      "proposed"
+    ]
+  },
+  "relationships": {
+    "parent": "knowledge:builder:root",
+    "children": []
+  }
+}

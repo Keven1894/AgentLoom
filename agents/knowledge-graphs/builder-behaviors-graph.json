@@ -16,8 +16,8 @@
     {
       "id": "behavior:builder:every-skill-must-have-script",
       "type": "rule",
-      "name": "Every Skill Must Have a Script",
-      "description": "Every type=skill node has a non-empty path that resolves on disk.",
+      "name": "Every Skill Must Have a Procedure File",
+      "description": "Every type=skill node has a non-empty path to its procedure file (Markdown) that resolves on disk. Code is an optional capability, checked by agentloom-skills (S5).",
       "path": "agents/behaviors/builder/behavior-every-skill-must-have-script.md",
       "category": "kg-integrity",
       "priority": "high",

@@ -1,18 +1,18 @@
 {
-  "id": "knowledge:domain:execution-boundaries",
+  "id": "knowledge:builder:execution-boundaries",
   "type": "concept",
   "data": {
     "title": "Execution Boundaries",
     "description": "The governance helix covered rules, coordination, memory boundaries and verification, but not the mechanisms that enforce them while an agent runs. This index introduces that category and its four mechanisms, each with disclosed maturity.",
-    "category": "domain-proposed",
+    "category": "builder-proposed",
     "path": "docs/builder/execution/README.md",
     "tags": [
-      "domain",
+      "builder",
       "proposed"
     ]
   },
   "relationships": {
-    "parent": "knowledge:domain:root",
+    "parent": "knowledge:builder:root",
     "children": []
   }
 }
