@@ -1,7 +1,8 @@
 # AgentLoom
 
-**Executable governance framework for builder agents** — knowledge graphs, propose→review→accept,
-Tier-A validators, and a human review dashboard.
+**A framework for building governed AI agents.** Memory and retrieval at the core; governance that
+runs as code: knowledge graphs grown through propose → review → accept, executable validators, a
+checked skill contract, and execution boundaries that keep a running agent's effects in bounds.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17561540.svg)](https://doi.org/10.5281/zenodo.17561540)
 ![Code: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)
@@ -19,6 +20,19 @@ GIS cataloging, streaming, and MLOps across 14 active projects). Public repos ar
 framework-only — no EnviStor/Envita deployment code or production data.
 
 ![AgentLoom ecosystem](docs/assets/figures/g07-ecosystem.png)
+
+---
+
+## What AgentLoom gives you
+
+| | What | Read |
+|---|---|---|
+| **Memory and retrieval** | Four memory tiers (working session, curated knowledge, operational state, provenance), a store catalog with a legal set per caller, and federated retrieval that names every store it could not reach. Every AgentLoom agent uses the same memory system; the code ships in [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) | [memory-and-retrieval](docs/builder/architecture/memory-and-retrieval.md) |
+| **Governed knowledge** | Three-track knowledge graphs (skills, knowledge, behaviors). Agents propose, people review and accept; Tier-A validators enforce the rules | [propose-review](docs/builder/protocols/propose-review-protocol.md) · [governance tiers](docs/builder/governance/governance-tiers.md) |
+| **Skill contract** | A skill is a procedure with a checked contract (Agent Skills frontmatter, invariants S1–S8); `agentloom-skills` validates it and syncs graph nodes and host pointer files | [skill-contract](docs/builder/concepts/skill-contract.md) |
+| **General skill set** | Skills every AgentLoom agent is trained in, so people without software training can build products with it: a software-engineering pack and model benchmarking | [`agents/skills/builder/`](agents/skills/builder/) |
+| **Execution boundaries** | Effect gating, intent-scoped idempotency, memory-boundary enforcement and contract surfaces, each with its maturity stated | [execution](docs/builder/execution/README.md) |
+| **Propagation** | How knowledge moves between agents (instance manifest, distribution ledger, single-skill quiz) and how instance code is promoted into the framework | [lifecycle](docs/builder/protocols/knowledge-propagation-lifecycle.md) · [promotion path](docs/builder/protocols/promotion-path.md) |
 
 ---
 
@@ -61,7 +75,8 @@ Or with Make (if installed):
 make install && make validate-all && make dashboard
 ```
 
-**Expected:** `PASS — all 8 Tier-A validator(s) succeeded.` and schema validation green for all 6 KG files.
+**Expected:** `PASS — all 8 Tier-A validator(s) succeeded.`, schema validation green for all 6 KG files,
+and `0 violation(s)` from the skill registry check.
 
 ---
 
@@ -78,30 +93,8 @@ Two consumption modes:
    (KG schema + integrity), `agentloom-skills` (skill contract: validate and sync), and
    `agentloom-sync-clinerules` (host-rule sync).
 
-For a worked, forkable instance built this way, see the
-[UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop).
-
-### Workshop vs flagship (intentional drift)
-
-The public workshop repo is a **frozen teaching snapshot** from the private dev
-source (`ucgis-agentloom-2026`). It intentionally differs from this flagship in
-two ways:
-
-| Topic | Workshop snapshot | AgentLoom flagship (v3) |
-|-------|-------------------|-------------------------|
-| **Layout** | Flat `scripts/` + `server/` (workshop-day stability) | Installable `src/agentloom/` package |
-| **MCP** | Ships read-only KG MCP tools for Cline | Governance core only; **MCP GA in v4.0** |
-
-**Sync boundaries:** only `ucgis-agentloom-2026` → AgentLoom (via
-`sync_agentloom_flagship_from_ucgis.py`) and → workshop (via
-`build_workshop_snapshot.py`) are automated.
-[agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) and
-[co-agenticOS](https://github.com/Keven1894/co-agenticOS) are updated **manually**
-and do not track the dev repo automatically.
-
-The June 2026 workshop ran on the flat layout. Whether a later snapshot moves to
-the `src/agentloom/` layout is not yet decided; until it is, treat the layout
-difference as **intentional**, not accidental drift.
+A worked, forkable instance: the [UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop),
+a frozen teaching snapshot ([how it differs from this repo](docs/guides/workshop-snapshot.md)).
 
 ---
 
@@ -114,39 +107,28 @@ difference as **intentional**, not accidental drift.
 
 Architecture details: [`docs/builder/architecture/agentloom-architecture.md`](docs/builder/architecture/agentloom-architecture.md)  
 Propose-review protocol: [`docs/builder/protocols/propose-review-protocol.md`](docs/builder/protocols/propose-review-protocol.md)  
-Memory reconstruction: [`docs/builder/architecture/memory-reconstruction.md`](docs/builder/architecture/memory-reconstruction.md)
+Memory and retrieval: [`docs/builder/architecture/memory-and-retrieval.md`](docs/builder/architecture/memory-and-retrieval.md)
 
 ---
 
-## Optional: Cline host integration
+## Builder knowledge graph
 
-Regenerate host rules from the canonical builder prompt in the KG:
+| Graph | Nodes | Purpose |
+|-------|-------|---------|
+| builder-knowledge | 21 | Architecture (memory and retrieval, host rule projection, service descriptor), execution boundaries, protocols, skill contract, validator guide |
+| builder-skills | 9 | KG maintenance and validation, multi-platform emit, and the general skill set (software engineering, model benchmarking) |
+| builder-behaviors | 7 | Tier-A governance rules, each with an executable validator |
 
-```bash
-python -m agentloom.sync_clinerules --check   # expect: in sync
-```
-
-See `.clinerules/` for the Cline adaptation layer. **MCP server integration** (read-only KG tools for Cline)
-is planned for **v4.0**; v3 ships the governance core only.
-
----
-
-## Builder knowledge graph (v3)
-
-| Graph | Nodes (approx.) | Purpose |
-|-------|-----------------|---------|
-| builder-knowledge | 10 | Architecture, propose-review, validator guide, catalog storytelling |
-| builder-skills | 7 | KG maintenance, validation, multi-platform emit |
-| builder-behaviors | 8 | Tier-A governance rules (executable validators) |
-
-Domain graphs ship as **empty roots** — you populate them for your project via propose-review.
+Domain graphs ship as **empty roots**: you populate them for your project via propose-review.
 
 ---
 
-## Examples
+## Host integration and roadmap
 
-Worked geospatial catalogs from the UCGIS 2026 workshop land in `examples/` in **v4.0**.
-See [`examples/README.md`](examples/README.md).
+- **Host rule files** are generated from one canonical source; `python -m agentloom.sync_clinerules --check`
+  verifies the Cline rules (the runtime's `agentloom-hostrules` covers other editors).
+- **MCP server integration** (read-only knowledge-graph tools for coding hosts) is planned for **v4.0**.
+- **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
 
 ---
 
