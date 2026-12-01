@@ -5,6 +5,9 @@
 **Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0
 **Facts as of:** 2026-12-01 unless a line says otherwise. Older measurements carry their date.
 **Type:** Reference-deployment case study. It reports what is built, what is only specified, and what failed review, with the evidence level of each claim.
+**Framework stage:** Stage 3 (retrieval: embeddings and hybrid retrieval over a governed knowledge graph). Stage 4 (fine-tuning) is not used; no model weights are changed.
+**Status:** Production. The operations agent's service has run since November 2025 (about 12 months).
+**Authors, affiliation, contact:** This is the framework maintainer's own reference case. Following the public-repository rule, no institution, host or person is named; questions go to the repository's issue tracker.
 
 ---
 
@@ -22,6 +25,8 @@ How to read the evidence labels:
 
 ## 1. The instance
 
+**Domain context:** a research-data platform for environmental science. It handles discovery, curation, FAIR metadata and publication (DOIs) of datasets such as sensor time series, GIS layers and imagery. Mistakes here are costly in an asymmetric way: an unpublished or sensitive record exposed, or a wrong claim attached to a published dataset, cannot easily be taken back. That is why release boundaries and human gates matter more than speed.
+
 Envita is a long-running service agent that coordinates a small research-data team and its worker agents. It exposes an MCP (JSON-RPC) server with a dashboard. It holds the team's tasks, messages and projects in MySQL. It retrieves from a governed knowledge graph, and it answers routine messages through a planner loop. Each person on the team works with their own IDE-hosted worker agent. The worker agents were created from a shared template.
 
 Scale at the 2026-11-06 implementation review:
@@ -33,6 +38,19 @@ Scale at the 2026-11-06 implementation review:
 | Knowledge graph | 712 nodes across 6 graphs (builder and domain × skills, knowledge, behaviors); 1,466 embedding rows, 0 drift from the files |
 | Memory | working-session (Layer 0) with 24 open lanes; curated knowledge; 7,821 message-embedding rows; 2,197 plan-embedding rows |
 | Worker agents | 15 human-paired agents built from the template |
+
+**Toolset and automation:**
+- **Deterministic tools** behind the MCP server cover tasks, messages, projects, knowledge-graph search, dataset metadata and notifications.
+- **A background daemon** runs health checks, digests and scheduled triage.
+- **A planner loop** answers routine messages with a private tool set.
+- **Integrations:** email, the institutional data repository (read) and DataCite (read).
+- **The division of labor:** deterministic tools change state, while the language model classifies, drafts and retrieves.
+
+**Evidence a reviewer can open:**
+- The instance repository is private: it holds production data, credentials and staff records.
+- The code extracted from it is public in [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime): working-session memory, knowledge sync, host rules and effect gating.
+- The GAS service in section 5 is a public deployment; its address is available on request until it is listed in the public GAS registry.
+- Redacted evaluation reports are available on request.
 
 ---
 

@@ -27,7 +27,7 @@ framework-only — no EnviStor/Envita deployment code or production data.
 
 | | What | Read |
 |---|---|---|
-| **Memory and retrieval** | Four memory tiers (working session, curated knowledge, operational state, provenance), a store catalog with a legal set per caller, and federated retrieval that names every store it could not reach. Every AgentLoom agent uses the same memory system; the code ships in [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) | [memory-and-retrieval](docs/builder/architecture/memory-and-retrieval.md) |
+| **Memory and retrieval** | Four memory tiers (working session, curated knowledge, operational state, provenance), a store catalog with a legal set per caller, and federated retrieval that names every store it could not reach. Every AgentLoom agent uses the same memory system. [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) ships the working-session tier, knowledge sync and per-store search; the store catalog and federated retrieval are specified and run in the reference deployment, with extraction on the roadmap | [memory-and-retrieval](docs/builder/architecture/memory-and-retrieval.md) |
 | **Governed knowledge** | Three-track knowledge graphs (skills, knowledge, behaviors). Agents propose, people review and accept; Tier-A validators enforce the rules | [propose-review](docs/builder/protocols/propose-review-protocol.md) · [governance tiers](docs/builder/governance/governance-tiers.md) |
 | **Skill contract** | A skill is a procedure with a checked contract (Agent Skills frontmatter, invariants S1–S8); `agentloom-skills` validates it and syncs graph nodes and host pointer files | [skill-contract](docs/builder/concepts/skill-contract.md) |
 | **General skill set** | Skills every AgentLoom agent is trained in, so people without software training can build products with it: a software-engineering pack and model benchmarking | [`agents/skills/builder/`](agents/skills/builder/) |
@@ -129,6 +129,10 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
   verifies the Cline rules (the runtime's `agentloom-hostrules` covers other editors).
 - **MCP server integration** (read-only knowledge-graph tools for coding hosts) is planned for **v4.0**.
 - **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
+- **Adoption roadmap** (what a new user still does by hand): `init`/`upgrade` scaffolding, a zero-config SQLite
+  starter, retrieval extraction into the runtime, a service shell with authentication, an evaluation toolkit,
+  one local workbench (`agentloom ui`) and a 15-minute reference instance. See the
+  [EnviStor / Envita case study](docs/case-studies/envistor.md) for the limits each item closes.
 
 ---
 
