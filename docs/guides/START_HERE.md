@@ -72,6 +72,17 @@ Then:
 - **Share session memory across machines** by moving to MySQL or a team session service:
   `agentloom-session migrate-store --to mysql://...` (see the runtime README, "Layer 0 in five steps").
 
+**Start from a field's governance:** with a [co-agenticOS](https://github.com/Keven1894/co-agenticOS)
+checkout, `agentloom init --pack gis --pack general --co-agenticos PATH` (or
+`AGENTLOOM_CO_AGENTICOS=PATH`) also installs those domain packs:
+
+- the pack's governance and evaluation rubrics go into `docs/governance/<pack>/`;
+- its skills go into `agents/skills/domain/`, mapped to the skill contract (status `seed` becomes
+  `draft`; the pack's evidence labels are kept).
+
+They are framework-managed, so `agentloom upgrade --co-agenticos PATH` follows a new pack version
+the same way, without overwriting what you edited.
+
 An existing repository is described with `agentloom adopt --write` instead of `init`: it records
 the repository as it is, including graph files with other names, and changes nothing else.
 

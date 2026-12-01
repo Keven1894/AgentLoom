@@ -97,6 +97,8 @@ Two consumption modes:
 **New instance in one command:** `agentloom init --name "My Agent"` creates the graphs, the
 general skill set, the bootstrap and its editor rule files, the manifest and (with
 `agentloom[runtime]`) a local session store with a first checkpoint, then runs the validators.
+`--pack gis` (with a co-agenticOS checkout) also installs a field's domain pack: its governance
+and its skills, mapped to the skill contract.
 `agentloom upgrade` keeps framework-managed files current without overwriting edited ones;
 `agentloom doctor` checks the whole instance. See [Start here](docs/guides/START_HERE.md).
 
@@ -154,7 +156,7 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
 - **MCP server integration** (read-only knowledge-graph tools for coding hosts) is planned for **v4.0**.
 - **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
 - **Adoption roadmap** (what a new user still does by hand): ~~`init`/`upgrade` scaffolding, a zero-config SQLite
-  starter~~ (done: `agentloom init`, `upgrade`, `doctor`; runtime local store), domain packs for `init --pack`,
+  starter~~ (done: `agentloom init [--pack]`, `upgrade`, `doctor`; runtime local store),
   retrieval extraction into the runtime, a service shell with authentication, an evaluation toolkit,
   one local workbench (`agentloom ui`) and a 15-minute reference instance. See the
   [EnviStor / Envita case study](docs/case-studies/envistor.md) for the limits each item closes.

@@ -1,0 +1,142 @@
+"""co-agenticOS domain packs in an AgentLoom instance (``agentloom init --pack``).
+
+A pack (co-agenticOS ``domains/<field>/``) carries a field's governance and its
+skills. In an instance:
+
+* ``README.md``, ``governance.md`` and ``evaluation/*.md`` land in
+  ``docs/governance/<pack>/``;
+* each ``skills/<name>/SKILL.md`` is mapped to the AgentLoom skill contract and
+  lands in ``<skills dir>/domain/<name>.md``, where ``agentloom-skills sync``
+  gives it a node in the domain skills graph.
+
+All of them are framework-managed (``generator: pack:<id>``): ``agentloom
+upgrade`` follows a new pack version without overwriting what the instance
+edited. Only restructured packs (with a ``governance.md``) are accepted.
+
+The pack checkout is found through ``--co-agenticos PATH`` or the
+``AGENTLOOM_CO_AGENTICOS`` environment variable.
+
+Skill mapping (co-agenticOS -> AgentLoom)
+-----------------------------------------
+* ``name``, ``description`` and the body are kept.
+* ``metadata.id = skill:domain:<name>``, ``category = <pack>``, ``audience = domain``.
+* ``status``: seed -> draft, in use -> development, established -> production. The
+  original value is kept as ``metadata.pack_status``.
+* The pack's evidence labels (``generality``, ``independence``, ``portability``) and
+  ``source`` (the pack path) are kept as extra metadata.
+
+Relative links are rewritten: to the copied file when the target lands in the
+instance too, otherwise to the file in the co-agenticOS repository on GitHub.
+"""
+
+from __future__ import annotations
+
+import os
+import posixpath
+import re
+import subprocess
+from pathlib import Path
+from typing import Any, Optional
+
+from agentloom.skills.contract import dump_frontmatter, split_frontmatter
+
+REPO_URL = "https://github.com/Keven1894/co-agenticOS/blob/main"
+STATUS_MAP = {"seed": "draft", "in use": "development", "established": "production"}
+_LINK = re.compile(r"\]\(([^)\s]+)\)")
+
+
+class PackError(ValueError):
+    """A pack cannot be used (missing checkout, unknown pack, or not restructured)."""
+
+
+def find_co_agenticos(explicit: Optional[str | Path] = None) -> Optional[Path]:
+    raw = str(explicit) if explicit else os.environ.get("AGENTLOOM_CO_AGENTICOS", "").strip()
+    if not raw:
+        return None
+    root = Path(raw).resolve()
+    if not (root / "domains").is_dir():
+        raise PackError(f"{root} is not a co-agenticOS checkout (no domains/ folder)")
+    return root
+
+
+def pack_dir(co_root: Path, pack_id: str) -> Path:
+    directory = co_root / "domains" / pack_id
+    if not directory.is_dir():
+        available = sorted(p.name for p in (co_root / "domains").iterdir() if p.is_dir())
+        raise PackError(f"no pack {pack_id!r} in {co_root}; available: {', '.join(available)}")
+    if not (directory / "governance.md").is_file():
+        raise PackError(f"pack {pack_id!r} has no governance.md: it has not been restructured as a "
+                        "domain pack yet, so it cannot be installed")
+    return directory
+
+
+def pack_version(co_root: Path) -> str:
+    try:
+        done = subprocess.run(["git", "-C", str(co_root), "describe", "--tags", "--always"],
+                              capture_output=True, text=True, timeout=20)
+        return done.stdout.strip() or "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def _files(directory: Path, pack_id: str, skills_dir: str) -> dict[str, str]:
+    """Pack file (repo path, POSIX) -> instance path."""
+    out: dict[str, str] = {}
+    base = f"domains/{pack_id}"
+    for name in ("README.md", "governance.md"):
+        if (directory / name).is_file():
+            out[f"{base}/{name}"] = f"docs/governance/{pack_id}/{name}"
+    for path in sorted((directory / "evaluation").glob("*.md")):
+        out[f"{base}/evaluation/{path.name}"] = f"docs/governance/{pack_id}/evaluation/{path.name}"
+    for path in sorted((directory / "skills").glob("*/SKILL.md")):
+        out[f"{base}/skills/{path.parent.name}/SKILL.md"] = f"{skills_dir}/domain/{path.parent.name}.md"
+    return out
+
+
+def _rewrite_links(text: str, repo_path: str, instance_path: str, mapping: dict[str, str]) -> str:
+    def fix(match: re.Match) -> str:
+        link = match.group(1)
+        if re.match(r"^[a-z][a-z0-9+.-]*:", link) or link.startswith("#"):
+            return match.group(0)  # absolute URL, mailto:, or in-page anchor
+        target, _, anchor = link.partition("#")
+        resolved = posixpath.normpath(posixpath.join(posixpath.dirname(repo_path), target))
+        suffix = f"#{anchor}" if anchor else ""
+        if resolved in mapping:
+            rel = posixpath.relpath(mapping[resolved], posixpath.dirname(instance_path) or ".")
+            return f"]({rel}{suffix})"
+        return f"]({REPO_URL}/{resolved}{suffix})"
+
+    return _LINK.sub(fix, text)
+
+
+def map_skill(text: str, pack_id: str, repo_path: str) -> str:
+    fm, body = split_frontmatter(text)
+    if fm is None:
+        raise PackError(f"{repo_path}: no frontmatter")
+    meta = dict(fm.get("metadata") or {})
+    status = str(meta.get("status", "seed"))
+    mapped: dict[str, Any] = {
+        "id": f"skill:domain:{fm['name']}",
+        "category": pack_id,
+        "status": STATUS_MAP.get(status, "draft"),
+        "audience": "domain",
+        "pack_status": status,
+        "source": f"co-agenticOS/{posixpath.dirname(repo_path)}",
+    }
+    for key in ("generality", "independence", "portability"):
+        if key in meta:
+            mapped[key] = meta[key]
+    return dump_frontmatter({"name": fm["name"], "description": fm["description"], "metadata": mapped}) + body
+
+
+def expected_pack_files(co_root: Path, pack_id: str, skills_dir: str) -> list[tuple[str, str]]:
+    """``(instance path, content)`` for every file one pack contributes."""
+    directory = pack_dir(co_root, pack_id)
+    mapping = _files(directory, pack_id, skills_dir)
+    out = []
+    for repo_path, instance_path in mapping.items():
+        text = (co_root / repo_path).read_text(encoding="utf-8")
+        if "/skills/" in repo_path:
+            text = map_skill(text, pack_id, repo_path)
+        out.append((instance_path, _rewrite_links(text, repo_path, instance_path, mapping)))
+    return out

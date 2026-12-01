@@ -151,6 +151,19 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
     return out
 
 
+def expected_pack_files(manifest: dict[str, Any], co_root: Path) -> list[Expected]:
+    """Files the instance's packs contribute. A pack the instance installed brings
+    every file of its current version, including ones added upstream."""
+    from agentloom.packs import expected_pack_files as pack_files
+
+    skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
+    out: list[Expected] = []
+    for pack in manifest.get("packs") or []:
+        for path, content in pack_files(co_root, pack["id"], skills_dir):
+            out.append(Expected(path, content, f"pack:{pack['id']}"))
+    return out
+
+
 def expected_host_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: bool) -> list[Expected]:
     """Generated rule files, rendered from the bootstrap source as it is *now* on disk."""
     hostrules = root / HOSTRULES_PATH
@@ -181,6 +194,7 @@ class UpgradeReport:
     actions: list[FileAction] = field(default_factory=list)
     retired: list[str] = field(default_factory=list)
     migrations: str = ""
+    packs: str = ""
 
     @property
     def stale(self) -> list[FileAction]:
@@ -233,7 +247,8 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
             report.actions[-1].note = f"new version written to {side.name}"
 
 
-def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False) -> UpgradeReport:
+def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
+            co_agenticos: Optional[str | Path] = None) -> UpgradeReport:
     """Bring framework-managed files up to this AgentLoom version (see module docstring)."""
     manifest = load_manifest(root)
     if manifest is None:
@@ -241,17 +256,38 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False)
     report = UpgradeReport()
     _apply(root, manifest, expected_files(root, manifest, include_unmanaged=include_unmanaged),
            check=check, report=report)
+    pack_ids = [p["id"] for p in manifest.get("packs") or []]
+    co_root = None
+    if pack_ids:
+        from agentloom.packs import find_co_agenticos, pack_version
+
+        co_root = find_co_agenticos(co_agenticos)
+        if co_root is None:
+            report.packs = (f"packs {', '.join(pack_ids)} not checked: point --co-agenticos or "
+                            "AGENTLOOM_CO_AGENTICOS at a co-agenticOS checkout")
+        else:
+            _apply(root, manifest, expected_pack_files(manifest, co_root), check=check, report=report)
+            report.packs = f"packs {', '.join(pack_ids)} checked against co-agenticOS {pack_version(co_root)}"
     # Rule files are rendered after the bootstrap source may have been updated.
     _apply(root, manifest, expected_host_files(root, manifest, include_unmanaged=include_unmanaged),
            check=check, report=report)
 
     produced = {a.path for a in report.actions}
-    report.retired = sorted(p for p in (manifest.get("managed_files") or {}) if p not in produced)
+    unchecked_packs = co_root is None
+    report.retired = sorted(
+        p for p, rec in (manifest.get("managed_files") or {}).items()
+        if p not in produced and not (unchecked_packs and str(rec.get("generator", "")).startswith("pack:"))
+    )
     report.migrations = _layer0_migrations(root, check=check)
 
     if not check:
         fw = manifest.setdefault("framework", {})
         fw["agentloom"] = __version__
+        if co_root is not None:
+            from agentloom.packs import pack_version
+
+            for pack in manifest.get("packs") or []:
+                pack["version"] = pack_version(co_root)
         if _runtime_version():
             fw["agentloom_runtime"] = _runtime_version()
         write_manifest(root, manifest)
@@ -360,7 +396,8 @@ def _slug(text: str) -> str:
 
 def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] = None,
          domain: Optional[str] = None, hosts: tuple[str, ...] = DEFAULT_HOSTS,
-         layer0: str = "local", verify: bool = True) -> InitReport:
+         layer0: str = "local", verify: bool = True, packs: tuple[str, ...] = (),
+         co_agenticos: Optional[str | Path] = None) -> InitReport:
     root = root.resolve()
     if (root / MANIFEST_RELPATH).exists():
         raise SystemExit(f"[agentloom init] {root} already has {MANIFEST_RELPATH}; use `agentloom upgrade`")
@@ -369,6 +406,17 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
     unknown = [h for h in hosts if h not in HOST_TARGETS]
     if unknown:
         raise SystemExit(f"[agentloom init] unknown host(s) {unknown}; choose from {sorted(HOST_TARGETS)}")
+
+    co_root = None
+    if packs:
+        from agentloom.packs import find_co_agenticos, pack_dir, pack_version
+
+        co_root = find_co_agenticos(co_agenticos)
+        if co_root is None:
+            raise SystemExit("[agentloom init] --pack needs a co-agenticOS checkout: "
+                             "--co-agenticos PATH or AGENTLOOM_CO_AGENTICOS")
+        for pack_id in packs:
+            pack_dir(co_root, pack_id)  # refuse an unknown or unrestructured pack before writing anything
 
     instance_id = instance_id or _slug(name or root.name)
     name = name or instance_id
@@ -412,6 +460,9 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
         "skills": {"dir": "agents/skills", "folder_is": "role"},
         "managed_files": {},
     }
+    if packs:
+        manifest["packs"] = [{"id": p, "source": "co-agenticOS", "version": pack_version(co_root)}
+                             for p in packs]
     write_manifest(root, manifest)
     report.created.append(str(MANIFEST_RELPATH).replace("\\", "/"))
 
@@ -422,7 +473,7 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
         gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
 
     # Framework-managed files: the upgrade rule creates them and records their hashes.
-    report.upgrade = upgrade(root, include_unmanaged=True)
+    report.upgrade = upgrade(root, include_unmanaged=True, co_agenticos=co_root)
     if not runtime_available():
         report.layer0.append("agentloom-runtime not installed: no editor rule files and no session memory "
                              "(pip install agentloom[runtime])")
@@ -461,7 +512,7 @@ def run_checks(root: Path) -> list[tuple[str, str, str]]:
     return out
 
 
-def doctor(root: Path) -> list[tuple[str, str, str]]:
+def doctor(root: Path, co_agenticos: Optional[str | Path] = None) -> list[tuple[str, str, str]]:
     checks: list[tuple[str, str, str]] = []
     try:
         manifest = load_manifest(root)
@@ -485,7 +536,9 @@ def doctor(root: Path) -> list[tuple[str, str, str]]:
     checks.append(("graphs", "fail" if missing else "ok",
                    "missing: " + ", ".join(missing) if missing else f"{kg_dir}"))
 
-    report = upgrade(root, check=True)
+    report = upgrade(root, check=True, co_agenticos=co_agenticos)
+    if report.packs:
+        checks.append(("packs", "warn" if "not checked" in report.packs else "ok", report.packs))
     if report.conflicts:
         checks.append(("managed files", "warn", "edited by the instance and changed upstream: "
                        + ", ".join(a.path for a in report.conflicts)))

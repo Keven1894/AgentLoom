@@ -7,6 +7,16 @@ cadences.
 ## Unreleased
 
 ### Added
+- **`agentloom init --pack <id>`** (with `--co-agenticos PATH` or `AGENTLOOM_CO_AGENTICOS`):
+  installs co-agenticOS domain packs. Governance, README and evaluation rubrics go to
+  `docs/governance/<pack>/`; skills are mapped to the skill contract into
+  `agents/skills/domain/` (id `skill:domain:<name>`, category = pack, status seed -> draft /
+  in use -> development / established -> production, original kept as `pack_status`, evidence
+  labels and source kept). Relative links point at the copies, or at the pack repository for
+  files not copied. Packs not yet restructured (no `governance.md`) are refused before anything
+  is written. Pack files are framework-managed: `upgrade --co-agenticos PATH` follows a new pack
+  version (including skills added upstream) under the same rule, and without a checkout reports
+  the packs as not checked rather than retired.
 - **`agentloom init`**: a new instance in one command: knowledge graphs (root nodes),
   the general skill set, the bootstrap source and its per-editor rule files (`--hosts`),
   `.env.example`, the manifest, `.gitignore` entries, and, with agentloom-runtime, a local
