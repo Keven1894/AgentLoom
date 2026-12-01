@@ -33,7 +33,7 @@ rules, and the bootstrap. Host rule projection is one application of it.
 
 ## One mechanism, not two
 
-AgentLoom had two overlapping implementations:
+AgentLoom had two overlapping implementations (state before 2026-12):
 
 | | `agentloom-hostrules` (runtime) | `sync_clinerules.py` (this repository) |
 |---|---|---|
@@ -42,6 +42,12 @@ AgentLoom had two overlapping implementations:
 | Diff output | No | Yes |
 | Registered as a validator | No | Yes |
 | Links | Copied verbatim (relative links break when the copy lives in another directory) | — |
+
+**Done (2026-12):** `agentloom-hostrules` now has per-target `source`, `section` (with a
+`section-sha1` stamp equal to `prompt_version`) and `heading`, `check --diff`, and rebased relative
+links; the Tier-A validator `clinerules_must_match_system_prompt_kg_node` checks every target through
+it. This repository's Cline prompt is a row in `.agentloom/hostrules.json`, and
+`agentloom-sync-clinerules` is a deprecated wrapper, removed in the next minor release.
 
 **Decision**: `agentloom-hostrules` in the runtime is the **canonical** mechanism. It gains section
 extraction, diff output and validator registration; `sync_clinerules.py` becomes a manifest row and is
@@ -62,7 +68,18 @@ A manifest in the format the runtime projector reads today:
 }
 ```
 
-A per-target `section` key (project only one section of the source) is part of the planned extension.
+A target may also take its own `source`, a `section` (the text between `<!-- BEGIN-NAME -->` and
+`<!-- END-NAME -->`) and a `heading`; this repository's own manifest projects the builder prompt that way:
+
+```json
+{
+  "source": "docs/builder/concepts/builder-agent-system-prompt.md",
+  "targets": [
+    { "path": ".clinerules/01-builder-agent-prompt.md", "section": "PROMPT",
+      "heading": "# 01 — Builder Agent System Prompt (canonical)" }
+  ]
+}
+```
 
 ## Invariants
 

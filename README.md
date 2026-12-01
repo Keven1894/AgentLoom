@@ -91,7 +91,7 @@ Two consumption modes:
 2. **As a tool.** `pip install -e .` gives you the governance CLI anywhere:
    `agentloom-validate` (Tier-A behavior validators), `agentloom-kg-validate`
    (KG schema + integrity), `agentloom-skills` (skill contract: validate and sync), and
-   `agentloom-sync-clinerules` (regenerates this repository's own Cline prompt),
+   `agentloom-sync-clinerules` (deprecated wrapper; use `agentloom-hostrules`),
    and `agentloom` (instance commands: `init`, `adopt`, `upgrade`, `doctor`, `show`).
 
 **New instance in one command:** `agentloom init --name "My Agent"` creates the graphs, the
@@ -147,12 +147,13 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
 
 ## Host integration and roadmap
 
-- **Host rule files** are generated from one canonical source. The canonical tool is `agentloom-hostrules`
-  in [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime): one source file, any number of
-  editor targets, and `check` for CI ([host rule projection](docs/builder/architecture/host-rule-projection.md)).
-  This repository's own `.clinerules/01-builder-agent-prompt.md` is still produced by
-  `agentloom-sync-clinerules` (one target, extracted from a section of a KG document); that command will be
-  folded into `agentloom-hostrules` and retired.
+- **Host rule files** are generated from one canonical source by `agentloom-hostrules` in
+  [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime): one manifest
+  (`.agentloom/hostrules.json`), any number of editor targets, optional sections of a source, rebased
+  links, and `check --diff` for CI ([host rule projection](docs/builder/architecture/host-rule-projection.md)).
+  This repository's own `.clinerules/01-builder-agent-prompt.md` is one manifest row (the `PROMPT`
+  section of the builder system prompt); `agentloom-sync-clinerules` is a deprecated wrapper, removed in
+  the next minor release.
 - **MCP server integration** (read-only knowledge-graph tools for coding hosts) is planned for **v4.0**.
 - **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
 - **Adoption roadmap** (what a new user still does by hand): ~~`init`/`upgrade` scaffolding, a zero-config SQLite
