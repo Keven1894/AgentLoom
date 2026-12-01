@@ -73,7 +73,11 @@ def test_edits_are_kept_while_the_framework_does_not_change(instance):
     base = load_manifest(root)["managed_files"]["agents/AGENT_BOOTSTRAP.md"]["sha256"]
     report = lifecycle.upgrade(root)
     assert _actions(report)["agents/AGENT_BOOTSTRAP.md"] == "kept"
-    assert report.stale == [], "a customized file is not drift"
+    hosts = {t["path"] for t in json.loads((root / ".agentloom/hostrules.json").read_text(encoding="utf-8"))["targets"]}
+    assert [a for a in report.stale if a.path not in hosts] == [], "a customized file is not drift"
+    # With agentloom-runtime, the generated editor files follow the edited source.
+    assert all(a.action == "updated" for a in report.stale if a.path in hosts)
+    assert lifecycle.upgrade(root, check=True).stale == []
     assert "Our team's own step" in boot.read_text(encoding="utf-8")
     assert load_manifest(root)["managed_files"]["agents/AGENT_BOOTSTRAP.md"]["sha256"] == base, \
         "the base stays the framework's version, never the edit"

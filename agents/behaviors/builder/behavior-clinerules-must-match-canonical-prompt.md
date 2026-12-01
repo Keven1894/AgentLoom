@@ -13,9 +13,9 @@
 
 ## Rule statement
 
-The file `.clinerules/01-builder-agent-prompt.md` MUST be a verbatim, byte-for-byte re-rendering of the canonical system-prompt KG node body (the `<!-- BEGIN-PROMPT -->` … `<!-- END-PROMPT -->` span of `docs/builder/concepts/builder-agent-system-prompt.md`), as produced by `src/agentloom/sync_clinerules.py`.
+The file `.clinerules/01-builder-agent-prompt.md` MUST be exactly what `agentloom-hostrules` generates from the canonical system-prompt KG node: the `<!-- BEGIN-PROMPT -->` … `<!-- END-PROMPT -->` section of `docs/builder/concepts/builder-agent-system-prompt.md`, as configured in `.agentloom/hostrules.json`. The same holds for every other host rule file that manifest lists.
 
-Hand-edits to `.clinerules/01-builder-agent-prompt.md` are not allowed. Any change must originate in the KG node and be propagated via `python src/agentloom/sync_clinerules.py`.
+Hand-edits to `.clinerules/01-builder-agent-prompt.md` are not allowed. Any change must originate in the KG node and be propagated with `agentloom-hostrules sync`. (Until 2026-12 this was `src/agentloom/sync_clinerules.py`, now a deprecated wrapper.)
 
 ---
 
@@ -71,9 +71,9 @@ Fix:
 
 ## Implementation note
 
-The validator (`src/agentloom/validators/clinerules_must_match_system_prompt_kg_node.py`) is a thin shim over `src/agentloom/sync_clinerules.py --check`. It does not duplicate the comparison logic; both paths use `agentloom.builder_agent.kg_context.load_system_prompt()` to extract the canonical body and SHA. Drift is detected by exact byte-equality after the generation header is prepended.
+The validator (`src/agentloom/validators/clinerules_must_match_system_prompt_kg_node.py`) asks agentloom-runtime's host rule projection for the status of every target in `.agentloom/hostrules.json` and prints a diff for any that drifted. It does not duplicate the comparison logic. The section is extracted the same way `agentloom.agent.kg_context.load_system_prompt()` extracts the prompt (text between the markers, stripped).
 
-The generation header pinned in `.clinerules/01-builder-agent-prompt.md` includes the current `prompt_version` SHA so reviewers can spot at a glance which prompt revision is in effect.
+The generation header in `.clinerules/01-builder-agent-prompt.md` records `section-sha1`, the first 10 hex digits of the section's SHA-1: the same value `load_system_prompt()` returns as `prompt_version`, so reviewers can still see at a glance which prompt revision is in effect.
 
 ---
 

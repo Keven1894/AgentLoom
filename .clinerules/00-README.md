@@ -15,7 +15,7 @@ Cline loads every `.md` and `.txt` file here at workspace open and concatenates 
 | File | Origin | Role |
 |---|---|---|
 | `00-README.md` | hand-authored | this file; orientation |
-| `01-builder-agent-prompt.md` | **GENERATED** by `python -m agentloom.sync_clinerules` | canonical system prompt body, derived from the KG node |
+| `01-builder-agent-prompt.md` | **GENERATED** by `agentloom-hostrules sync` (manifest: `.agentloom/hostrules.json`) | canonical system prompt body: the `PROMPT` section of the KG node |
 | `02-cline-host-adaptation.md` | hand-authored | Cline-specific operational notes (how to invoke CLIs, file layout) |
 | `03-workshop-discipline.md` | hand-authored | non-negotiable invariants — paired-commit hard-launch, no agent-side accept, validators must stay green |
 
@@ -24,7 +24,8 @@ Cline loads every `.md` and `.txt` file here at workspace open and concatenates 
 The canonical prompt lives at `docs/builder/concepts/builder-agent-system-prompt.md` (KG node id: `knowledge:builder:builder-agent-system-prompt`). When that node changes:
 
 ```bash
-python -m agentloom.sync_clinerules        # rewrite 01-builder-agent-prompt.md
+agentloom-hostrules sync           # rewrite 01-builder-agent-prompt.md
+agentloom-hostrules check --diff   # what would change
 ```
 
 A Tier-A validator (`src/agentloom/validators/clinerules_must_match_system_prompt_kg_node.py`) fails CI if the two are out of sync. **Do not hand-edit `01-builder-agent-prompt.md`** — your edit will be overwritten on the next sync, and CI will fail in the meantime.

@@ -10,7 +10,7 @@ help:
 	@echo "  validate-behaviors   - run all Tier-A behavior validators"
 	@echo "  validate-all         - kg-validate + validate-behaviors (full governance gate)"
 	@echo "  kg-bootstrap         - (re-)populate builder KGs with meta-nodes (idempotent)"
-	@echo "  sync-clinerules      - regenerate .clinerules/ from builder-KG canonical prompt"
+	@echo "  sync-clinerules      - regenerate host rule files (.clinerules/ prompt) via agentloom-hostrules"
 	@echo "  dashboard            - read-only KG dashboard at http://127.0.0.1:8000"
 
 install:
@@ -41,7 +41,7 @@ kg-bootstrap:
 	python -m agentloom.kg.bootstrap_builder_kg
 
 sync-clinerules:
-	python -m agentloom.sync_clinerules
+	agentloom-hostrules sync
 
 dashboard:
 	python -m uvicorn agentloom.dashboard.app:app --reload --port 8000 --host 127.0.0.1

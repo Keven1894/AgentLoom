@@ -42,6 +42,14 @@ cadences.
 - This repository's own manifest.
 
 ### Changed
+- **Host rule files go through `agentloom-hostrules` only.** This repository's
+  `.clinerules/01-builder-agent-prompt.md` is a row in `.agentloom/hostrules.json` (the `PROMPT`
+  section of the builder system prompt; its header now records `section-sha1`, equal to
+  `prompt_version`). The Tier-A validator `clinerules_must_match_system_prompt_kg_node` checks every
+  host rule file in the manifest through agentloom-runtime, with a diff on drift; with no manifest
+  there is nothing to check, and without the runtime it says it is skipping. The `[dev]` extra
+  installs the runtime so CI enforces it. `make sync-clinerules` calls `agentloom-hostrules sync`.
+
 - The "checking graphs outside the current directory" note is printed by the tools that
   check graphs, not on import.
 - `agentloom adopt` hashes files with line endings normalized, like `upgrade`.
@@ -54,6 +62,10 @@ cadences.
   from the manifest; a graph declared absent is skipped instead of failing as
   missing. `agentloom-skills` takes `skills.dir`, `skills.folder_is` and the
   skills-graph files from the manifest (`.agentloom/skills.json` still overrides).
+
+### Deprecated
+- `agentloom-sync-clinerules` is a wrapper around `agentloom-hostrules sync` / `check --diff` that
+  prints a deprecation notice; it will be removed in the next minor release.
 
 ### Fixed
 - An instance whose graph files are named differently from the canonical layout

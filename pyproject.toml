@@ -35,6 +35,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8,<9",
+    # The host-rule validator checks generated files through agentloom-runtime.
+    "agentloom-runtime @ git+https://github.com/Keven1894/agentloom-runtime@main",
 ]
 # Session memory, editor rule files and the local store for `agentloom init`.
 # agentloom-runtime is not on PyPI; this points at its repository (pinned to a

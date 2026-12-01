@@ -1,1 +1,1 @@
-"""Minimal agent helpers for sync_clinerules and kg_context."""
+"""Minimal agent helpers (kg_context: the canonical system prompt and KG context)."""

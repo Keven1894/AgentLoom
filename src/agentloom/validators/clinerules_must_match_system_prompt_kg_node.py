@@ -2,57 +2,62 @@
 
 Behavior MD: agents/behaviors/builder/behavior-clinerules-must-match-canonical-prompt.md
 
-Checks: .clinerules/01-builder-agent-prompt.md is a verbatim, byte-for-byte
-re-rendering of the canonical system-prompt KG node body, as produced by
-src/agentloom/sync_clinerules.py.
+Checks: every host rule file listed in ``.agentloom/hostrules.json`` is exactly what
+``agentloom-hostrules`` would generate from its source. In this repository that is
+``.clinerules/01-builder-agent-prompt.md``, projected from the ``PROMPT`` section of
+the canonical system-prompt KG node; in an instance it is also the per-editor copies
+of its bootstrap.
 
-Drift would silently let Cline (Layer-3 host #3) operate on a different
-system prompt than the standalone agentloom.builder_agent (host #1) and
-Cursor (host #2). The whole "host-agnostic" claim of the framework
-collapses if hosts diverge.
+Drift would let one host (for example Cline) run on a different prompt or bootstrap
+than the others, and the framework's host-agnostic claim would no longer hold.
 
-This validator delegates to src/agentloom/sync_clinerules.py --check, which:
-  - exit 0 iff in sync (and prints the prompt_version).
-  - exit 1 with a unified diff if drift is detected.
-  - exit 1 if .clinerules/01-... is missing entirely.
-
-Exit 0 iff in sync. Exit 1 on drift. Exit 2 on framework error (sync
-script itself broken).
+Exit 0 when every file matches, or when there is nothing to check (no manifest), or
+when agentloom-runtime (which owns the projection) is not installed: that case says
+so. CI installs it through the ``[dev]`` extra. Exit 1 on drift, with a diff. Exit 2
+when the manifest itself cannot be used.
 """
 
 from __future__ import annotations
 
-import subprocess
+import difflib
 import sys
-from pathlib import Path
 
 from agentloom import REPO_ROOT as WORKSPACE
-SYNC_SCRIPT = Path(__file__).resolve().parent.parent / "sync_clinerules.py"
 
-
-PROMPT_SOURCE = WORKSPACE / "docs" / "builder" / "concepts" / "builder-agent-system-prompt.md"
-GENERATED_PROMPT = WORKSPACE / ".clinerules" / "01-builder-agent-prompt.md"
+MANIFEST = WORKSPACE / ".agentloom" / "hostrules.json"
 
 
 def main() -> int:
-    if not PROMPT_SOURCE.exists() and not GENERATED_PROMPT.exists():
-        # An instance without AgentLoom's builder system prompt has nothing to keep in sync.
-        print("[INFO] no builder system prompt in this instance - nothing to check.")
+    if not MANIFEST.exists():
+        print("[INFO] no .agentloom/hostrules.json in this instance - nothing to check.")
         return 0
-    if not SYNC_SCRIPT.exists():
-        print(f"[ERROR] sync script not found at {SYNC_SCRIPT}.")
+    try:
+        from agentloom_runtime.hostrules import emit
+    except ImportError:
+        print("[SKIP] agentloom-runtime is not installed, so host rule files cannot be checked "
+              "(pip install agentloom[runtime]; the [dev] extra includes it).")
+        return 0
+    try:
+        manifest = emit.load_manifest(MANIFEST, root=WORKSPACE)
+        entries = emit.status(manifest)
+    except (OSError, ValueError) as exc:
+        print(f"[ERROR] {MANIFEST.relative_to(WORKSPACE)}: {exc}")
         return 2
 
-    result = subprocess.run(
-        [sys.executable, str(SYNC_SCRIPT), "--check"],
-        cwd=str(WORKSPACE),
-    )
-    if result.returncode == 0:
+    stale = [e for e in entries if not e.current]
+    if not stale:
+        print(f"[OK] {len(entries)} host rule file(s) match their source.")
         return 0
-    if result.returncode == 1:
-        return 1
-    print(f"[ERROR] sync script exited with unexpected code {result.returncode}.")
-    return 2
+    for entry in stale:
+        print(f"[VIOLATION] {entry.target.path} is {entry.state} "
+              f"(source: {manifest.source_for(entry.target)})")
+        path = WORKSPACE / entry.target.path
+        current = path.read_text(encoding="utf-8").splitlines(keepends=True) if entry.exists else []
+        sys.stdout.writelines(difflib.unified_diff(
+            current, emit.render(manifest, entry.target).splitlines(keepends=True),
+            fromfile=f"{entry.target.path} (on disk)", tofile=f"{entry.target.path} (generated)"))
+    print("\nTo fix: agentloom-hostrules sync")
+    return 1
 
 
 if __name__ == "__main__":

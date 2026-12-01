@@ -1,0 +1,12 @@
+{
+  "_comment": "AgentLoom's own host rule projection: the builder system prompt (a KG node) projected into Cline's rules. After editing the KG node run `agentloom-hostrules sync`; the Tier-A validator clinerules_must_match_system_prompt_kg_node checks it.",
+  "source": "docs/builder/concepts/builder-agent-system-prompt.md",
+  "targets": [
+    {
+      "path": ".clinerules/01-builder-agent-prompt.md",
+      "section": "PROMPT",
+      "heading": "# 01 — Builder Agent System Prompt (canonical)",
+      "note": "Cline (Layer-3 host #3); generated, never hand-edited"
+    }
+  ]
+}
