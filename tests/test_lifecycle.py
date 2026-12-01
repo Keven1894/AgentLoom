@@ -160,3 +160,23 @@ def test_general_skill_templates_match_this_repository():
         shipped = (lifecycle.TEMPLATES / "skills" / "builder" / name).read_text(encoding="utf-8")
         source = (REPO / "agents" / "skills" / "builder" / name).read_text(encoding="utf-8")
         assert shipped == source, f"{name}: update src/agentloom/templates/instance/skills/builder/"
+
+
+def test_a_legacy_raw_byte_hash_still_counts_as_unedited(instance, templates):
+    """The first `agentloom adopt` recorded sha256 of raw bytes; a CRLF checkout of an
+    unedited file must still be updated, not reported as a conflict."""
+    import hashlib
+
+    root, _ = instance
+    env = root / ".env.example"
+    env.write_bytes(env.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    manifest = load_manifest(root)
+    manifest["managed_files"][".env.example"]["sha256"] = hashlib.sha256(env.read_bytes()).hexdigest()
+    lifecycle.write_manifest(root, manifest)
+    (templates / "env.example").write_text("# newer\nAGENTLOOM_AGENT_ID={id}\n", encoding="utf-8")
+
+    report = lifecycle.upgrade(root)
+    assert {a.path: a.action for a in report.actions}[".env.example"] == "updated"
+    assert env.read_text(encoding="utf-8").startswith("# newer")
+    assert load_manifest(root)["managed_files"][".env.example"]["sha256"] == \
+        lifecycle.content_sha256(env.read_text(encoding="utf-8")), "re-recorded in the normalized form"

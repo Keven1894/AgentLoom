@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentloom"
-version = "3.1.0"
+version = "3.2.0"
 description = "Executable governance framework for builder agents: knowledge graphs, propose-review-accept, Tier-A validators, and a human review dashboard. Generalized from production research data lifecycle management practice."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -36,13 +36,13 @@ dependencies = [
 dev = [
     "pytest>=8,<9",
     # The host-rule validator checks generated files through agentloom-runtime.
-    "agentloom-runtime @ git+https://github.com/Keven1894/agentloom-runtime@main",
+    "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.3.0.tar.gz",
 ]
 # Session memory, editor rule files and the local store for `agentloom init`.
-# agentloom-runtime is not on PyPI; this points at its repository (pinned to a
-# release tag at each AgentLoom release).
+# agentloom-runtime is not on PyPI; this pins its release archive (updated at each
+# AgentLoom release; installing it does not need git).
 runtime = [
-    "agentloom-runtime @ git+https://github.com/Keven1894/agentloom-runtime@main",
+    "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.3.0.tar.gz",
 ]
 
 [project.urls]

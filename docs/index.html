@@ -12,7 +12,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="AgentLoom — Governance for Agentic AI in Research Data Lifecycle">
-  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.1.0 · Zenodo DOI · 5-minute reproduce.">
+  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.2.0 · Zenodo DOI · 5-minute reproduce.">
   <meta property="og:url" content="https://keven1894.github.io/AgentLoom/">
   <meta property="og:image" content="https://keven1894.github.io/AgentLoom/assets/figures/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -47,8 +47,8 @@
       <p class="tagline">Memory and retrieval at the core; governance that runs as code: knowledge graphs grown through propose → review → accept, executable validators, a checked skill contract, and execution boundaries that keep a running agent's effects in bounds.</p>
 
       <div class="badges">
-        <a class="badge" href="https://doi.org/10.5281/zenodo.24698059">DOI 10.5281/zenodo.24698059</a>
-        <span class="badge">v3.1.0</span>
+        <a class="badge" href="https://doi.org/10.5281/zenodo.17561540">DOI 10.5281/zenodo.17561540</a>
+        <span class="badge">v3.2.0</span>
         <span class="badge">MIT (code)</span>
         <span class="badge">CC BY-NC 4.0 (docs)</span>
       </div>
@@ -75,7 +75,7 @@
 
       <section id="reproduce">
         <h2>Reproduce in 5 minutes</h2>
-        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.1.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
+        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.2.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
 
         <div class="code-block">
           <button class="copy-btn" type="button" data-copy="reproduce-cmd">Copy</button>
@@ -145,13 +145,13 @@ python -m agentloom.validators.run_all
               <td><a href="https://github.com/Keven1894/AgentLoom">AgentLoom</a></td>
               <td>Build framework — KG governance, validators, propose-review-accept, the skill contract, a general skill set, and the specification of the execution mechanisms</td>
               <td><strong>authoring time</strong></td>
-              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.1.0">v3.1.0</a></td>
+              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.2.0">v3.2.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/agentloom-runtime">agentloom-runtime</a></td>
               <td>Runtime library — cross-machine working-session memory, file→DB knowledge sync, graph-first retrieval, effect gating</td>
               <td><strong>run time</strong></td>
-              <td><a href="https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.2.0">v0.2.0</a></td>
+              <td><a href="https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.3.0">v0.3.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/ucgis-agentloom-2026-workshop">ucgis-agentloom-2026-workshop</a></td>
@@ -165,7 +165,15 @@ python -m agentloom.validators.run_all
     </section>
 
     <section id="whats-new" class="wrap prose">
-      <h2>What's new in v3.1.0 (November 2026)</h2>
+      <h2>What's new in v3.2.0 (December 2026)</h2>
+      <ul>
+        <li><strong>A new agent in one command.</strong> <code>agentloom init --name "My Agent"</code> creates the knowledge graphs, the general skill set, the bootstrap and its rule file for each editor, and the instance manifest, then runs every validator. With agentloom-runtime 0.3.0 it also sets up working-session memory in a local SQLite file, so <code>agentloom-session resume</code> works with no database server.</li>
+        <li><strong>Start from a field's governance.</strong> <code>--pack gis</code> installs a co-agenticOS domain pack: its governance and evaluation rubrics, and its skills mapped to the skill contract.</li>
+        <li><strong>Upgrades that respect your edits.</strong> <code>agentloom upgrade</code> updates the files the framework generated; a file you edited is kept, and when the framework's version changes too, the new one is written beside it. <code>--check</code> is the CI drift check; <code>agentloom doctor</code> checks the whole instance.</li>
+        <li><strong>Existing repositories</strong> are described with <code>agentloom adopt</code>, including graph files with other names; every tool reads the same instance manifest.</li>
+        <li><strong>One host-rule mechanism.</strong> Editor rule files, including this repository's Cline prompt, come from <code>agentloom-hostrules</code> (sections, rebased links, diffs); <code>agentloom-sync-clinerules</code> is deprecated.</li>
+      </ul>
+      <h3>v3.1.0 (November 2026)</h3>
       <ul>
         <li><strong>Memory and retrieval as the core.</strong> Four memory tiers (working session, curated knowledge, operational state, provenance), a store catalog with a legal set per caller, and federated retrieval that names every store it could not reach. The runtime ships the working-session tier, knowledge sync and per-store search; the store catalog and federated retrieval are specified and run in the reference deployment, with extraction on the roadmap.</li>
         <li><strong>The skill contract as code.</strong> <code>agentloom-skills</code> validates skills (invariants S1–S8) and syncs graph nodes and host pointer files; <code>sync --check</code> fails on drift.</li>
@@ -179,9 +187,8 @@ python -m agentloom.validators.run_all
 
     <section id="roadmap" class="wrap prose">
       <h2>Roadmap</h2>
-      <p>What a new user still has to do by hand, and what is planned to remove it. No dates are promised.</p>
+      <p>What a new user still has to do by hand, and what is planned to remove it. No dates are promised. (The first mile, <code>init</code> / <code>upgrade</code> and a zero-config local store, shipped in v3.2.0.)</p>
       <ul>
-        <li><strong>First mile:</strong> <code>agentloom init</code> / <code>upgrade</code> scaffolding, and a zero-config SQLite starter so working-session memory runs without a database server.</li>
         <li><strong>Retrieval extraction:</strong> the store catalog, caller legal sets and federated retrieval move from the reference deployment into agentloom-runtime.</li>
         <li><strong>Service shell:</strong> a minimal agent service with token authentication, caller scoping and effect gating built in.</li>
         <li><strong>Evaluation toolkit:</strong> layered evaluation contracts and a benchmark runner, after the first repeated-run (E3) study.</li>
@@ -251,7 +258,7 @@ python -m agentloom.validators.run_all
       <h3>Software availability (papers)</h3>
       <div class="code-block">
         <button class="copy-btn" type="button" data-copy="availability-text">Copy</button>
-        <pre id="availability-text">AgentLoom v3.1.0 is archived at https://doi.org/10.5281/zenodo.24698059.
+        <pre id="availability-text">AgentLoom v3.2.0 is archived at https://doi.org/10.5281/zenodo.17561540 (all versions).
 Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom/</pre>
       </div>
 
@@ -262,9 +269,9 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
   author       = {Guan, Boyuan (Keven) and Juh{\'a}sz, Levente and Cui, Wencong},
   title        = {AgentLoom: Executable Governance Framework for Builder Agents},
   year         = {2026},
-  version      = {3.1.0},
+  version      = {3.2.0},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24698059},
+  doi          = {10.5281/zenodo.17561540},
   url          = {https://github.com/Keven1894/AgentLoom}
 }</pre>
       </div>
@@ -279,6 +286,11 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
 
       <h3>Related research</h3>
       <ul class="research-list">
+        <li>
+          <strong>AgentLoom v3.2.0</strong> — software release (the first mile: init, upgrade, doctor, domain packs)
+          <span class="status-tag status-accepted">released</span><br>
+          <a href="https://doi.org/10.5281/zenodo.17561540">doi.org/10.5281/zenodo.17561540</a> (all versions)
+        </li>
         <li>
           <strong>AgentLoom v3.1.0</strong> — software release (framework review: memory and retrieval, execution boundaries, skill contract)
           <span class="status-tag status-accepted">released</span><br>

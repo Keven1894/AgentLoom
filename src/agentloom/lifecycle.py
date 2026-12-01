@@ -85,6 +85,13 @@ def content_sha256(text: str) -> str:
     return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
 
 
+def _raw_sha256(path: Path) -> Optional[str]:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except FileNotFoundError:
+        return None
+
+
 def _read(path: Path) -> Optional[str]:
     try:
         return path.read_text(encoding="utf-8")
@@ -222,7 +229,9 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
             action = "restored" if record else "created"
         elif record is None:
             action = "adopted" if _same(current, exp.content) else "conflict"
-        elif content_sha256(current) == base:  # unedited
+        elif base in (content_sha256(current), _raw_sha256(path)):  # unedited
+            # A manifest written by the first `agentloom adopt` hashed raw bytes; a
+            # CRLF checkout of an unedited file still matches that way.
             action = "unchanged" if _same(current, exp.content) else "updated"
         elif new_record["sha256"] == base:  # edited; nothing new upstream
             action = "kept"
