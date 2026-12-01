@@ -244,8 +244,9 @@ def cmd_init(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import init
 
     hosts = tuple(h.strip() for h in args.hosts.split(",") if h.strip())
+    packs = tuple(p.strip() for value in args.pack for p in value.split(",") if p.strip())
     report = init(Path(args.dir), name=args.name, instance_id=args.id, domain=args.domain,
-                  hosts=hosts, layer0=args.layer0)
+                  hosts=hosts, layer0=args.layer0, packs=packs, co_agenticos=args.co_agenticos)
     print(f"[agentloom init] {report.root}")
     for path in report.created:
         print(f"  created  {path}")
@@ -261,7 +262,7 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import upgrade
 
     root = _root(args)
-    report = upgrade(root, check=args.check)
+    report = upgrade(root, check=args.check, co_agenticos=args.co_agenticos)
     verb = "would" if args.check else "did"
     for a in report.actions:
         note = f"  ({a.note})" if a.note else ""
@@ -270,6 +271,8 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
         print(f"  retired   {path}  (no longer produced by this version; left in place)")
     if report.migrations:
         print(f"  {report.migrations}")
+    if report.packs:
+        print(f"  {report.packs}")
     changed = report.stale
     print(f"[agentloom upgrade] {root}: {len(changed)} file(s) {verb} change, "
           f"{len(report.conflicts)} conflict(s)")
@@ -281,7 +284,7 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
 def cmd_doctor(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import doctor
 
-    return _print_checks(doctor(_root(args)))
+    return _print_checks(doctor(_root(args), co_agenticos=args.co_agenticos))
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -311,19 +314,31 @@ def main(argv: Optional[list[str]] = None) -> int:
                              f"choices: {','.join(sorted(HOST_TARGETS))})")
     p_init.add_argument("--layer0", choices=["local", "none"], default="local",
                         help="local: a SQLite session store and a first checkpoint (needs agentloom-runtime)")
+    p_init.add_argument("--pack", action="append", default=[],
+                        help="co-agenticOS domain pack to install (repeatable), e.g. --pack gis --pack general")
+    p_init.add_argument("--co-agenticos", help="co-agenticOS checkout (default: $AGENTLOOM_CO_AGENTICOS)")
     p_init.set_defaults(func=cmd_init)
 
     p_up = sub.add_parser("upgrade", help="update framework-managed files; never overwrites edited ones")
     p_up.add_argument("--root", help="instance root (default: as the tools resolve it)")
     p_up.add_argument("--check", action="store_true", help="write nothing; exit 1 if anything would change")
+    p_up.add_argument("--co-agenticos", help="co-agenticOS checkout for installed packs "
+                      "(default: $AGENTLOOM_CO_AGENTICOS)")
     p_up.set_defaults(func=cmd_upgrade)
 
     p_doc = sub.add_parser("doctor", help="check the instance")
     p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_doc.add_argument("--co-agenticos", help="co-agenticOS checkout for installed packs")
     p_doc.set_defaults(func=cmd_doctor)
 
     args = ap.parse_args(argv)
-    return args.func(args)
+    from agentloom.packs import PackError
+
+    try:
+        return args.func(args)
+    except PackError as exc:
+        print(f"[agentloom] {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
