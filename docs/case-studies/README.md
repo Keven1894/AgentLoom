@@ -40,6 +40,19 @@ This directory contains **production-validated case studies** demonstrating the 
 - Multi-model orchestration (Claude + GPT + local Llama)
 - Automated documentation generation via Content Watcher agent
 
+### [EnviStor / Envita](envistor.md)
+
+**Domain:** Environmental research data stewardship
+**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0
+**Status:** Reference deployment for the 2026 framework update (facts as of 2026-12-01)
+
+**Key Contributions:**
+- Every framework concept listed with where it runs, where it is public, and its binding strength (B0–B3)
+- The central finding, "two frameworks, one wired": the evaluated harness is not the production path
+- Evaluation evidence with maturity (E0–E4) and label provenance; the best retrieval result is withheld from production because its labels are uncalibrated
+- A governed service on an external protocol (GAS): the release boundary is encoded in the descriptor, enforced in the agent, and tested by a declared-refusal evaluation
+- An honest-limits table tied to the adoption roadmap
+
 ---
 
 ## Submitting a Case Study
