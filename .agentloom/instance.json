@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "instance": {
+    "id": "agentloom",
+    "lifecycle": "active",
+    "name": "AgentLoom",
+    "domain": "framework"
+  },
+  "framework": {
+    "agentloom": "3.1.0"
+  },
+  "template": {
+    "provisioned_from": "agentloom adopt"
+  },
+  "kg": {
+    "dir": "agents/knowledge-graphs"
+  },
+  "skills": {
+    "dir": "agents/skills",
+    "folder_is": "role"
+  }
+}

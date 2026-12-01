@@ -22,8 +22,7 @@ from pathlib import Path
 
 import jsonschema
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / "agents" / "knowledge-graphs"
+from agentloom.instance import KG_DIR, KG_FILES, REPO_ROOT as WORKSPACE, kg_path
 SCHEMAS_DIR = Path(__file__).resolve().parent / "lib" / "schemas"
 
 
@@ -36,14 +35,25 @@ class Target:
 
 # Mapping: graph file → schema file. The 3 schema files cover both roles.
 TARGETS = [
-    Target("builder-skills", KG_DIR / "builder-skills-graph.json", SCHEMAS_DIR / "skills-graph.schema.json"),
-    Target("builder-knowledge", KG_DIR / "builder-knowledge-graph.json", SCHEMAS_DIR / "knowledge-graph.schema.json"),
-    Target("builder-behaviors", KG_DIR / "builder-behaviors-graph.json", SCHEMAS_DIR / "behaviors-graph.schema.json"),
-    Target("domain-skills", KG_DIR / "domain-skills-graph.json", SCHEMAS_DIR / "skills-graph.schema.json"),
-    Target("domain-knowledge", KG_DIR / "domain-knowledge-graph.json", SCHEMAS_DIR / "knowledge-graph.schema.json"),
-    Target("domain-behaviors", KG_DIR / "domain-behaviors-graph.json", SCHEMAS_DIR / "behaviors-graph.schema.json"),
-    Target("master", KG_DIR / "master-graph.json", SCHEMAS_DIR / "master-graph.schema.json"),
+    Target(name, kg_path(name), SCHEMAS_DIR / schema)
+    for name, schema in (
+        ("builder-skills", "skills-graph.schema.json"),
+        ("builder-knowledge", "knowledge-graph.schema.json"),
+        ("builder-behaviors", "behaviors-graph.schema.json"),
+        ("domain-skills", "skills-graph.schema.json"),
+        ("domain-knowledge", "knowledge-graph.schema.json"),
+        ("domain-behaviors", "behaviors-graph.schema.json"),
+        ("master", "master-graph.schema.json"),
+    )
+    if kg_path(name) is not None  # an instance may declare a graph absent (kg.files: null)
 ]
+
+#: Graphs the instance declares that have no framework schema (reported, not checked).
+INSTANCE_ONLY_GRAPHS = sorted(
+    name for name, fname in KG_FILES.items()
+    if fname and name not in {"builder-skills", "builder-knowledge", "builder-behaviors",
+                              "domain-skills", "domain-knowledge", "domain-behaviors", "master"}
+)
 
 
 def validate_one(t: Target) -> tuple[bool, list[str]]:

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Keven1894/AgentLoom/schemas/instance.schema.json",
+  "title": "AgentLoom instance manifest (.agentloom/instance.json)",
+  "description": "Describes one AgentLoom instance: who it is, which framework versions it runs, where its knowledge graphs and skills live, and which files the framework manages. Written by `agentloom adopt` / `agentloom init`; read by AgentLoom and agentloom-runtime.",
+  "type": "object",
+  "required": ["schema_version", "instance"],
+  "additionalProperties": false,
+  "patternProperties": {"^_": {}},
+  "properties": {
+    "schema_version": {"const": 1},
+    "instance": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Stable agent id; matches AGENTLOOM_AGENT_ID when Layer 0 is used"},
+        "name": {"type": "string"},
+        "owner": {"type": "string", "description": "Operator id of the accountable person"},
+        "domain": {"type": "string"},
+        "lifecycle": {"enum": ["active", "paused", "archived"]}
+      }
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agentloom": {"type": "string"},
+        "agentloom_runtime": {"type": "string"},
+        "co_agenticos": {"type": "string"}
+      }
+    },
+    "template": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "version": {"type": "string"},
+        "provisioned_from": {"type": "string", "description": "How the instance came to exist: 'agentloom init', 'agentloom adopt', or a template reference"}
+      }
+    },
+    "hosts": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "kg": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {"type": "string", "description": "Knowledge-graph directory, relative to the instance root (default agents/knowledge-graphs)"},
+        "files": {
+          "type": "object",
+          "description": "Logical graph name -> file name in kg.dir. Overrides the canonical names; null means the instance has no such graph.",
+          "additionalProperties": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {"type": "string"},
+        "folder_is": {"enum": ["role", "category"]}
+      }
+    },
+    "packs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "source": {"type": "string"},
+          "version": {"type": "string"}
+        }
+      }
+    },
+    "skill_packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "version": {"type": "string"},
+          "source": {"type": "string"},
+          "installed": {"type": "string"}
+        }
+      }
+    },
+    "managed_files": {
+      "type": "object",
+      "description": "Files the framework generated: path -> record. `agentloom upgrade` replaces a file only while its hash still matches.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["owner", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "owner": {"const": "framework"},
+          "generator": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "version": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -91,11 +91,21 @@ Two consumption modes:
 2. **As a tool.** `pip install -e .` gives you the governance CLI anywhere:
    `agentloom-validate` (Tier-A behavior validators), `agentloom-kg-validate`
    (KG schema + integrity), `agentloom-skills` (skill contract: validate and sync), and
-   `agentloom-sync-clinerules` (regenerates this repository's own Cline prompt).
-   **Set `AGENTLOOM_REPO_ROOT`** to your repository when you run them there: an
-   installed AgentLoom otherwise finds its root from its own install location and
-   checks its own graphs. [Start here](docs/guides/START_HERE.md) lists the manual
-   setup until `agentloom init` ships.
+   `agentloom-sync-clinerules` (regenerates this repository's own Cline prompt),
+   and `agentloom` (instance commands: `show`, `adopt`).
+
+**Instance manifest.** Run the tools inside your repository and they check *your*
+graphs once it has a `.agentloom/instance.json`: `agentloom adopt --write` creates
+one for an existing repository, recording graph file names that differ from the
+canonical ones, graphs it does not have, its skills layout, its editor targets,
+and the hashes of the framework-generated rule files. The tools find the manifest
+by walking up from the current directory (`AGENTLOOM_REPO_ROOT` still wins);
+`agentloom show` prints what they resolved. agentloom-runtime reads the same file.
+Schema: [`src/agentloom/schemas/instance.schema.json`](src/agentloom/schemas/instance.schema.json);
+this repository's own manifest is [`.agentloom/instance.json`](.agentloom/instance.json).
+Without a manifest, an installed AgentLoom checks its own graphs and says so.
+[Start here](docs/guides/START_HERE.md) lists the remaining manual setup until
+`agentloom init` ships.
 
 A worked, forkable instance: the [UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop),
 a frozen teaching snapshot ([how it differs from this repo](docs/guides/workshop-snapshot.md)).

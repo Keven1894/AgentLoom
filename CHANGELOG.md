@@ -4,6 +4,33 @@ All notable changes to the AgentLoom **executable framework** (code under
 `src/agentloom/`). Documentation and research artifacts may evolve on separate
 cadences.
 
+## Unreleased
+
+### Added
+- **Instance manifest** `.agentloom/instance.json` (`src/agentloom/instance.py`,
+  JSON Schema `src/agentloom/schemas/instance.schema.json`): instance id, framework
+  versions, hosts, knowledge-graph directory and file names (`kg.files`, with
+  `null` for a graph the instance does not have), skills layout, packs, skill
+  packages, and framework-managed files with their hashes. Every tool now takes
+  its root and graph paths from it; agentloom-runtime reads the same fields.
+- **`agentloom` command**: `show` (where the tools look) and `adopt` (describe an
+  existing repository in a manifest; prints by default, `--write` to create).
+- This repository's own manifest.
+
+### Changed
+- Instance root: `AGENTLOOM_REPO_ROOT`, then the nearest manifest above the current
+  directory, then (as before) this package's own checkout, now with a one-line
+  note when that means checking graphs outside the current directory.
+- Validators, KG tools, the dashboard and the skill contract read graph file names
+  from the manifest; a graph declared absent is skipped instead of failing as
+  missing. `agentloom-skills` takes `skills.dir`, `skills.folder_is` and the
+  skills-graph files from the manifest (`.agentloom/skills.json` still overrides).
+
+### Fixed
+- An instance whose graph files are named differently from the canonical layout
+  can now be checked: the reference deployment passes the KG schema and integrity
+  validators through its manifest.
+
 ## Why v3.0.0 after v1.10?
 
 Version **1.x** on `main` was the **research + protocol** era: dual-helix

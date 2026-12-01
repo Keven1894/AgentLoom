@@ -19,8 +19,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / "agents" / "knowledge-graphs"
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE, kg_path, kg_paths
 
 TODAY = date.today().isoformat()
 
@@ -349,18 +348,18 @@ DOMAIN_BEHAVIORS_ROOT = {
 
 def main() -> int:
     plans = [
-        (KG_DIR / "builder-knowledge-graph.json", "nodes",
+        (kg_path("builder-knowledge"), "nodes",
          KNOWLEDGE_ROOT, KNOWLEDGE_NODES),
-        (KG_DIR / "builder-skills-graph.json", "skills",
+        (kg_path("builder-skills"), "skills",
          SKILLS_ROOT, SKILL_NODES),
-        (KG_DIR / "builder-behaviors-graph.json", "behaviors",
+        (kg_path("builder-behaviors"), "behaviors",
          BEHAVIORS_ROOT, BEHAVIOR_NODES),
         # Domain side — only roots; rest grows via propose-review
-        (KG_DIR / "domain-knowledge-graph.json", "nodes",
+        (kg_path("domain-knowledge"), "nodes",
          DOMAIN_KNOWLEDGE_ROOT, []),
-        (KG_DIR / "domain-skills-graph.json", "skills",
+        (kg_path("domain-skills"), "skills",
          DOMAIN_SKILLS_ROOT, []),
-        (KG_DIR / "domain-behaviors-graph.json", "behaviors",
+        (kg_path("domain-behaviors"), "behaviors",
          DOMAIN_BEHAVIORS_ROOT, []),
     ]
 

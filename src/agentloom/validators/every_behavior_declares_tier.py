@@ -15,11 +15,8 @@ import json
 import sys
 from pathlib import Path
 
-from agentloom import REPO_ROOT as WORKSPACE
-TARGETS = [
-    WORKSPACE / "agents" / "knowledge-graphs" / "builder-behaviors-graph.json",
-    WORKSPACE / "agents" / "knowledge-graphs" / "domain-behaviors-graph.json",
-]
+from agentloom.instance import REPO_ROOT as WORKSPACE, kg_paths
+TARGETS = kg_paths("builder-behaviors", "domain-behaviors")
 
 VALID_TIERS = {"hard", "test", "process", "soft"}
 EXEMPT_TYPES = {"root", "category"}
