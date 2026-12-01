@@ -1,348 +1,107 @@
-# 🚀 START HERE — Quick Onboarding
+# Start Here
 
-**Welcome to AgentLoom!**
+**AgentLoom** is a framework for building governed AI agents. It covers:
+- memory and retrieval;
+- knowledge graphs grown through propose → review → accept;
+- executable validators;
+- a checked skill contract;
+- execution boundaries that keep a running agent's effects in bounds.
 
-This guide gets you oriented in 10 minutes and productive within hours.
+It is one of three repositories released together in November 2026:
 
----
+| Repository | What it is | Release |
+|---|---|---|
+| [co-agenticOS](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs | 1.1.0 |
+| **AgentLoom** (this one) | The framework you build and govern an agent with | 3.1.0 |
+| [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) | The library a running agent uses: working-session memory, knowledge sync, host rules, effect gating | 0.2.0 |
 
-## ⚡ Quick Start (Choose Your Path)
-
-### � I want to use AgentLoom to build AI agents
-
-**Fast track to building agents (~2-4 hours):**
-
-1. **[Main README](../README.md)** (5 min) — Project overview
-2. **Navigate to AgentLoom Framework:**
-   - Go to `agentloom-framework/agentLoom-v3/`
-   - Read **[AgentLoom README](../agentloom-framework/agentLoom-v3/README.md)** (10 min)
-   - Read **[USER_MANUAL_NEW_PROJECT](../agentloom-framework/agentLoom-v3/USER_MANUAL_NEW_PROJECT.md)** (20 min)
-3. **Follow the 9-phase protocol** (2-4 hours)
-   - Copy the magic activation prompt
-   - Build your custom AI agent
-   - 95-98% success rate!
-
-**You'll get:** A production-ready dual-role AI agent with fully-connected knowledge graphs
+Pick the path that matches what you want.
 
 ---
 
-### 🎓 I want to understand the research
+## 1. Try it (5 minutes)
 
-**Research-focused reading (~2 hours):**
-
-1. **[Main README](../README.md)** (10 min) — Dual-helix architecture overview
-2. **[Framework Foundations](framework-foundations.md)** (45 min) — Theoretical underpinnings
-3. **[Dual-Helix Clarification](../dual-helix-clarification.md)** (20 min) — Learning + Governance
-4. **[Research Problems & Positioning](research-problems-and-positioning.md)** (30 min) — Academic context
-5. **[DIVA Case Study](case-studies/dataverse-diva.md)** (15 min) — Production validation
-
-**You'll understand:** The dual-helix architecture, why it creates reliable AI, and how it's validated
-
----
-
-### 🤝 I want to contribute a case study
-
-**Contribution path (~2-4 weeks):**
-
-1. **[Main README](../README.md)** (5 min)
-2. **[CONTRIBUTING.md](../CONTRIBUTING.md)** (15 min) — Path A (Case Study Contribution)
-3. **[Agentic Collaboration Guide](agentic-collaboration-guide.md)** (45 min) — **ESSENTIAL!**
-   - Focus on Parts 1-5
-   - Learn the high-velocity methodology
-4. **[Case Studies README](case-studies/README.md)** (30 min) — Template and process
-5. **[DIVA Case Study](case-studies/dataverse-diva.md)** (15 min) — Reference standard
-
-**For Cursor users:** **[Cursor Quick-Start Guide](cursor-quickstart-for-contributors.md)** — Copy-paste prompts!
-
-**Then:** Apply framework to your project, document, submit PR!
-
----
-
-### �️ I'm an engineer building agentic systems
-
-**Practice-focused reading (~90 minutes):**
-
-1. **[Main README](../README.md)** (10 min) — Understand dual-helix concept
-2. **[AgentLoom Design](../agentloom-framework/agentLoom-v3/AGENTLOOM_DESIGN.md)** (30 min) — Framework philosophy
-3. **[Framework Foundations](framework-foundations.md)** (20 min)
-   - Read "Motivation" and "F6: Computer Architecture" sections
-4. **[Agentic Collaboration Guide](agentic-collaboration-guide.md)** (30 min) — **YOUR BIBLE!**
-   - Part 1: Understand 5 stages
-   - Part 2: Implementation details
-
-**Then:** Use AgentLoom to build your agent or apply patterns to your existing system!
-
----
-
-## 🎯 The 3-Sentence Summary
-
-**What:** AgentLoom is a production-ready framework for building trustworthy AI agents through dual-helix architecture—combining Learning (Context → Documentation → Indexing → RAG → Fine-Tuning) with Governance (Rules → Coordination → Memory Boundaries → Verification → Adaptation).
-
-**Why:** Most research focuses on making agents smarter; we focus on making them reliable, trustworthy, and production-ready—addressing both engineering excellence and operational safety.
-
-**How:** Use the 9-phase AgentLoom protocol to build dual-role agents in 2-4 hours, or apply the dual-helix principles to your existing systems. Validated in production (DIVA: 100% reliability, 87% efficiency, 3+ months).
-
----
-
-## 🗺️ Project Structure (Quick Map)
-
-```
-📁 AgentLoom/
-│
-├── 📄 README.md ← START HERE
-├── 📄 CONTRIBUTING.md ← How to contribute
-├── 📄 CITATION.cff ← How to cite (v1.1.0)
-│
-├── 📁 agentloom-framework/ ← 🎁 THE FRAMEWORK
-│   └── � agentLoom-v3/ ← Current version (production-ready)
-│       ├── 📘 README.md ← Framework overview
-│       ├── 📘 AGENTLOOM_DESIGN.md ← Design philosophy
-│       ├── 📗 USER_MANUAL_NEW_PROJECT.md ← Build new agents ⭐
-│       ├── 📗 USER_MANUAL_EXISTING_PROJECT.md ← Validate existing
-│       ├── � builder-assets/ ← Pre-built components
-│       ├── � specs/ ← Generation requirements
-│       ├── 📁 examples/ ← Reference patterns
-│       └── 📁 phases/ ← 9-phase instructions
-│
-├── 📁 research/ ← 🔬 RESEARCH MATERIALS
-│   ├── � drafts/ ← Working papers
-│   ├── � experiments/ ← Experimental code
-│   └── 📁 figures/ ← Diagram specifications
-│
-├── 📁 docs/ ← 📚 CORE DOCUMENTATION
-│   ├── � START_HERE.md ← This file
-│   ├── 📘 framework-foundations.md ← Theory
-│   ├── � dual-helix-clarification.md ← Learning + Governance
-│   ├── 📘 research-problems-and-positioning.md ← Academic context
-│   ├── 📗 agentic-collaboration-guide.md ← Methodology ⭐
-│   └── 📁 case-studies/
-│       ├── 📄 README.md ← Template
-│       └── 📄 dataverse-diva.md ← Example
-│
-└── 📁 meta/ ← Metadata and indexing
+```bash
+git clone https://github.com/Keven1894/AgentLoom.git
+cd AgentLoom
+python -m venv .venv
+# Windows: .venv\Scripts\pip install -e .[dev]     macOS/Linux: source .venv/bin/activate && pip install -e .[dev]
+python -m agentloom.kg.validate_all
+python -m agentloom.validators.run_all
+python -m agentloom.skills validate
+python -m uvicorn agentloom.dashboard.app:app --port 8000 --host 127.0.0.1
 ```
 
----
+**Expected:**
+- `All 7 target(s) passed schema validation.` (six graphs plus the master graph);
+- `PASS — all 8 Tier-A validator(s) succeeded.`;
+- `0 violation(s)` from the skill check.
 
-## 💡 The Dual-Helix Architecture (Core Concept)
+Then open http://127.0.0.1:8000 for the Proposals, Graph and Timeline views.
 
-```
-HELIX 1: LEARNING & EVOLUTION          HELIX 2: GOVERNANCE & SAFETY
-(Engineering - AgentLoom)               (Culture - co-agenticOS)
+Requires Python 3.11 or newer.
 
-Context Capture      ←→                 Rules Engine
-       ↓                                       ↓
-Documentation        ←→                 Coordination
-       ↓                                       ↓
-Indexing             ←→                 Memory Boundaries
-       ↓                                       ↓
-RAG                  ←→                 Verification
-       ↓                                       ↓
-Fine-Tuning          ←→                 Adaptation
+## 2. Use it for your own agent (today: by hand)
 
-Knowledge Growth                        Bounded Autonomy
-       ↓                                       ↓
-       └───────────────────────────────────────┘
-                         ↓
-              Reliable Probabilistic Intelligence
-```
+A one-command `agentloom init` is on the [roadmap](../../README.md#host-integration-and-roadmap). Until it ships, an instance is set up like this:
 
-**The Interlock:** Verification points (←→) ensure learning occurs within accountable constraints.
+1. **Knowledge graphs.**
+   - Copy `agents/knowledge-graphs/` from this repository: the builder graphs come populated, the domain graphs root-only.
+   - Grow them through the [propose → review → accept protocol](../builder/protocols/propose-review-protocol.md); never edit a graph by hand.
+2. **Point the tools at your repository.**
+   - Set `AGENTLOOM_REPO_ROOT` to your repository's root.
+   - Without it, an installed AgentLoom finds its root from its own install location, so it checks *its own* graphs, not yours.
+3. **Skills.**
+   - Write skills as Markdown with Agent Skills frontmatter.
+   - Check them with `agentloom-skills validate` and `agentloom-skills sync`.
+   - Configure through `.agentloom/skills.json`; see the [skill contract](../builder/concepts/skill-contract.md).
+4. **Editor rule files.**
+   - Install [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime).
+   - Describe one source file and its targets in `.agentloom/hostrules.json`, then run `agentloom-hostrules sync`; use `agentloom-hostrules check` in CI.
+   - See [host rule projection](../builder/architecture/host-rule-projection.md).
+5. **Working-session memory (optional).**
+   - Follow the runtime README's "Layer 0 in five steps".
+   - It needs a MySQL 8 database or the URL and token of a shared session service.
+   - A zero-config local option is planned.
 
----
+## 3. Understand the design
 
-## 🎯 Most Important Documents
+- [AgentLoom architecture](../builder/architecture/agentloom-architecture.md): the components and how they fit.
+- [Memory and retrieval](../builder/architecture/memory-and-retrieval.md): the four memory tiers and federated retrieval, including what the runtime ships today.
+- [Execution boundaries](../builder/execution/README.md): effect gating, idempotency, memory boundaries and contract surfaces, each with its maturity.
+- [Dual-helix clarification](../dual-helix-clarification.md): how the engineering and governance strands interlock.
+- [co-agenticOS governance principles](https://github.com/Keven1894/co-agenticOS/tree/main/core/governance): the rules the execution mechanisms enforce.
+- [Knowledge propagation lifecycle](../builder/protocols/knowledge-propagation-lifecycle.md) and [promotion path](../builder/protocols/promotion-path.md): how knowledge and code move between agents and into the framework.
 
-### For Building Agents (Framework Users)
+## 4. See it in use
 
-1. **[AgentLoom User Manual](../agentloom-framework/agentLoom-v3/USER_MANUAL_NEW_PROJECT.md)** — Step-by-step guide
-2. **[AgentLoom Design](../agentloom-framework/agentLoom-v3/AGENTLOOM_DESIGN.md)** — Philosophy and principles
-3. **[AgentLoom README](../agentloom-framework/agentLoom-v3/README.md)** — Quick overview
+- [EnviStor / Envita case study](../case-studies/envistor.md): the reference deployment, reporting what it runs, the evidence level of each claim, and its limits.
+- [Dataverse DIVA case study](../case-studies/dataverse-diva.md): an earlier case, written before the evidence rules.
+- [UCGIS 2026 workshop repository](https://github.com/Keven1894/ucgis-agentloom-2026-workshop): a frozen teaching snapshot built on the June 2026 releases ([how it differs](workshop-snapshot.md)).
 
-### For Understanding (Researchers)
+## 5. Contribute
 
-1. **[Framework Foundations](framework-foundations.md)** — Theoretical underpinnings
-2. **[Dual-Helix Clarification](../dual-helix-clarification.md)** — Engineering + Governance
-3. **[Research Problems & Positioning](research-problems-and-positioning.md)** — Academic landscape
-
-### For Contributing (Practitioners)
-
-1. **[Agentic Collaboration Guide](agentic-collaboration-guide.md)** — Complete methodology (11K words)
-2. **[Case Studies README](case-studies/README.md)** — Submission template
-3. **[CONTRIBUTING.md](../CONTRIBUTING.md)** — Contribution paths
-
----
-
-## ❓ Quick FAQ
-
-### Q: What is AgentLoom?
-
-**A:** A production-ready framework for building trustworthy AI agents in 2-4 hours using a 9-phase protocol. Includes pre-built components, specification-based generation, and 95-98% success rate.
-
-### Q: What's the "dual helix"?
-
-**A:** Two interlocking systems: Learning Helix (how agents evolve knowledge) + Governance Helix (how agents stay safe). Together they create Reliable Probabilistic Intelligence. AgentLoom provides the learning strand, co-agenticOS provides the governance strand.
-
-### Q: How is this different from other AI frameworks?
-
-**A:** Most frameworks focus on capabilities (what agents can do). We focus on reliability (how agents work safely in production). The dual-helix ensures learning happens within accountable boundaries.
-
-### Q: Can I use AgentLoom for my project?
-
-**A:** Yes! It's designed for anyone building AI agents. Follow the user manual in `agentloom-framework/agentLoom-v3/`. Takes 2-4 hours to build a complete agent system.
-
-### Q: How can I contribute?
-
-**A:** Three ways:
-
-1. **Use AgentLoom** and share feedback
-2. **Submit case studies** of your implementations
-3. **Contribute research** validating the dual-helix approach
-
-### Q: Do I need special tools?
-
-**A:** For building agents: Python 3.9+ and an AI assistant (Claude Sonnet 4/4.5 recommended). For contributing: AI-enabled IDE (Cursor recommended).
-
-### Q: What's the time commitment?
-
-**A:**
-
-- **Building an agent:** 2-4 hours (using AgentLoom)
-- **Understanding research:** 2-3 hours reading
-- **Contributing case study:** 2-4 weeks application + 12-16 hours write-up
-
-### Q: What do I get?
-
-**A:**
-
-- **Framework users:** Production-ready AI agent system
-- **Contributors:** Co-authorship on papers, recognition, collaboration opportunities
-- **Researchers:** Access to validated framework and case study data
+- [CONTRIBUTING.md](../../CONTRIBUTING.md): contribution paths and requirements. A case study must show evidence of real use that a reviewer can open.
+- [Case studies guide](../case-studies/README.md): the template and review criteria.
+- Questions and bugs go to [GitHub Issues](https://github.com/Keven1894/AgentLoom/issues).
 
 ---
 
-## 🚀 Ready to Dive In?
+## Repository map
 
-### Recommended Learning Paths
+| Path | Contents |
+|---|---|
+| `src/agentloom/` | The installable package: KG validators, Tier-A behavior validators, the skill contract, the review dashboard, propose/accept tools |
+| `agents/` | The governed data: knowledge graphs, skills, behaviors |
+| `docs/builder/` | Architecture, concepts, execution boundaries, governance tiers, protocols |
+| `docs/case-studies/` | Case studies |
+| `docs/guides/` | This guide and the other user guides |
+| `research/` | Research notes and figure specifications |
+| `archive/protocol/` | **Historical** v1–v3 design documents and the earlier 9-phase manuals, kept for reference only |
 
-**Path 1: Framework User (Want to Build Agents)**
+## Version and citation
 
-**Day 1:**
-
-- [ ] Read main README.md (10 min)
-- [ ] Read AgentLoom README (10 min)
-- [ ] Read USER_MANUAL_NEW_PROJECT (20 min)
-- **Outcome:** Ready to build
-
-**Day 2:**
-
-- [ ] Follow 9-phase protocol (2-4 hours)
-- [ ] Build your first agent
-- **Outcome:** Working agent system!
-
----
-
-**Path 2: Researcher (Want to Understand)**
-
-**Day 1:**
-
-- [ ] Read this document (10 min)
-- [ ] Read main README.md (10 min)
-- [ ] Skim Framework Foundations (20 min)
-- **Outcome:** Basic understanding
-
-**Day 2:**
-
-- [ ] Read Framework Foundations completely (45 min)
-- [ ] Read Dual-Helix Clarification (20 min)
-- **Outcome:** Deep understanding
-
-**Day 3:**
-
-- [ ] Read Research Problems & Positioning (30 min)
-- [ ] Read DIVA Case Study (15 min)
-- **Outcome:** Academic context
-
----
-
-**Path 3: Contributor (Want to Participate)**
-
-**Week 1:**
-
-- [ ] Read main README.md (10 min)
-- [ ] Read Agentic Collaboration Guide Parts 1-2 (30 min)
-- [ ] Read Case Studies README (30 min)
-- **Outcome:** Understand methodology
-
-**Week 2-4:**
-
-- [ ] Apply framework to your project
-- [ ] Document as you go
-- [ ] Collect metrics
-
-**Week 5:**
-
-- [ ] Write case study
-- [ ] Submit PR
-- **Outcome:** Contribution complete!
-
----
-
-## 📞 Need Help?
-
-### Self-Service
-
-- **Questions:** [GitHub Discussions](https://github.com/Keven1894/AgentLoom/discussions)
-- **Issues:** [GitHub Issues](https://github.com/Keven1894/AgentLoom/issues)
-- **Examples:** Read DIVA case study
-
-### Direct Contact
-
-- **Email:** <bguan@fiu.edu>
-- **Subject lines:**
-  - "AgentLoom Framework Question" — For framework usage
-  - "Case Study Collaboration" — For contributions
-  - "Research Partnership" — For academic collaboration
-  - "General Inquiry" — For anything else
-
-**Response time:** Usually within 1 week
-
----
-
-## ✨ Success Stories
-
-**DIVA (Digital Libraries):**
-
-- 157+ documents
-- 11,500+ lines of code
-- 100% deployment success
-- 9.2/10 team satisfaction
-- 3+ months production
-- Multiple publication-ready findings
-
-**Your project could be next!**
-
----
-
-## 🔗 Essential Links
-
-- **Main Repo:** <https://github.com/Keven1894/AgentLoom>
-- **Governance Repo:** <https://github.com/Keven1894/co-agenticOS>
-- **DOI:** 10.5281/zenodo.17561541
-
----
-
-## 🎁 What's New in v1.1.0
-
-- **Repository renamed** to AgentLoom (from Agentic-AI-Research-Roadmap)
-- **Structure reorganized** - Framework in `agentloom-framework/`, research in `research/`
-- **AgentLoom v3** - Production-ready with 95-98% success rate
-- **Dual-helix emphasis** - Learning + Governance architecture highlighted
-- **Updated documentation** - All references updated to new structure
-
----
-
-**Last Updated:** December 1, 2025  
-**Version:** 1.1.0  
-**Status:** Production Ready  
-**Your next step:** Pick a path above and begin! 🚀
+This guide describes **v3.1.0** (November 2026).
+- Version DOI: [10.5281/zenodo.24698059](https://doi.org/10.5281/zenodo.24698059)
+- Concept DOI (always the latest version): [10.5281/zenodo.17561540](https://doi.org/10.5281/zenodo.17561540)
+- See also [`CITATION.cff`](../../CITATION.cff).
