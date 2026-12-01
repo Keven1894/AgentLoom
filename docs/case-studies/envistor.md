@@ -49,7 +49,7 @@ Scale at the 2026-11-06 implementation review:
 **Evidence a reviewer can open:**
 - The instance repository is private: it holds production data, credentials and staff records.
 - The code extracted from it is public in [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime): working-session memory, knowledge sync, host rules and effect gating.
-- The GAS service in section 5 is a public deployment; its address is available on request until it is listed in the public GAS registry.
+- The GAS service in section 5 is public and can be called by anyone: [`GetCapabilities`](https://maps.fiu.edu/envistor-gas/?SERVICE=GAS&VERSION=1.0.0&REQUEST=GetCapabilities).
 - Redacted evaluation reports are available on request.
 
 ---
@@ -140,7 +140,7 @@ The instance keeps a single registry of evaluations, each with a declared layer,
 
 ### What deployment taught, beyond the local run
 
-- **A public deployment needs its own request filter.** One server behavior is security-relevant on a public endpoint and is being reported privately to the maintainers, as their security policy asks. The deployment adds a thin WSGI wrapper that refuses request content the read-only agent does not need and caps request bodies.
+- **A public deployment accepts only what the agent needs.** The read-only agent takes no input datasets. So a thin WSGI wrapper in front of the server refuses any request content the agent does not use and caps request bodies at 64 KB, and the deployed evaluation checks both. Least input is the same principle as least privilege, applied at the service edge.
 - **Proxy-prefix and multi-process assumptions failed in production but not locally.** The entry point replaces the proxy's public base URL when it forwards to an agent, and async task state lives in process memory, so the service must run as one process with threads. Only the deployed evaluation found these. The local one passed.
 - **A refusal currently surfaces as HTTP 500 with status `failed`:** the protocol has no way for an agent to signal `rejected`. The reason is in the body, but a public client may read it as a server fault.
 

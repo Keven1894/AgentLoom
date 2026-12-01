@@ -24,15 +24,16 @@ This directory contains **production-validated case studies** demonstrating the 
 ### [Dataverse DIVA](dataverse-diva.md)
 
 **Domain:** Digital Libraries & Institutional Repositories  
-**Framework Stage:** Stage 2 (RAM: Indexing + Metadata + Docs)  
-**Status:** Production (3+ months)  
+**Framework Stage:** Stages 0–3 applied (Stage 4 prepared, not run)  
+**Status:** Production (3+ months at extraction, 2025-11)  
+**Evidence:** self-reported at extraction, not re-measured; E0–E1 by the current rules (see the note in the case study)
 
 **Key Contributions:**
-- First documented AI agent for library/repository systems
-- Rules-as-memory institutional memory (100% consistency, 87% token efficiency)
-- Schema-based context engineering (+23% accuracy for Llama 3.2 3B)
+- An AI agent for digital-library and repository operations
+- Rules-as-memory institutional memory (reported: consistent procedures across 50+ sessions, about 87% fewer context tokens)
+- Schema-based context engineering (+23 pp implicit-relationship accuracy for Llama 3.2 3B on the project's own question set)
 - Multi-role single agent architecture (SysAdmin + Developer)
-- Production metrics: 52.6% LLM accuracy, 100% deployment success, 9.2/10 satisfaction
+- Reported metrics: 52.6% local-3B accuracy (95 questions), 50+ deployments without failure, 9.2/10 team satisfaction
 
 **Novel Patterns:**
 - Tiered `.cursor/rules/` configuration (memory hierarchy within Stage 2)
