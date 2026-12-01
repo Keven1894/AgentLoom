@@ -92,7 +92,13 @@ Two consumption modes:
    `agentloom-validate` (Tier-A behavior validators), `agentloom-kg-validate`
    (KG schema + integrity), `agentloom-skills` (skill contract: validate and sync), and
    `agentloom-sync-clinerules` (regenerates this repository's own Cline prompt),
-   and `agentloom` (instance commands: `show`, `adopt`).
+   and `agentloom` (instance commands: `init`, `adopt`, `upgrade`, `doctor`, `show`).
+
+**New instance in one command:** `agentloom init --name "My Agent"` creates the graphs, the
+general skill set, the bootstrap and its editor rule files, the manifest and (with
+`agentloom[runtime]`) a local session store with a first checkpoint, then runs the validators.
+`agentloom upgrade` keeps framework-managed files current without overwriting edited ones;
+`agentloom doctor` checks the whole instance. See [Start here](docs/guides/START_HERE.md).
 
 **Instance manifest.** Run the tools inside your repository and they check *your*
 graphs once it has a `.agentloom/instance.json`: `agentloom adopt --write` creates
@@ -147,8 +153,9 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
   folded into `agentloom-hostrules` and retired.
 - **MCP server integration** (read-only knowledge-graph tools for coding hosts) is planned for **v4.0**.
 - **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
-- **Adoption roadmap** (what a new user still does by hand): `init`/`upgrade` scaffolding, a zero-config SQLite
-  starter, retrieval extraction into the runtime, a service shell with authentication, an evaluation toolkit,
+- **Adoption roadmap** (what a new user still does by hand): ~~`init`/`upgrade` scaffolding, a zero-config SQLite
+  starter~~ (done: `agentloom init`, `upgrade`, `doctor`; runtime local store), domain packs for `init --pack`,
+  retrieval extraction into the runtime, a service shell with authentication, an evaluation toolkit,
   one local workbench (`agentloom ui`) and a 15-minute reference instance. See the
   [EnviStor / Envita case study](docs/case-studies/envistor.md) for the limits each item closes.
 

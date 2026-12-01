@@ -7,6 +7,20 @@ cadences.
 ## Unreleased
 
 ### Added
+- **`agentloom init`**: a new instance in one command: knowledge graphs (root nodes),
+  the general skill set, the bootstrap source and its per-editor rule files (`--hosts`),
+  `.env.example`, the manifest, `.gitignore` entries, and, with agentloom-runtime, a local
+  SQLite session store with a first checkpoint. It then runs every validator.
+- **`agentloom upgrade [--check]`**: framework-managed files follow the framework without
+  overwriting edits. The rule compares the recorded base, the current file and the new
+  version: unedited files are updated, edited files are kept, and an edited file whose
+  framework version also changed gets the new version beside it as `<file>.agentloom-new`.
+  Line endings alone are not an edit. Session-store migrations run automatically only for
+  the local SQLite store; for a shared database the command is reported. `--check` writes
+  nothing and fails on drift.
+- **`agentloom doctor`**: manifest, framework versions, graphs, managed files, session
+  store, and the validators, in one report.
+- `[runtime]` extra (agentloom-runtime from its repository).
 - **Instance manifest** `.agentloom/instance.json` (`src/agentloom/instance.py`,
   JSON Schema `src/agentloom/schemas/instance.schema.json`): instance id, framework
   versions, hosts, knowledge-graph directory and file names (`kg.files`, with
@@ -18,6 +32,11 @@ cadences.
 - This repository's own manifest.
 
 ### Changed
+- The "checking graphs outside the current directory" note is printed by the tools that
+  check graphs, not on import.
+- `agentloom adopt` hashes files with line endings normalized, like `upgrade`.
+- `clinerules_must_match_system_prompt_kg_node` has nothing to check in an instance without
+  AgentLoom's builder system prompt, and says so instead of failing.
 - Instance root: `AGENTLOOM_REPO_ROOT`, then the nearest manifest above the current
   directory, then (as before) this package's own checkout, now with a one-line
   note when that means checking graphs outside the current directory.

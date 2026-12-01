@@ -30,7 +30,15 @@ from agentloom import REPO_ROOT as WORKSPACE
 SYNC_SCRIPT = Path(__file__).resolve().parent.parent / "sync_clinerules.py"
 
 
+PROMPT_SOURCE = WORKSPACE / "docs" / "builder" / "concepts" / "builder-agent-system-prompt.md"
+GENERATED_PROMPT = WORKSPACE / ".clinerules" / "01-builder-agent-prompt.md"
+
+
 def main() -> int:
+    if not PROMPT_SOURCE.exists() and not GENERATED_PROMPT.exists():
+        # An instance without AgentLoom's builder system prompt has nothing to keep in sync.
+        print("[INFO] no builder system prompt in this instance - nothing to check.")
+        return 0
     if not SYNC_SCRIPT.exists():
         print(f"[ERROR] sync script not found at {SYNC_SCRIPT}.")
         return 2

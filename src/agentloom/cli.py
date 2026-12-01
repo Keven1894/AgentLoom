@@ -8,7 +8,18 @@
         Describe an existing repository in .agentloom/instance.json. Nothing else is
         changed. Without --write the manifest is only printed.
 
-``init``, ``upgrade`` and ``doctor`` follow in later releases.
+    agentloom init [DIR] [--name NAME] [--id ID] [--domain DOMAIN] [--hosts a,b] [--layer0 local|none]
+        Create a new instance: graphs, the general skill set, the bootstrap source and
+        its per-editor rule files, the manifest, and (with agentloom-runtime) a local
+        session store with a first checkpoint. Then runs the validators.
+
+    agentloom upgrade [--root DIR] [--check]
+        Bring framework-managed files up to this version without touching edited ones
+        (an edited file gets the new version beside it as <file>.agentloom-new).
+        --check writes nothing and exits 1 if anything would change (CI drift check).
+
+    agentloom doctor [--root DIR]
+        Manifest, framework versions, graphs, managed files, session store, validators.
 """
 
 from __future__ import annotations
@@ -23,6 +34,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from agentloom import __version__
+from agentloom.lifecycle import DEFAULT_HOSTS, HOST_TARGETS
 from agentloom.instance import (
     CANONICAL_KG_FILES,
     DEFAULT_KG_DIR,
@@ -54,7 +66,9 @@ _BACKUP = re.compile(r"(\.bak|backup|\.orig)", re.I)
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    from agentloom.lifecycle import content_sha256
+
+    return content_sha256(path.read_text(encoding="utf-8"))
 
 
 def _env_value(root: Path, key: str) -> Optional[str]:
@@ -215,6 +229,61 @@ def cmd_adopt(args: argparse.Namespace) -> int:
     return 0
 
 
+def _root(args: argparse.Namespace) -> Path:
+    return Path(args.root).resolve() if getattr(args, "root", None) else find_root()[0]
+
+
+def _print_checks(checks) -> int:
+    for name, state, detail in checks:
+        mark = {"ok": "ok  ", "warn": "warn", "fail": "FAIL"}.get(state, state)
+        print(f"[{mark}] {name:<22} {detail}")
+    return 1 if any(state == "fail" for _, state, _ in checks) else 0
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    from agentloom.lifecycle import init
+
+    hosts = tuple(h.strip() for h in args.hosts.split(",") if h.strip())
+    report = init(Path(args.dir), name=args.name, instance_id=args.id, domain=args.domain,
+                  hosts=hosts, layer0=args.layer0)
+    print(f"[agentloom init] {report.root}")
+    for path in report.created:
+        print(f"  created  {path}")
+    for a in report.upgrade.actions if report.upgrade else []:
+        print(f"  {a.action:8} {a.path}  (framework-managed)")
+    for line in report.layer0:
+        print(f"  layer 0  {line}")
+    print()
+    return _print_checks(report.checks)
+
+
+def cmd_upgrade(args: argparse.Namespace) -> int:
+    from agentloom.lifecycle import upgrade
+
+    root = _root(args)
+    report = upgrade(root, check=args.check)
+    verb = "would" if args.check else "did"
+    for a in report.actions:
+        note = f"  ({a.note})" if a.note else ""
+        print(f"  {a.action:9} {a.path}{note}")
+    for path in report.retired:
+        print(f"  retired   {path}  (no longer produced by this version; left in place)")
+    if report.migrations:
+        print(f"  {report.migrations}")
+    changed = report.stale
+    print(f"[agentloom upgrade] {root}: {len(changed)} file(s) {verb} change, "
+          f"{len(report.conflicts)} conflict(s)")
+    if args.check and changed:
+        return 1
+    return 1 if report.conflicts else 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from agentloom.lifecycle import doctor
+
+    return _print_checks(doctor(_root(args)))
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="agentloom", description="AgentLoom instance commands")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -231,6 +300,27 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_adopt.add_argument("--write", action="store_true", help="write the manifest (default: print it)")
     p_adopt.add_argument("--force", action="store_true", help="replace an existing manifest")
     p_adopt.set_defaults(func=cmd_adopt)
+
+    p_init = sub.add_parser("init", help="create a new instance")
+    p_init.add_argument("dir", nargs="?", default=".", help="instance directory (default: current)")
+    p_init.add_argument("--name")
+    p_init.add_argument("--id", help="instance id (default: from the name or folder)")
+    p_init.add_argument("--domain")
+    p_init.add_argument("--hosts", default=",".join(DEFAULT_HOSTS),
+                        help=f"editors to generate rule files for (default: {','.join(DEFAULT_HOSTS)}; "
+                             f"choices: {','.join(sorted(HOST_TARGETS))})")
+    p_init.add_argument("--layer0", choices=["local", "none"], default="local",
+                        help="local: a SQLite session store and a first checkpoint (needs agentloom-runtime)")
+    p_init.set_defaults(func=cmd_init)
+
+    p_up = sub.add_parser("upgrade", help="update framework-managed files; never overwrites edited ones")
+    p_up.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_up.add_argument("--check", action="store_true", help="write nothing; exit 1 if anything would change")
+    p_up.set_defaults(func=cmd_upgrade)
+
+    p_doc = sub.add_parser("doctor", help="check the instance")
+    p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_doc.set_defaults(func=cmd_doctor)
 
     args = ap.parse_args(argv)
     return args.func(args)

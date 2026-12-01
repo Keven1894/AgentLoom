@@ -118,7 +118,7 @@ def kg_paths(*names: str) -> list[Path]:
     return [p for p in (kg_path(n) for n in names) if p is not None]
 
 
-def _warn_if_checking_elsewhere() -> None:
+def warn_if_checking_elsewhere() -> None:
     """The confusing case: run inside another repository, but checking AgentLoom's own graphs."""
     if ROOT_SOURCE != "package" or os.environ.get("AGENTLOOM_ROOT_NOTE_SHOWN"):
         return
@@ -133,5 +133,3 @@ def _warn_if_checking_elsewhere() -> None:
     )
     os.environ["AGENTLOOM_ROOT_NOTE_SHOWN"] = "1"  # subprocesses (run_all) stay quiet
 
-
-_warn_if_checking_elsewhere()

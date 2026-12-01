@@ -36,6 +36,12 @@ dependencies = [
 dev = [
     "pytest>=8,<9",
 ]
+# Session memory, editor rule files and the local store for `agentloom init`.
+# agentloom-runtime is not on PyPI; this points at its repository (pinned to a
+# release tag at each AgentLoom release).
+runtime = [
+    "agentloom-runtime @ git+https://github.com/Keven1894/agentloom-runtime@main",
+]
 
 [project.urls]
 Homepage = "https://github.com/Keven1894/AgentLoom"
@@ -58,6 +64,8 @@ where = ["src"]
 agentloom = [
     "kg/lib/schemas/*.json",
     "schemas/*.json",
+    "templates/instance/*",
+    "templates/instance/skills/builder/*.md",
     "dashboard/static/*",
     "viz/*",
 ]

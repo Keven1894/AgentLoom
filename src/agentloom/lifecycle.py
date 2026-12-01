@@ -1,0 +1,501 @@
+"""Instance lifecycle: ``agentloom init``, ``upgrade`` and ``doctor``.
+
+Ownership (design note G1/G2 §3.3)
+----------------------------------
+* **Framework-managed** files are generated from this package's templates (the
+  bootstrap source, ``.env.example``, the general skill set) or by
+  agentloom-runtime's host-rule projection (the per-editor rule files). Each is
+  recorded in the instance manifest's ``managed_files`` with the hash of what was
+  written.
+* **Instance-owned** files are everything else: graphs, the instance's own skills,
+  docs, plans, ``.agentloom/hostrules.json``. The framework creates some of them
+  once (``init``) and never writes them again.
+
+The upgrade rule (D5, the package-manager "configuration file" rule)
+--------------------------------------------------------------------
+For each managed file:
+
+* missing                               → written (``created`` / ``restored``)
+* unedited (matches the recorded hash)  → replaced if the framework's version changed (``updated``)
+* edited, framework version unchanged   → left alone, base kept (``kept``)
+* edited to exactly the new version     → base moves to the new version (``unchanged``)
+* edited, and the framework changed too → **not touched**; the new version is written
+                                          beside it as ``<file>.agentloom-new`` (``conflict``)
+
+The recorded hash is always the framework's version (the base), never the
+instance's edit, so a change upstream is noticed however long ago the file was
+edited.
+
+``upgrade --check`` does the same comparison without writing and fails if anything
+would change: that is the CI drift check.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from datetime import date
+from importlib import metadata
+from pathlib import Path
+from typing import Any, Optional
+
+from agentloom import __version__
+from agentloom.instance import (
+    CANONICAL_KG_FILES,
+    DEFAULT_KG_DIR,
+    MANIFEST_RELPATH,
+    kg_dir_for,
+    kg_files_for,
+    load_manifest,
+    validate_manifest,
+)
+
+TEMPLATES = Path(__file__).resolve().parent / "templates" / "instance"
+BOOTSTRAP_PATH = "agents/AGENT_BOOTSTRAP.md"
+HOSTRULES_PATH = ".agentloom/hostrules.json"
+CONFLICT_SUFFIX = ".agentloom-new"
+
+#: The general skill set every instance is trained in (no references into this repo).
+GENERAL_SKILLS = (
+    "skill-code-quality-check.md",
+    "skill-git-workflow.md",
+    "skill-benchmark-llm-providers.md",
+)
+
+#: Editor -> generated rule file.
+HOST_TARGETS: dict[str, dict[str, Any]] = {
+    "agents-md": {"path": "AGENTS.md"},
+    "claude-code": {"path": "CLAUDE.md"},
+    "cursor": {"path": ".cursor/rules/agentloom-bootstrap.mdc",
+               "front_matter": {"alwaysApply": True, "description": "AgentLoom session bootstrap"}},
+    "cline": {"path": ".clinerules/agentloom-bootstrap.md"},
+    "copilot": {"path": ".github/copilot-instructions.md"},
+    "windsurf": {"path": ".windsurf/rules/agentloom-bootstrap.md"},
+}
+DEFAULT_HOSTS = ("agents-md", "claude-code", "cursor")
+
+
+def content_sha256(text: str) -> str:
+    """Hash of a file's text with line endings normalized (a CRLF checkout is not an edit)."""
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def _read(path: Path) -> Optional[str]:
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+
+
+def _same(a: Optional[str], b: Optional[str]) -> bool:
+    return a is not None and b is not None and a.replace("\r\n", "\n") == b.replace("\r\n", "\n")
+
+
+def _runtime_version() -> Optional[str]:
+    try:
+        return metadata.version("agentloom-runtime")
+    except metadata.PackageNotFoundError:
+        return None
+
+
+def runtime_available() -> bool:
+    try:
+        import agentloom_runtime  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+# --- what the framework would write -------------------------------------------
+
+@dataclass(frozen=True)
+class Expected:
+    path: str
+    content: str
+    generator: str
+
+
+def _template(name: str, manifest: dict[str, Any]) -> str:
+    inst = manifest["instance"]
+    text = (TEMPLATES / name).read_text(encoding="utf-8")
+    return text.replace("{name}", inst.get("name") or inst["id"]).replace("{id}", inst["id"])
+
+
+def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: bool) -> list[Expected]:
+    """Everything the framework manages for this instance, in write order.
+
+    ``include_unmanaged`` adds template files the manifest does not list yet
+    (``init``); an adopted instance only gets the files it already recorded, so
+    ``upgrade`` never pushes new framework files into a repository that did not
+    ask for them.
+    """
+    recorded = set((manifest.get("managed_files") or {}).keys())
+    want = lambda path: include_unmanaged or path in recorded  # noqa: E731
+
+    out: list[Expected] = []
+    if want(BOOTSTRAP_PATH):
+        out.append(Expected(BOOTSTRAP_PATH, _template("AGENT_BOOTSTRAP.md", manifest), "agentloom:bootstrap"))
+    if want(".env.example"):
+        out.append(Expected(".env.example", _template("env.example", manifest), "agentloom:env-example"))
+    skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
+    for name in GENERAL_SKILLS:
+        rel = f"{skills_dir}/builder/{name}"
+        if want(rel):
+            out.append(Expected(rel, (TEMPLATES / "skills" / "builder" / name).read_text(encoding="utf-8"),
+                                f"agentloom:skill/{name}"))
+    return out
+
+
+def expected_host_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: bool) -> list[Expected]:
+    """Generated rule files, rendered from the bootstrap source as it is *now* on disk."""
+    hostrules = root / HOSTRULES_PATH
+    if not hostrules.is_file() or not runtime_available():
+        return []
+    from agentloom_runtime.hostrules import emit
+
+    hm = emit.load_manifest(hostrules, root=root)
+    recorded = set((manifest.get("managed_files") or {}).keys())
+    return [
+        Expected(t.path.replace("\\", "/"), emit.render(hm, t), "agentloom-hostrules")
+        for t in hm.targets
+        if include_unmanaged or t.path.replace("\\", "/") in recorded
+    ]
+
+
+# --- applying the upgrade rule --------------------------------------------------
+
+@dataclass
+class FileAction:
+    path: str
+    action: str  # created | restored | updated | unchanged | kept | conflict | adopted
+    note: str = ""
+
+
+@dataclass
+class UpgradeReport:
+    actions: list[FileAction] = field(default_factory=list)
+    retired: list[str] = field(default_factory=list)
+    migrations: str = ""
+
+    @property
+    def stale(self) -> list[FileAction]:
+        return [a for a in self.actions if a.action not in ("unchanged", "kept")]
+
+    @property
+    def conflicts(self) -> list[FileAction]:
+        return [a for a in self.actions if a.action == "conflict"]
+
+
+def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, check: bool,
+           report: UpgradeReport) -> None:
+    managed = manifest.setdefault("managed_files", {})
+    version = __version__
+    for exp in expected:
+        path = root / exp.path
+        current = _read(path)
+        record = managed.get(exp.path)
+        new_record = {"owner": "framework", "generator": exp.generator,
+                      "sha256": content_sha256(exp.content), "version": version}
+        # Three versions: the base (what the framework last wrote; its hash is
+        # recorded), the current file, and the framework's new version.
+        base = (record or {}).get("sha256")
+        if current is None:
+            action = "restored" if record else "created"
+        elif record is None:
+            action = "adopted" if _same(current, exp.content) else "conflict"
+        elif content_sha256(current) == base:  # unedited
+            action = "unchanged" if _same(current, exp.content) else "updated"
+        elif new_record["sha256"] == base:  # edited; nothing new upstream
+            action = "kept"
+        elif _same(current, exp.content):  # edited to exactly the new version
+            action = "unchanged"
+        else:  # edited, and the framework changed too
+            action = "conflict"
+
+        report.actions.append(FileAction(exp.path, action))
+        if check:
+            continue
+        if action in ("created", "restored", "updated", "adopted", "unchanged"):
+            if action in ("created", "restored", "updated"):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(exp.content, encoding="utf-8")
+            managed[exp.path] = new_record  # the base is now the framework's current version
+        elif action == "kept":
+            managed[exp.path] = dict(record)  # the base stays, so a later change upstream is noticed
+        else:  # conflict: leave the instance's file alone
+            side = path.with_name(path.name + CONFLICT_SUFFIX)
+            side.write_text(exp.content, encoding="utf-8")
+            report.actions[-1].note = f"new version written to {side.name}"
+
+
+def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False) -> UpgradeReport:
+    """Bring framework-managed files up to this AgentLoom version (see module docstring)."""
+    manifest = load_manifest(root)
+    if manifest is None:
+        raise SystemExit(f"[agentloom] no {MANIFEST_RELPATH} under {root}; run `agentloom adopt` or `agentloom init`")
+    report = UpgradeReport()
+    _apply(root, manifest, expected_files(root, manifest, include_unmanaged=include_unmanaged),
+           check=check, report=report)
+    # Rule files are rendered after the bootstrap source may have been updated.
+    _apply(root, manifest, expected_host_files(root, manifest, include_unmanaged=include_unmanaged),
+           check=check, report=report)
+
+    produced = {a.path for a in report.actions}
+    report.retired = sorted(p for p in (manifest.get("managed_files") or {}) if p not in produced)
+    report.migrations = _layer0_migrations(root, check=check)
+
+    if not check:
+        fw = manifest.setdefault("framework", {})
+        fw["agentloom"] = __version__
+        if _runtime_version():
+            fw["agentloom_runtime"] = _runtime_version()
+        write_manifest(root, manifest)
+        if any(a.path.endswith(".md") and "/skills/" in f"/{a.path}" and a.action != "unchanged"
+               for a in report.actions):
+            _run_module(root, "agentloom.skills", "sync", "--root", str(root))
+    return report
+
+
+def _layer0_migrations(root: Path, *, check: bool) -> str:
+    """Pending session-store migrations. Applied automatically only for a local SQLite store."""
+    if not runtime_available():
+        return ""
+    probe = _run_module(root, "agentloom_runtime.session.cli", "init", "--status", capture=True)
+    if probe.returncode != 0:
+        return ""  # no store configured here; nothing to say
+    pending = [line.strip() for line in probe.stdout.splitlines() if "PENDING" in line]
+    if not pending:
+        return "session store: up to date"
+    driver = _session_driver(root)
+    if check or driver != "sqlite":
+        return (f"session store: {len(pending)} pending migration(s); run `agentloom-session init` "
+                + ("(a shared database: apply it when every host is ready)" if driver != "sqlite" else ""))
+    applied = _run_module(root, "agentloom_runtime.session.cli", "init", capture=True)
+    return "session store (local SQLite): " + ("migrated" if applied.returncode == 0 else "migration FAILED")
+
+
+def _session_driver(root: Path) -> str:
+    probe = _run_module(root, "-c", "from agentloom_runtime.db import get_database_settings as g; print(g().driver)",
+                        capture=True, raw=True)
+    return probe.stdout.strip().splitlines()[-1] if probe.returncode == 0 and probe.stdout.strip() else ""
+
+
+def write_manifest(root: Path, manifest: dict[str, Any]) -> None:
+    validate_manifest(manifest, "instance manifest")
+    path = root / MANIFEST_RELPATH
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _run_module(root: Path, module: str, *args: str, capture: bool = False, raw: bool = False):
+    env = dict(os.environ, AGENTLOOM_REPO_ROOT=str(root), PYTHONIOENCODING="utf-8")
+    cmd = [sys.executable, module, *args] if raw else [sys.executable, "-m", module, *args]
+    return subprocess.run(cmd, cwd=str(root), env=env, capture_output=capture, text=True,
+                          encoding="utf-8", errors="replace")
+
+
+# --- init -------------------------------------------------------------------------
+
+def _graph(kind: str, role: str, instance_id: str, today: str) -> dict[str, Any]:
+    prefix = {"skills": "skill", "knowledge": "knowledge", "behaviors": "behavior"}[kind]
+    meta = f"{role}-meta"
+    title = f"{role.title()} {kind.title()} Root"
+    if kind == "knowledge":
+        root = {"id": f"knowledge:{role}:root", "type": "root",
+                "data": {"title": title, "description": f"Root of the {role} knowledge tree.", "category": meta},
+                "relationships": {"parent": None, "children": []}}
+    else:
+        root = {"id": f"{prefix}:{role}:root", "type": "root", "name": title,
+                "category": meta, "description": f"Root of the {role} {kind} tree."}
+    key = {"skills": "skills", "knowledge": "nodes", "behaviors": "behaviors"}[kind]
+    return {
+        "graphType": kind, "role": f"role-{role}", "project": instance_id, "version": "0.1.0",
+        "generatedAt": today,
+        "description": f"{instance_id}: {role} {kind} (grows through propose -> review -> accept).",
+        key: [root], "metadata": {"last_updated": today, "total_nodes": 1},
+    }
+
+
+def _master(instance_id: str, name: str, kg_dir: str, today: str) -> dict[str, Any]:
+    def graphs(role: str) -> list[dict[str, str]]:
+        out = []
+        for kind, prefix in (("knowledge", "knowledge"), ("skills", "skill"), ("behaviors", "behavior")):
+            gid = f"{role}-{kind}"
+            out.append({"id": gid, "path": f"{kg_dir}/{CANONICAL_KG_FILES[gid]}",
+                        "rootNodeId": f"{prefix}:{role}:root", "description": f"{role} {kind}"})
+        return out
+
+    return {
+        "graphType": "master", "project": instance_id, "version": "0.1.0", "generatedAt": today,
+        "description": f"Master registry for {name}: two roles (builder + domain), each with skills, "
+                       "knowledge and behaviors graphs.",
+        "rootNodeId": f"agentloom:{instance_id}:root", "rootNodeLabel": name,
+        "roles": [
+            {"id": "role-builder", "name": "Builder", "description": "How this agent is built and governed.",
+             "graphs": graphs("builder")},
+            {"id": "role-domain", "name": "Domain", "description": "What this agent knows and does in its field.",
+             "graphs": graphs("domain")},
+        ],
+        "cross_role_connections": [],
+    }
+
+
+@dataclass
+class InitReport:
+    root: Path
+    created: list[str] = field(default_factory=list)
+    upgrade: Optional[UpgradeReport] = None
+    layer0: list[str] = field(default_factory=list)
+    checks: list[tuple[str, str, str]] = field(default_factory=list)
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9._-]+", "-", text.lower()).strip("-") or "instance"
+
+
+def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] = None,
+         domain: Optional[str] = None, hosts: tuple[str, ...] = DEFAULT_HOSTS,
+         layer0: str = "local", verify: bool = True) -> InitReport:
+    root = root.resolve()
+    if (root / MANIFEST_RELPATH).exists():
+        raise SystemExit(f"[agentloom init] {root} already has {MANIFEST_RELPATH}; use `agentloom upgrade`")
+    if (root / DEFAULT_KG_DIR).exists():
+        raise SystemExit(f"[agentloom init] {root} already has {DEFAULT_KG_DIR}/; use `agentloom adopt`")
+    unknown = [h for h in hosts if h not in HOST_TARGETS]
+    if unknown:
+        raise SystemExit(f"[agentloom init] unknown host(s) {unknown}; choose from {sorted(HOST_TARGETS)}")
+
+    instance_id = instance_id or _slug(name or root.name)
+    name = name or instance_id
+    today = date.today().isoformat()
+    report = InitReport(root)
+    root.mkdir(parents=True, exist_ok=True)
+
+    # Instance-owned seeds, written once.
+    kg = root / DEFAULT_KG_DIR
+    kg.mkdir(parents=True)
+    for role in ("builder", "domain"):
+        for kind in ("skills", "knowledge", "behaviors"):
+            fname = CANONICAL_KG_FILES[f"{role}-{kind}"]
+            (kg / fname).write_text(json.dumps(_graph(kind, role, instance_id, today), indent=2) + "\n",
+                                    encoding="utf-8")
+            report.created.append(f"{DEFAULT_KG_DIR}/{fname}")
+    (kg / CANONICAL_KG_FILES["master"]).write_text(
+        json.dumps(_master(instance_id, name, DEFAULT_KG_DIR, today), indent=2) + "\n", encoding="utf-8")
+    report.created.append(f"{DEFAULT_KG_DIR}/{CANONICAL_KG_FILES['master']}")
+    (kg / "proposals").mkdir()
+    (root / "agents" / "skills" / "domain").mkdir(parents=True, exist_ok=True)
+
+    hostrules = {
+        "_comment": "Generated by `agentloom init`; yours to edit. Source -> per-editor rule files.",
+        "source": BOOTSTRAP_PATH,
+        "targets": [dict(HOST_TARGETS[h]) for h in hosts],
+    }
+    (root / HOSTRULES_PATH).parent.mkdir(parents=True, exist_ok=True)
+    (root / HOSTRULES_PATH).write_text(json.dumps(hostrules, indent=2) + "\n", encoding="utf-8")
+    report.created.append(HOSTRULES_PATH)
+
+    manifest: dict[str, Any] = {
+        "schema_version": 1,
+        "instance": {"id": instance_id, "name": name, "lifecycle": "active",
+                     **({"domain": domain} if domain else {})},
+        "framework": {"agentloom": __version__,
+                      **({"agentloom_runtime": _runtime_version()} if _runtime_version() else {})},
+        "template": {"name": "agentloom-instance", "version": "1", "provisioned_from": "agentloom init"},
+        "hosts": list(hosts),
+        "kg": {"dir": DEFAULT_KG_DIR},
+        "skills": {"dir": "agents/skills", "folder_is": "role"},
+        "managed_files": {},
+    }
+    write_manifest(root, manifest)
+    report.created.append(str(MANIFEST_RELPATH).replace("\\", "/"))
+
+    gitignore = root / ".gitignore"
+    lines = (_read(gitignore) or "").splitlines()
+    missing = [entry for entry in (".env", "*.agentloom-new") if entry not in lines]
+    if missing:
+        gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
+
+    # Framework-managed files: the upgrade rule creates them and records their hashes.
+    report.upgrade = upgrade(root, include_unmanaged=True)
+    if not runtime_available():
+        report.layer0.append("agentloom-runtime not installed: no editor rule files and no session memory "
+                             "(pip install agentloom[runtime])")
+
+    if layer0 == "local" and runtime_available():
+        env = root / ".env"
+        if not env.exists():
+            env.write_text(f"AGENTLOOM_AGENT_ID={instance_id}\nAGENTLOOM_DB_DRIVER=sqlite\n", encoding="utf-8")
+            report.layer0.append(".env written: local SQLite session store")
+        for args in (("init",),
+                     ("checkpoint", "--next", "Fill the domain graphs: propose the first domain knowledge "
+                      "node (python -m agentloom.kg.propose_node)", "--no-archive", "--no-vcs"),
+                     ("resume",)):
+            done = _run_module(root, "agentloom_runtime.session.cli", *args, capture=True)
+            report.layer0.append(f"agentloom-session {args[0]}: " + ("ok" if done.returncode == 0
+                                 else f"FAILED ({(done.stderr or done.stdout).strip()[-200:]})"))
+
+    if verify:
+        report.checks = run_checks(root)
+    return report
+
+
+# --- checks / doctor -----------------------------------------------------------------
+
+def run_checks(root: Path) -> list[tuple[str, str, str]]:
+    """The framework validators, run inside the instance."""
+    out = []
+    for label, module, args in (
+        ("kg schema + integrity", "agentloom.kg.validate_all", ()),
+        ("tier-A validators", "agentloom.validators.run_all", ()),
+        ("skill contract", "agentloom.skills", ("validate", "--root", str(root))),
+    ):
+        done = _run_module(root, module, *args, capture=True)
+        last = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
+        out.append((label, "ok" if done.returncode == 0 else "fail", last[0][:140]))
+    return out
+
+
+def doctor(root: Path) -> list[tuple[str, str, str]]:
+    checks: list[tuple[str, str, str]] = []
+    try:
+        manifest = load_manifest(root)
+    except Exception as exc:  # noqa: BLE001
+        return [("manifest", "fail", str(exc).splitlines()[0])]
+    if manifest is None:
+        return [("manifest", "fail", f"no {MANIFEST_RELPATH}; run `agentloom adopt` or `agentloom init`")]
+    checks.append(("manifest", "ok", f"{manifest['instance']['id']} ({root / MANIFEST_RELPATH})"))
+
+    fw = manifest.get("framework") or {}
+    behind = []
+    if fw.get("agentloom") and fw["agentloom"] != __version__:
+        behind.append(f"agentloom {fw['agentloom']} -> {__version__}")
+    if fw.get("agentloom_runtime") and _runtime_version() and fw["agentloom_runtime"] != _runtime_version():
+        behind.append(f"agentloom-runtime {fw['agentloom_runtime']} -> {_runtime_version()}")
+    checks.append(("framework versions", "warn" if behind else "ok",
+                   "; ".join(behind) + " (run `agentloom upgrade`)" if behind else "manifest matches installed"))
+
+    kg_dir = kg_dir_for(root, manifest)
+    missing = [f"{n} ({f})" for n, f in kg_files_for(manifest).items() if f and not (kg_dir / f).is_file()]
+    checks.append(("graphs", "fail" if missing else "ok",
+                   "missing: " + ", ".join(missing) if missing else f"{kg_dir}"))
+
+    report = upgrade(root, check=True)
+    if report.conflicts:
+        checks.append(("managed files", "warn", "edited by the instance and changed upstream: "
+                       + ", ".join(a.path for a in report.conflicts)))
+    elif report.stale:
+        checks.append(("managed files", "warn", f"{len(report.stale)} to update: "
+                       + ", ".join(f"{a.path} ({a.action})" for a in report.stale) + " (run `agentloom upgrade`)"))
+    else:
+        checks.append(("managed files", "ok", f"{len(report.actions)} current"))
+    if report.migrations:
+        checks.append(("session store", "warn" if "pending" in report.migrations else "ok", report.migrations))
+
+    checks.extend(run_checks(root))
+    return checks
