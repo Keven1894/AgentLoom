@@ -1,112 +1,104 @@
 # Dataverse DIVA Case Study
 
-**Domain:** Digital Libraries & Institutional Repositories  
-**Source Project:** a university library's Dataverse installation — Dataverse Intelligent Virtual Assistant (DIVA)  
-**Extraction Date:** 2025-11-10 (see archived `inputRAW/digital-library-domain/dataverse-diva/`)  
-**Status:** Production system, 3+ months continuous operation  
+**Domain:** Digital Libraries & Institutional Repositories
+**Source Project:** DIVA (Dataverse Intelligent Virtual Assistant), an agent that operates a university library's Dataverse installation
+**Extraction Date:** 2025-11-10
+**Status:** Production system; 3+ months of continuous operation at extraction
+**Framework Stage:** Stages 0–3 applied (system prompt, documentation, indexing, retrieval); Stage 4 prepared, not run
 **Primary Contact:** Dr. Boyuan (Keven) Guan (bguan@fiu.edu)
+
+> **How to read this case study (note added 2026-12-01).** It was written in November 2025, before the framework's evidence rules: binding strength, the E0–E4 evaluation maturity levels and label provenance. Every number below was **self-reported at extraction** from the project's own logs and tests and has not been re-measured since. By today's rules, the metrics are **E0–E1** (single runs, no pre-registered contract) with **uncalibrated** labels: they describe the project, but they are not established framework evidence. The source archive is not part of this repository. For a case study written under the current rules, see [EnviStor / Envita](envistor.md).
 
 ---
 
 ## Executive Summary
 
-DIVA is the first production-validated AI agent engineered specifically for managing institutional repository platforms. Operating as both a **virtual system administrator** and **core developer** for a university library’s Dataverse installation, DIVA documents and executes end-to-end workflows, demonstrating the Agentic-AI Engineering Framework in a high-stakes, compliance-heavy environment.
+DIVA is a production AI agent for operating an institutional repository platform. For one Dataverse installation it acts as both a **virtual system administrator** and a **core developer**: it documents and runs end-to-end operational workflows in an environment with strict compliance needs.
 
-**Key takeaways:**
-- **Domain specialization:** No documented competitors in digital library operations; addresses a 70+ installation Dataverse community.
-- **Framework validation:** Confirms Context → Documentation → Indexing → RAG stages with 157+ docs, 11,500+ LoC, and fully indexed knowledge stores.
-- **Institutional memory:** Rules-as-memory paradigm yields 100% procedural consistency across 50+ sessions with 87% token savings.
-- **Schema-based context engineering:** Novel “schema-as-chunking” approach improves implicit relationship accuracy by **+23 pp** for Llama 3.2 3B.
-- **Production metrics:** 52.6% accuracy for local 3B models on 95-question comprehension suite, 100% reliability across 190 tests, 0 security incidents.
-
----
-
-## Alignment with Agentic-AI Engineering Framework
-
-| Stage | Evidence from DIVA | Research Implication |
-|-------|-------------------|----------------------|
-| **Context Capture** | Automated logging across server ops, deployments, emails, documentation (157+ files, 10k+ lines) | Confirms feasibility of comprehensive multi-modal capture in legacy enterprise systems. |
-| **Documentation** | Structured learning journey, skills matrix, lessons learned, ADR-style decisions | Demonstrates documentation not as overhead but as institutional knowledge base feeding later stages. |
-| **Indexing** | Hierarchical, searchable repositories with tiered `.cursor` rule sets and schema catalogs | Provides blueprint for hybrid indexing without dedicated vector DB, ready for governance reuse. |
-| **RAG** | `ask_doc.py` command-line retrieval using schema-enriched prompts for local LLMs | Validates retrieval grounding on small models when combined with schema metadata. |
-| **Fine-Tuning** | Curated, validated transcript corpus prepared; data volume sufficient for LoRA run | Highlights near-term opportunity for small-model fine-tuning using production traces. |
+**Key takeaways (self-reported, 2025-11):**
+- **Domain specialization:** an agent for digital-library operations; the pattern is relevant to other Dataverse installations.
+- **Framework application:** Stages 0–3 applied in order: context capture → documentation → indexing → retrieval. 157+ documents and 11,500+ lines of code are indexed.
+- **Institutional memory:** a tiered rules-as-memory configuration. The team reported consistent procedures across 50+ sessions and an estimated 87% reduction in context tokens.
+- **Schema-based context engineering:** a "schema-as-chunking" prompt template. Implicit-relationship accuracy for Llama 3.2 3B rose by 23 percentage points on the project's own question set.
+- **Local small models:** 52.6% accuracy for a local 3B model on a 95-question comprehension set (190 trials); no security incidents recorded during the period.
 
 ---
 
-## Research Streams and Findings
+## Alignment with the framework stages
 
-### 1. Local Small LLM Evaluation
-- **Question scope:** 95-question benchmark over `.env` configuration; 190 trials.
-- **Models:** Llama 3.2 1B vs 3B running locally via Ollama.
-- **Results:** 3B model reaches **52.6%** overall accuracy (+47% vs 1B); handles explicit credentials at **100%** accuracy, uncovering censorship behaviour in 1B model.
-- **Innovation:** Schema-as-chunking template (structure, relationships, critical facts, ambiguities) lifts implicit relationship accuracy from **42.3% → 65.4%** (+23 pp).
-- **Actionable output:** Publication-ready dataset and methodology for ACL/EMNLP style venues; demonstrates privacy-preserving alternative to cloud RAG.
-
-### 2. Institutional Memory System
-- **Technique:** Tiered `.cursor/rules` configuration (core identity → standards → external docs → archives).
-- **Outcome:** 100% consistency across 50+ sessions, **87% token reduction**, session-independent onboarding for new agent instances.
-- **Research angle:** Supports AI governance claims—rules-as-memory becomes enforceable boundary within co-agenticOS.
-
-### 3. Domain-Specific Agent Architecture
-- **Roles:** Single agent responsibly handles system administration, application development, and operations (email, documentation).
-- **Metrics:** Team satisfaction 9.2/10, 50+ deployments with 100% success, 60–100 hours/month saved.
-- **Contribution:** First documented blueprint for library/repository AI agents; ideal primary case study for JCDL 2026 submission.
-
-### 4. Agent Learning & Evolution
-- **Artifacts:** Skills matrix, session timelines, lessons learned archive.
-- **Measurements:** Quantified capability progression; meta-learning documentation ready for HAI/CHI venues.
-- **Gap:** Need standard rubric for competency scoring to generalise beyond DIVA—candidate for new research stream.
+| Stage | Evidence from DIVA | Implication |
+|-------|-------------------|-------------|
+| **Context Capture** | Automated logging across server operations, deployments, email and documentation (157+ files, 10k+ lines) | Comprehensive multi-source capture is feasible in a legacy enterprise system |
+| **Documentation** | Structured learning journey, skills matrix, lessons learned, ADR-style decisions | Documentation serves as the knowledge base for later stages, not as overhead |
+| **Indexing** | Hierarchical, searchable repositories with tiered rule sets and schema catalogs | Hybrid indexing without a dedicated vector database |
+| **Retrieval (RAG)** | Command-line retrieval with schema-enriched prompts for local models | Grounding on small models can work when combined with schema metadata |
+| **Fine-Tuning** | A curated transcript corpus prepared; no training run | A possible next step; not evidence yet |
 
 ---
 
-## Implications for Roadmap & Publications
+## Research streams and findings (self-reported, 2025-11)
 
-| Proposed Output | Venue / Audience | Status | Required Actions |
-|-----------------|------------------|--------|------------------|
-| **Paper:** “Schema-Based Context Injection for Local LLMs” | ACL / EMNLP (2026 cycle) | Publication-ready | Extract schema templates, anonymise `.env` variables, run statistical significance tests for additional documents. |
-| **Paper:** “Institutional Memory for Session-Independent AI Agents” | AAAI / ICML (AI Systems) | Publication-ready | Formalise rules-as-memory architecture, add governance formalism, gather comparison against baseline without tiering. |
-| **Paper:** “DIVA: A Domain-Specific Agent for Digital Libraries” | JCDL 2026 | Publication-ready | Build narrative around repository operations; include adoption roadmap for other libraries. |
-| **Study / Poster:** “Measuring Agent Skill Acquisition in Production” | HAI / CHI | High potential | Develop standardised proficiency rubric, include longitudinal charts, gather human feedback surveys. |
-| **Workshop:** “Building AI Agents for Digital Libraries” | Code4Lib / DLF | Ready | Transform design patterns and lessons into 3–4 hour curriculum with hands-on schema exercises. |
+### 1. Local small-model evaluation
+- **Question set:** 95 questions over configuration files; 190 trials.
+- **Models:** Llama 3.2 1B and 3B, run locally.
+- **Results:**
+  - the 3B model reached **52.6%** overall accuracy (+47% relative to 1B);
+  - explicit-credential questions were answered at 100%, while the 1B model refused some of them;
+  - multi-step questions stayed at about 20% for both models.
+- **Template:** the schema-as-chunking template (structure, relationships, critical facts, ambiguities) raised implicit-relationship accuracy from **42.3% → 65.4%** (+23 pp).
+- **Limits:**
+  - single question set written by the project;
+  - no significance test;
+  - no second annotator.
+
+### 2. Institutional memory
+- **Technique:** tiered rule files (core identity → standards → external docs → archives).
+- **Reported outcome:** consistent procedures across 50+ sessions; an estimated 87% token reduction; new agent instances onboard without a prior session.
+- **Relation to the framework:** rules-as-memory is an early form of what AgentLoom now calls curated knowledge with host rule projection.
+
+### 3. Domain-specific agent architecture
+- **Roles:** one agent handles system administration, application development and operations (email, documentation).
+- **Reported metrics:**
+  - team satisfaction 9.2/10;
+  - 50+ deployments without failure;
+  - an estimated 60–100 hours saved per month.
+- **Limits:** these figures are estimates from a single team; there was no baseline period.
+
+### 4. Agent learning and evolution
+- **Artifacts:** skills matrix, session timelines, lessons-learned archive.
+- **Gap:** competency scoring needs a standard rubric before it can be compared beyond this project.
 
 ---
 
-## Identified Gaps & Follow-up Tasks
+## Possible outputs (as planned in 2025-11; status not tracked here)
 
-1. **Multi-hop reasoning improvement:** Both 1B and 3B models perform at 20% accuracy on multi-step questions. → *Task:* Design decomposition prompts or evaluate 8B model to surpass 60% threshold.
-2. **Ambiguity handling:** Need expanded schema fields for common ambiguity classes across Dataverse configuration files. → *Task:* Catalogue at least 10 recurring ambiguous terms with disambiguation guidance.
-3. **Fine-tuning readiness:** Corpus assembled but not yet adapted for LoRA. → *Task:* Build anonymised prompt/response dataset and determine target objective (document QA vs. operations planning).
-4. **Governance metrics:** Document quantitative compliance improvements (e.g., incidents avoided, rollback counts). → *Task:* Instrument logs to capture governance interventions.
-5. **Competency rubric generalisation:** Current skills matrix is bespoke. → *Task:* Define cross-project agent competency taxonomy for future case comparisons.
-
-These tasks have been added to the project TODO tracker for prioritisation.
+| Topic | Possible venue | What it would still need |
+|-------|---------------|--------------------------|
+| Schema-based context injection for local models | NLP venue | Anonymized templates; a second question set; significance tests |
+| Institutional memory for session-independent agents | AI-systems venue | A comparison against an untiered baseline |
+| An agent for digital-library operations | Digital-library venue | An adoption roadmap for other installations |
+| Measuring agent skill acquisition in production | HCI venue | A standard proficiency rubric; longitudinal data; human feedback |
+| Building AI agents for digital libraries | Practitioner workshop | A hands-on curriculum built from the design patterns |
 
 ---
 
-## Recommendations for Repository Integration
+## Identified gaps and follow-up tasks
 
-- **Documentation:** Link this case study from `docs/Agentic-AI-Research-Roadmap.md` (Domain Application section) and from future co-agenticOS documentation to illustrate governance patterns.
-- **Indexing:** Update `meta/directory-index.yaml` and `meta/search-manifest.json` to include this case study so RAG/assistants can surface it.
-- **Archives:** Original extraction files archived under `archives/inputRAW/digital-library-domain/dataverse-diva/`.
-- **Workshop Drafts:** Extend `drafts/workshop-paper-outline.md` with DIVA metrics (52.6% accuracy, 87% token efficiency) to strengthen evaluation section.
+1. **Multi-hop reasoning:** both models are at about 20% on multi-step questions. Try decomposition prompts or a larger local model.
+2. **Ambiguity handling:** catalogue recurring ambiguous configuration terms and add disambiguation fields to the schema.
+3. **Fine-tuning readiness:** build an anonymized prompt/response set and choose the objective (document QA or operations planning).
+4. **Governance metrics:** instrument the logs to count governance interventions (incidents avoided, rollbacks).
+5. **Competency rubric:** define a cross-project agent competency taxonomy so case studies can be compared.
 
 ---
 
 ## Citation
 
 ```
-Guan, B. (2025). DIVA: Dataverse Intelligent Virtual Assistant. 
+Guan, B. (2025). DIVA: Dataverse Intelligent Virtual Assistant.
 Case study in AgentLoom, docs/case-studies/dataverse-diva.md.
-```
-
-For reproducibility, cite this case study as:
-
-```
-Agentic-AI Research Roadmap – DIVA Case Study (2025).
 ```
 
 ---
 
-_Prepared: 2025-11-09 (Agentic-AI Research Roadmap integration)_  
-_Source archive: `archives/inputRAW/digital-library-domain/dataverse-diva/`_
-
+_Prepared: 2025-11-09. Evidence note added 2026-12-01._
