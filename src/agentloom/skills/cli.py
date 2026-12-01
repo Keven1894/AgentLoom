@@ -29,6 +29,9 @@ def _registry(root: str | None) -> Registry:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from agentloom.instance import warn_if_checking_elsewhere
+
+    warn_if_checking_elsewhere()
     ap = argparse.ArgumentParser(prog="agentloom-skills", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     v = sub.add_parser("validate", help="check the registry invariants S1-S8")

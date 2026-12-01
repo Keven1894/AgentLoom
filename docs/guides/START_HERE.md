@@ -41,28 +41,39 @@ Then open http://127.0.0.1:8000 for the Proposals, Graph and Timeline views.
 
 Requires Python 3.11 or newer.
 
-## 2. Use it for your own agent (today: by hand)
+## 2. Use it for your own agent
 
-A one-command `agentloom init` is on the [roadmap](../../README.md#host-integration-and-roadmap). Until it ships, an instance is set up like this:
+```bash
+pip install "agentloom[runtime] @ git+https://github.com/Keven1894/AgentLoom"
+mkdir my-agent && cd my-agent && git init
+agentloom init --name "My Agent" --domain hydrology
+```
 
-1. **Knowledge graphs.**
-   - Copy `agents/knowledge-graphs/` from this repository: the builder graphs come populated, the domain graphs root-only.
-   - Grow them through the [propose → review → accept protocol](../builder/protocols/propose-review-protocol.md); never edit a graph by hand.
-2. **Point the tools at your repository.**
-   - Set `AGENTLOOM_REPO_ROOT` to your repository's root.
-   - Without it, an installed AgentLoom finds its root from its own install location, so it checks *its own* graphs, not yours.
-3. **Skills.**
-   - Write skills as Markdown with Agent Skills frontmatter.
-   - Check them with `agentloom-skills validate` and `agentloom-skills sync`.
-   - Configure through `.agentloom/skills.json`; see the [skill contract](../builder/concepts/skill-contract.md).
-4. **Editor rule files.**
-   - Install [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime).
-   - Describe one source file and its targets in `.agentloom/hostrules.json`, then run `agentloom-hostrules sync`; use `agentloom-hostrules check` in CI.
-   - See [host rule projection](../builder/architecture/host-rule-projection.md).
-5. **Working-session memory (optional).**
-   - Follow the runtime README's "Layer 0 in five steps".
-   - It needs a MySQL 8 database or the URL and token of a shared session service.
-   - A zero-config local option is planned.
+`init` creates, and then checks with every validator:
+
+- the knowledge graphs (builder and domain; skills, knowledge, behaviors; root nodes only);
+- the general skill set (`agents/skills/builder/`);
+- the bootstrap source `agents/AGENT_BOOTSTRAP.md`, and its generated rule file for each editor
+  (`--hosts`; default `AGENTS.md`, `CLAUDE.md` and Cursor);
+- `.env.example` and the instance manifest `.agentloom/instance.json`;
+- with agentloom-runtime: a local session store (`.agentloom/local.db`, no server) and a first
+  checkpoint, so `agentloom-session resume` works immediately.
+
+Then:
+
+- **Grow the graphs** through the [propose → review → accept protocol](../builder/protocols/propose-review-protocol.md);
+  never edit a graph by hand. A new skill is a Markdown file with Agent Skills frontmatter
+  ([skill contract](../builder/concepts/skill-contract.md)); `agentloom-skills sync` adds it to the graph.
+- **Keep the framework current** with `agentloom upgrade`. Files the framework generated are
+  replaced only while you have not edited them. An edited file is kept, and when the framework's
+  version of it changes too, the new version is written beside it as `<file>.agentloom-new`.
+  `agentloom upgrade --check` is the CI drift check.
+- **Check everything** with `agentloom doctor`.
+- **Share session memory across machines** by moving to MySQL or a team session service:
+  `agentloom-session migrate-store --to mysql://...` (see the runtime README, "Layer 0 in five steps").
+
+An existing repository is described with `agentloom adopt --write` instead of `init`: it records
+the repository as it is, including graph files with other names, and changes nothing else.
 
 ## 3. Understand the design
 

@@ -22,6 +22,9 @@ CHECKS = [
 
 
 def main() -> int:
+    from agentloom.instance import warn_if_checking_elsewhere
+
+    warn_if_checking_elsewhere()
     failures = []
     for label, cmd in CHECKS:
         print(f"\n{'#' * 60}")

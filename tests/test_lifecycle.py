@@ -1,0 +1,158 @@
+"""agentloom init / upgrade / doctor: the instance lifecycle and the upgrade rule."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+import agentloom
+from agentloom import lifecycle
+from agentloom.instance import load_manifest
+
+REPO = Path(agentloom.__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def instance(tmp_path):
+    root = tmp_path / "hello-agent"
+    report = lifecycle.init(root, name="Hello Agent", domain="hydrology", layer0="none", verify=False)
+    return root, report
+
+
+@pytest.fixture
+def templates(tmp_path, monkeypatch):
+    """A private copy of the templates, so a test can play 'the framework changed'."""
+    copy = tmp_path / "templates"
+    shutil.copytree(lifecycle.TEMPLATES, copy)
+    monkeypatch.setattr(lifecycle, "TEMPLATES", copy)
+    return copy
+
+
+def _actions(report) -> dict[str, str]:
+    return {a.path: a.action for a in report.actions}
+
+
+def test_init_creates_a_valid_instance(tmp_path):
+    root = tmp_path / "hello-agent"
+    report = lifecycle.init(root, name="Hello Agent", domain="hydrology", layer0="none")
+    manifest = load_manifest(root)
+    assert manifest["instance"] == {"id": "hello-agent", "name": "Hello Agent",
+                                    "lifecycle": "active", "domain": "hydrology"}
+    assert manifest["template"]["provisioned_from"] == "agentloom init"
+    for path in ("agents/AGENT_BOOTSTRAP.md", ".env.example",
+                 "agents/skills/builder/skill-git-workflow.md"):
+        assert (root / path).is_file()
+        assert manifest["managed_files"][path]["owner"] == "framework"
+    assert "Hello Agent" in (root / "agents/AGENT_BOOTSTRAP.md").read_text(encoding="utf-8")
+    assert ".env" in (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert all(state == "ok" for _, state, _ in report.checks), report.checks
+
+
+def test_a_fresh_instance_needs_no_upgrade(instance):
+    root, _ = instance
+    report = lifecycle.upgrade(root, check=True)
+    assert report.stale == [] and report.conflicts == []
+
+
+def test_unedited_files_follow_the_framework(instance, templates):
+    root, _ = instance
+    (templates / "env.example").write_text("# new framework version\nAGENTLOOM_AGENT_ID={id}\n", encoding="utf-8")
+    assert _actions(lifecycle.upgrade(root, check=True))[".env.example"] == "updated"
+    lifecycle.upgrade(root)
+    assert (root / ".env.example").read_text(encoding="utf-8").startswith("# new framework version")
+    assert lifecycle.upgrade(root, check=True).stale == []
+
+
+def test_edits_are_kept_while_the_framework_does_not_change(instance):
+    root, _ = instance
+    boot = root / "agents/AGENT_BOOTSTRAP.md"
+    boot.write_text(boot.read_text(encoding="utf-8") + "\n## Our team's own step\n", encoding="utf-8")
+    base = load_manifest(root)["managed_files"]["agents/AGENT_BOOTSTRAP.md"]["sha256"]
+    report = lifecycle.upgrade(root)
+    assert _actions(report)["agents/AGENT_BOOTSTRAP.md"] == "kept"
+    assert report.stale == [], "a customized file is not drift"
+    assert "Our team's own step" in boot.read_text(encoding="utf-8")
+    assert load_manifest(root)["managed_files"]["agents/AGENT_BOOTSTRAP.md"]["sha256"] == base, \
+        "the base stays the framework's version, never the edit"
+
+
+def test_an_edited_file_is_never_overwritten_when_the_framework_changes(instance, templates):
+    root, _ = instance
+    boot = root / "agents/AGENT_BOOTSTRAP.md"
+    edited = boot.read_text(encoding="utf-8") + "\n## Our team's own step\n"
+    boot.write_text(edited, encoding="utf-8")
+    lifecycle.upgrade(root)  # kept
+    (templates / "AGENT_BOOTSTRAP.md").write_text("# {name}\nNew framework bootstrap.\n", encoding="utf-8")
+
+    check = lifecycle.upgrade(root, check=True)
+    assert _actions(check)["agents/AGENT_BOOTSTRAP.md"] == "conflict"
+    report = lifecycle.upgrade(root)
+    assert boot.read_text(encoding="utf-8") == edited, "the instance's file is untouched"
+    side = root / "agents/AGENT_BOOTSTRAP.md.agentloom-new"
+    assert side.read_text(encoding="utf-8") == "# Hello Agent\nNew framework bootstrap.\n"
+    assert report.conflicts[0].note.endswith("AGENT_BOOTSTRAP.md.agentloom-new")
+    assert "*.agentloom-new" in (root / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_editing_to_the_new_version_resolves_the_conflict(instance, templates):
+    root, _ = instance
+    (root / ".env.example").write_text("edited\n", encoding="utf-8")
+    (templates / "env.example").write_text("AGENTLOOM_AGENT_ID={id}\n", encoding="utf-8")
+    assert _actions(lifecycle.upgrade(root))[".env.example"] == "conflict"
+    (root / ".env.example").write_text("AGENTLOOM_AGENT_ID=hello-agent\n", encoding="utf-8")
+    assert _actions(lifecycle.upgrade(root))[".env.example"] == "unchanged"
+    assert lifecycle.upgrade(root, check=True).stale == []
+
+
+def test_a_deleted_managed_file_is_restored(instance):
+    root, _ = instance
+    (root / "agents/skills/builder/skill-git-workflow.md").unlink()
+    assert _actions(lifecycle.upgrade(root))["agents/skills/builder/skill-git-workflow.md"] == "restored"
+    assert (root / "agents/skills/builder/skill-git-workflow.md").is_file()
+
+
+def test_line_endings_alone_are_not_an_edit(instance):
+    root, _ = instance
+    env = root / ".env.example"
+    env.write_bytes(env.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    assert _actions(lifecycle.upgrade(root, check=True))[".env.example"] == "unchanged"
+
+
+def test_an_adopted_instance_gets_only_the_files_it_recorded(tmp_path):
+    root = tmp_path / "existing"
+    (root / ".agentloom").mkdir(parents=True)
+    (root / ".agentloom/instance.json").write_text(json.dumps(
+        {"schema_version": 1, "instance": {"id": "existing"}}), encoding="utf-8")
+    report = lifecycle.upgrade(root)
+    assert report.actions == [], "no framework file is pushed into a repository that did not ask"
+    assert not (root / "agents/AGENT_BOOTSTRAP.md").exists()
+
+
+def test_init_refuses_an_existing_instance_or_graphs(instance, tmp_path):
+    root, _ = instance
+    with pytest.raises(SystemExit, match="agentloom upgrade"):
+        lifecycle.init(root, layer0="none")
+    other = tmp_path / "has-graphs"
+    (other / "agents" / "knowledge-graphs").mkdir(parents=True)
+    with pytest.raises(SystemExit, match="agentloom adopt"):
+        lifecycle.init(other, layer0="none")
+    with pytest.raises(SystemExit, match="unknown host"):
+        lifecycle.init(tmp_path / "x", hosts=("emacs",), layer0="none")
+
+
+def test_doctor_on_a_fresh_instance(instance):
+    root, _ = instance
+    checks = {name: state for name, state, _ in lifecycle.doctor(root)}
+    assert checks["manifest"] == "ok" and checks["graphs"] == "ok" and checks["managed files"] == "ok"
+    assert checks["kg schema + integrity"] == "ok" and checks["tier-A validators"] == "ok"
+
+
+def test_general_skill_templates_match_this_repository():
+    """The templates are copies of agents/skills/builder; they must not drift apart."""
+    for name in lifecycle.GENERAL_SKILLS:
+        shipped = (lifecycle.TEMPLATES / "skills" / "builder" / name).read_text(encoding="utf-8")
+        source = (REPO / "agents" / "skills" / "builder" / name).read_text(encoding="utf-8")
+        assert shipped == source, f"{name}: update src/agentloom/templates/instance/skills/builder/"

@@ -18,6 +18,9 @@ THIS = Path(__file__).resolve()
 
 
 def main() -> int:
+    from agentloom.instance import warn_if_checking_elsewhere
+
+    warn_if_checking_elsewhere()
     scripts = sorted(p for p in HERE.glob("*.py")
                      if p.resolve() != THIS and not p.name.startswith("_"))
     failures: list[str] = []
