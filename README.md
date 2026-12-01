@@ -75,8 +75,8 @@ Or with Make (if installed):
 make install && make validate-all && make dashboard
 ```
 
-**Expected:** `PASS — all 8 Tier-A validator(s) succeeded.`, schema validation green for all 6 KG files,
-and `0 violation(s)` from the skill registry check.
+**Expected:** `PASS — all 8 Tier-A validator(s) succeeded.`, `All 7 target(s) passed schema validation.`
+(six graphs plus the master graph), and `0 violation(s)` from the skill registry check.
 
 ---
 
@@ -91,7 +91,11 @@ Two consumption modes:
 2. **As a tool.** `pip install -e .` gives you the governance CLI anywhere:
    `agentloom-validate` (Tier-A behavior validators), `agentloom-kg-validate`
    (KG schema + integrity), `agentloom-skills` (skill contract: validate and sync), and
-   `agentloom-sync-clinerules` (host-rule sync).
+   `agentloom-sync-clinerules` (regenerates this repository's own Cline prompt).
+   **Set `AGENTLOOM_REPO_ROOT`** to your repository when you run them there: an
+   installed AgentLoom otherwise finds its root from its own install location and
+   checks its own graphs. [Start here](docs/guides/START_HERE.md) lists the manual
+   setup until `agentloom init` ships.
 
 A worked, forkable instance: the [UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop),
 a frozen teaching snapshot ([how it differs from this repo](docs/guides/workshop-snapshot.md)).
@@ -125,8 +129,12 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
 
 ## Host integration and roadmap
 
-- **Host rule files** are generated from one canonical source; `python -m agentloom.sync_clinerules --check`
-  verifies the Cline rules (the runtime's `agentloom-hostrules` covers other editors).
+- **Host rule files** are generated from one canonical source. The canonical tool is `agentloom-hostrules`
+  in [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime): one source file, any number of
+  editor targets, and `check` for CI ([host rule projection](docs/builder/architecture/host-rule-projection.md)).
+  This repository's own `.clinerules/01-builder-agent-prompt.md` is still produced by
+  `agentloom-sync-clinerules` (one target, extracted from a section of a KG document); that command will be
+  folded into `agentloom-hostrules` and retired.
 - **MCP server integration** (read-only knowledge-graph tools for coding hosts) is planned for **v4.0**.
 - **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
 - **Adoption roadmap** (what a new user still does by hand): `init`/`upgrade` scaffolding, a zero-config SQLite
