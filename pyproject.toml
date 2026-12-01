@@ -42,6 +42,7 @@ Homepage = "https://github.com/Keven1894/AgentLoom"
 Repository = "https://github.com/Keven1894/AgentLoom"
 
 [project.scripts]
+agentloom = "agentloom.cli:main"
 agentloom-validate = "agentloom.validators.run_all:main"
 agentloom-kg-validate = "agentloom.kg.validate_all:main"
 agentloom-sync-clinerules = "agentloom.sync_clinerules:main"
@@ -56,6 +57,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 agentloom = [
     "kg/lib/schemas/*.json",
+    "schemas/*.json",
     "dashboard/static/*",
     "viz/*",
 ]

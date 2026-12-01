@@ -16,13 +16,13 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_ROOT = WORKSPACE / "agents" / "knowledge-graphs"
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE, kg_path, kg_paths
+KG_ROOT = KG_DIR
 
+# File names of the graphs this instance has (from the instance manifest).
 KG_FILES = {
-    "knowledge": ["builder-knowledge-graph.json", "domain-knowledge-graph.json"],
-    "skill":     ["builder-skills-graph.json",    "domain-skills-graph.json"],
-    "behavior":  ["builder-behaviors-graph.json", "domain-behaviors-graph.json"],
+    layer: [p.name for p in kg_paths(f"builder-{suffix}", f"domain-{suffix}")]
+    for layer, suffix in (("knowledge", "knowledge"), ("skill", "skills"), ("behavior", "behaviors"))
 }
 
 NODE_KEY_BY_GRAPH = {

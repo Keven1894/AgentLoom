@@ -17,8 +17,7 @@ import shutil
 from pathlib import Path
 from datetime import datetime
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / 'agents' / 'knowledge-graphs'
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE
 DASHBOARD_DIR = WORKSPACE / 'dashboards' / 'data'
 
 def list_backups(role: str):

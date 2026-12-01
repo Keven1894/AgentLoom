@@ -44,10 +44,33 @@ class SkillsConfig:
     allowed_node_types: tuple[str, ...] = ("skill", "capability", "agent", "category", "root")
     skip_files: tuple[str, ...] = ("index.md", "README.md")
 
+    def _apply_manifest_defaults(self) -> None:
+        """Take skills.dir / folder_is and the skills-graph files from .agentloom/instance.json.
+
+        ``.agentloom/skills.json`` (applied afterwards) still overrides any of them.
+        """
+        from agentloom.instance import kg_dir_for, kg_files_for, load_manifest
+
+        manifest = load_manifest(self.root)
+        if manifest is None:
+            return
+        skills = manifest.get("skills") or {}
+        self.skills_dir = skills.get("dir", self.skills_dir)
+        self.folder_is = skills.get("folder_is", self.folder_is)
+        kg_dir = kg_dir_for(self.root, manifest)
+        files = kg_files_for(manifest)
+        graphs = {}
+        for role in ("builder", "domain"):
+            fname = files.get(f"{role}-skills")
+            if fname:
+                graphs[role] = (kg_dir / fname).relative_to(self.root).as_posix()
+        self.graphs = graphs
+
     @classmethod
     def load(cls, root: Path | str) -> "SkillsConfig":
         root = Path(root).resolve()
         cfg = cls(root=root)
+        cfg._apply_manifest_defaults()
         path = root / CONFIG_PATH
         if path.is_file():
             data = json.loads(path.read_text(encoding="utf-8"))

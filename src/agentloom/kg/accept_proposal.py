@@ -31,8 +31,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / "agents" / "knowledge-graphs"
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE, kg_path, kg_paths
 PROPOSALS_DIR = KG_DIR / "proposals"
 SCRIPTS_KG = Path(__file__).resolve().parent
 SCRIPTS_VALIDATORS = Path(__file__).resolve().parent.parent / "validators"
@@ -47,13 +46,15 @@ def derive_target(node: dict) -> tuple[Path, str]:
     ntype, role = parts[0], parts[1]
     if role not in ("builder", "domain"):
         raise SystemExit(f"[ERROR] unknown role {role!r}")
-    if ntype == "knowledge":
-        return KG_DIR / f"{role}-knowledge-graph.json", "nodes"
-    if ntype == "skill":
-        return KG_DIR / f"{role}-skills-graph.json", "skills"
-    if ntype == "behavior":
-        return KG_DIR / f"{role}-behaviors-graph.json", "behaviors"
-    raise SystemExit(f"[ERROR] unknown node type {ntype!r}")
+    kinds = {"knowledge": ("knowledge", "nodes"), "skill": ("skills", "skills"),
+             "behavior": ("behaviors", "behaviors")}
+    if ntype not in kinds:
+        raise SystemExit(f"[ERROR] unknown node type {ntype!r}")
+    kind, array_key = kinds[ntype]
+    target = kg_path(f"{role}-{kind}")
+    if target is None:
+        raise SystemExit(f"[ERROR] this instance has no {role}-{kind} graph (instance manifest kg.files)")
+    return target, array_key
 
 
 def insert_node(target: Path, array_key: str, node: dict) -> None:

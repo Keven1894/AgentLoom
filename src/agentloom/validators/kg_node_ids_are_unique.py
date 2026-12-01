@@ -15,17 +15,12 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / "agents" / "knowledge-graphs"
+from agentloom.instance import REPO_ROOT as WORKSPACE, kg_paths
 
-TARGETS = [
-    KG_DIR / "builder-skills-graph.json",
-    KG_DIR / "builder-knowledge-graph.json",
-    KG_DIR / "builder-behaviors-graph.json",
-    KG_DIR / "domain-skills-graph.json",
-    KG_DIR / "domain-knowledge-graph.json",
-    KG_DIR / "domain-behaviors-graph.json",
-]
+TARGETS = kg_paths(
+    "builder-skills", "builder-knowledge", "builder-behaviors",
+    "domain-skills", "domain-knowledge", "domain-behaviors",
+)
 
 ARRAY_KEYS = ("skills", "behaviors", "nodes", "documents")
 

@@ -25,8 +25,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from agentloom import REPO_ROOT as WORKSPACE
-PROPOSALS_DIR = WORKSPACE / "agents" / "knowledge-graphs" / "proposals"
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE
+PROPOSALS_DIR = KG_DIR / "proposals"
 
 VALID_TYPES = {"knowledge", "skill", "behavior"}
 VALID_ROLES = {"builder", "domain"}

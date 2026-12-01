@@ -11,18 +11,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agentloom import REPO_ROOT
-KG_DIR = REPO_ROOT / "agents" / "knowledge-graphs"
+from agentloom.instance import KG_DIR, REPO_ROOT, kg_path
 PROPOSALS_DIR = KG_DIR / "proposals"
 DOCS_ROOT = REPO_ROOT / "docs"
 
 KG_FILES: dict[str, tuple[Path, str]] = {
-    "builder-knowledge": (KG_DIR / "builder-knowledge-graph.json", "nodes"),
-    "builder-skills": (KG_DIR / "builder-skills-graph.json", "skills"),
-    "builder-behaviors": (KG_DIR / "builder-behaviors-graph.json", "behaviors"),
-    "domain-knowledge": (KG_DIR / "domain-knowledge-graph.json", "nodes"),
-    "domain-skills": (KG_DIR / "domain-skills-graph.json", "skills"),
-    "domain-behaviors": (KG_DIR / "domain-behaviors-graph.json", "behaviors"),
+    name: (kg_path(name), key)
+    for name, key in (
+        ("builder-knowledge", "nodes"), ("builder-skills", "skills"), ("builder-behaviors", "behaviors"),
+        ("domain-knowledge", "nodes"), ("domain-skills", "skills"), ("domain-behaviors", "behaviors"),
+    )
+    if kg_path(name) is not None
 }
 
 

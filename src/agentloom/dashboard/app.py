@@ -28,21 +28,19 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / "agents" / "knowledge-graphs"
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE, kg_path, kg_paths
 PROPOSALS_DIR = KG_DIR / "proposals"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
+_ARRAY_KEYS = {"knowledge": "nodes", "skills": "skills", "behaviors": "behaviors"}
 KG_FILES = {
-    "builder-knowledge": (KG_DIR / "builder-knowledge-graph.json", "nodes"),
-    "builder-skills":    (KG_DIR / "builder-skills-graph.json",    "skills"),
-    "builder-behaviors": (KG_DIR / "builder-behaviors-graph.json", "behaviors"),
-    "domain-knowledge":  (KG_DIR / "domain-knowledge-graph.json",  "nodes"),
-    "domain-skills":     (KG_DIR / "domain-skills-graph.json",     "skills"),
-    "domain-behaviors":  (KG_DIR / "domain-behaviors-graph.json",  "behaviors"),
+    f"{role}-{kind}": (kg_path(f"{role}-{kind}"), key)
+    for role in ("builder", "domain")
+    for kind, key in _ARRAY_KEYS.items()
+    if kg_path(f"{role}-{kind}") is not None
 }
 
-MASTER_FILE = KG_DIR / "master-graph.json"
+MASTER_FILE = kg_path("master") or KG_DIR / "master-graph.json"
 
 app = FastAPI(title="AgentLoom KG Dashboard", version="0.1.0")
 

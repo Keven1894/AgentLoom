@@ -29,11 +29,12 @@ from collections import Counter
 # on knowledge graphs only — those use the `nodes` array key.
 # Skills + behaviors graphs are validated by `validate_schemas.py` against
 # their JSON Schema files in `lib/schemas/` (sibling tool).
-from agentloom import REPO_ROOT as WORKSPACE
-KG_DIR = WORKSPACE / 'agents' / 'knowledge-graphs'
+from agentloom.instance import KG_DIR, REPO_ROOT as WORKSPACE, kg_path
+# Knowledge graphs this instance has (an absent graph is skipped, not an error).
 KG_PATHS = {
-    'builder': KG_DIR / 'builder-knowledge-graph.json',
-    'domain': KG_DIR / 'domain-knowledge-graph.json',
+    role: kg_path(f"{role}-knowledge")
+    for role in ('builder', 'domain')
+    if kg_path(f"{role}-knowledge") is not None
 }
 
 class KGValidator:
@@ -306,7 +307,11 @@ def main():
         parser.error("Must specify --role or --all")
     
     roles = ['builder', 'domain'] if args.all else [args.role]
-    
+    skipped = [role for role in roles if role not in KG_PATHS]
+    for role in skipped:
+        print(f"[SKIP] {role}: this instance has no {role}-knowledge graph (instance manifest kg.files)")
+    roles = [role for role in roles if role in KG_PATHS]
+
     all_passed = True
     reports = []
     
