@@ -6,6 +6,13 @@ cadences.
 
 ## Unreleased
 
+## 3.2.0 — 2026-12-01
+
+The first mile. A new governed agent is one command (`agentloom init`, optionally
+from a co-agenticOS domain pack), runs with working-session memory and no database
+server, and stays current with `agentloom upgrade`, which never overwrites what the
+instance edited. Requires agentloom-runtime 0.3.0 for the runtime features.
+
 ### Added
 - **`agentloom init --pack <id>`** (with `--co-agenticos PATH` or `AGENTLOOM_CO_AGENTICOS`):
   installs co-agenticOS domain packs. Governance, README and evaluation rubrics go to
@@ -68,6 +75,10 @@ cadences.
   prints a deprecation notice; it will be removed in the next minor release.
 
 ### Fixed
+- `agentloom upgrade` treats a file as unedited when its recorded hash is the raw-byte
+  hash the first `agentloom adopt` wrote, so a CRLF checkout of an unedited file is
+  updated rather than reported as a conflict (seen on the reference deployment); the
+  normalized hash is recorded from then on.
 - An instance whose graph files are named differently from the canonical layout
   can now be checked: the reference deployment passes the KG schema and integrity
   validators through its manifest.

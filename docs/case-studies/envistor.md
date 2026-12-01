@@ -2,7 +2,7 @@
 
 **Domain:** Environmental research data stewardship (data discovery, curation, publication)
 **Instance:** *Envita*, the operations agent of the *EnviStor* environmental data platform, and its human-paired worker agents
-**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0
+**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.2.0 · agentloom-runtime 0.3.0)
 **Facts as of:** 2026-12-01 unless a line says otherwise. Older measurements carry their date.
 **Type:** Reference-deployment case study. It reports what is built, what is only specified, and what failed review, with the evidence level of each claim.
 **Framework stage:** Stage 3 (retrieval: embeddings and hybrid retrieval over a governed knowledge graph). Stage 4 (fine-tuning) is not used; no model weights are changed.
@@ -153,8 +153,8 @@ The instance keeps a single registry of evaluations, each with a declared layer,
 | Production does not run the evaluated harness; no central authentication; auto-reply has no hold queue (section 3) | Governance in production is convention, not enforcement | The instance's harness-wiring plan (approved, not implemented) |
 | Most governance concepts are B0 | They are published as hypotheses, not practice | Second bindings sought: sibling agents, worker agents, other domains |
 | Federated retrieval and the store catalog are not extracted into the runtime | Other adopters cannot reuse the retrieval that defines the memory architecture | AgentLoom adoption roadmap: retrieval extraction |
-| The runtime is MySQL-only | Trying working-session memory locally needs a database server or a shared session service | Adoption roadmap: zero-config local storage (SQLite) |
-| No `init`/`upgrade` scaffolding | The 15 worker agents were copied and renamed from a template and have received no framework update since 2026-03-16 | Adoption roadmap: `init` / `upgrade` scaffolding |
+| ~~The runtime is MySQL-only~~ | **Closed in runtime 0.3.0**: a local SQLite store for working-session memory and KG sync, and `migrate-store` to MySQL later. The transcript archive and the session service still need MySQL | — |
+| ~~No `init`/`upgrade` scaffolding~~ | **Closed in AgentLoom 3.2.0**: `agentloom init [--pack]`, `adopt`, `upgrade`, `doctor`. The reference deployment adopted the manifest and passes `upgrade --check`. Still open: the 15 worker agents, copied and renamed from a template with no framework update since 2026-03-16, have to be re-provisioned with `init` | The instance's worker-agent upgrade plan (re-provisioning) |
 | Evaluation contracts and harness are not public; no E3 study yet | Adopters cannot run the same checks | Adoption roadmap: evaluation toolkit, after one E3 study |
 | No reusable service shell with authentication and caller scoping | Deploying an autonomous agent service is a prose playbook | Adoption roadmap: service shell with authentication |
 | Separate small web UIs per component | Users without an IDE see fragments | Adoption roadmap: one local workbench (`agentloom ui`) |
