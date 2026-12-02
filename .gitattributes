@@ -10,3 +10,6 @@
 *.ico  binary
 *.pdf  binary
 *.zip  binary
+
+# Vendored libraries stay byte-identical to their npm release (sha256 in VENDORED.md).
+src/agentloom/workbench/static/vendor/*.js -text
