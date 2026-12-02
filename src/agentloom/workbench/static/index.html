@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentLoom workbench</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/workbench.css">
+</head>
+<body>
+<header>
+  <h1><span class="brand">AgentLoom</span> <span id="instance-name">workbench</span></h1>
+  <nav id="tabs">
+    <a href="#overview" data-panel="overview">Overview</a>
+    <a href="#graph" data-panel="graph">Knowledge graph</a>
+    <a href="#proposals" data-panel="proposals">Proposals <span id="proposal-count" class="count"></span></a>
+    <a href="#timeline" data-panel="timeline">Timeline</a>
+  </nav>
+  <span class="readonly" title="Nothing on this page writes to the instance. Actions are commands to copy.">read-only · this machine only</span>
+</header>
+
+<main>
+  <section id="panel-overview" class="panel"></section>
+
+  <section id="panel-graph" class="panel">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="View">
+        <button id="view-graph" class="active">Graph</button>
+        <button id="view-table">Table</button>
+      </div>
+      <input id="kg-search" type="search" placeholder="Filter by id, name, path, description">
+      <select id="kg-type"><option value="">All types</option></select>
+      <span id="kg-summary" class="muted"></span>
+      <details id="kg-graphs" class="dropdown">
+        <summary>Graphs</summary>
+        <div id="kg-graph-list"></div>
+      </details>
+    </div>
+    <div class="kg-body">
+      <div id="kg-graph-view" class="kg-view"><div id="cy"></div><div id="cy-note" class="note"></div></div>
+      <div id="kg-table-view" class="kg-view hidden"><table id="kg-table"><thead></thead><tbody></tbody></table></div>
+      <aside id="kg-detail" class="hidden"></aside>
+    </div>
+  </section>
+
+  <section id="panel-proposals" class="panel"></section>
+  <section id="panel-timeline" class="panel"></section>
+</main>
+
+<script src="/static/vendor/cytoscape.min.js"></script>
+<script src="/static/vendor/marked.umd.js"></script>
+<script src="/static/vendor/purify.min.js"></script>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

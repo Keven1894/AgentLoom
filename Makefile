@@ -1,4 +1,4 @@
-.PHONY: help install test kg-validate kg-validate-schemas kg-validate-integrity validate-behaviors validate-all kg-bootstrap dashboard sync-clinerules skills-validate clean
+.PHONY: help install test kg-validate kg-validate-schemas kg-validate-integrity validate-behaviors validate-all kg-bootstrap ui dashboard sync-clinerules skills-validate clean
 
 help:
 	@echo "AgentLoom v3 — executable framework targets:"
@@ -11,7 +11,7 @@ help:
 	@echo "  validate-all         - kg-validate + validate-behaviors (full governance gate)"
 	@echo "  kg-bootstrap         - (re-)populate builder KGs with meta-nodes (idempotent)"
 	@echo "  sync-clinerules      - regenerate host rule files (.clinerules/ prompt) via agentloom-hostrules"
-	@echo "  dashboard            - read-only KG dashboard at http://127.0.0.1:8000"
+	@echo "  ui                   - the workbench (read-only) at http://127.0.0.1:8760"
 
 install:
 	pip install -e .[dev]
@@ -43,8 +43,11 @@ kg-bootstrap:
 sync-clinerules:
 	agentloom-hostrules sync
 
-dashboard:
-	python -m uvicorn agentloom.dashboard.app:app --reload --port 8000 --host 127.0.0.1
+ui:
+	agentloom ui
+
+# Deprecated name for `make ui` (removed with agentloom.dashboard in the next minor release).
+dashboard: ui
 
 clean:
 	rm -rf src/**/__pycache__ .pytest_cache *.egg-info src/*.egg-info

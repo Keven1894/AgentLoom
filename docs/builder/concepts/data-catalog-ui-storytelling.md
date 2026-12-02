@@ -26,7 +26,7 @@ Every `starter/<app>/index.html` must contain eight `<section>` elements (or any
 | 3 | `acquisition` | How was it obtained? | Skill chain that fetched it (e.g. `skill:domain:ingest-geojson-features`), parameters, our local fetch timestamp (UTC ISO) |
 | 4 | `data-shape` | What's inside? | Feature count, bounding box (or "global"), temporal coverage, per-record schema sketch (key fields + types) |
 | 5 | `processing` | What was applied? | Ordered list of transforms (skill ids) in the order they ran, each linking to its skill MD or visualizer node |
-| 6 | `kg-link` | Which framework pieces back this? | Hyperlinks to the dashboard's Graph / Proposals / Timeline tabs; list of skill / knowledge / behavior IDs implementing this catalog |
+| 6 | `kg-link` | Which framework pieces back this? | Hyperlinks to the workbench's Knowledge graph / Proposals / Timeline panels; list of skill / knowledge / behavior IDs implementing this catalog |
 | 7 | `reuse` | How can someone reuse this? | Citation snippet (BibTeX or APA), license badge, contact, "remix in your project" instructions |
 | 8 | `data-view` | The actual data | The map, chart, table, or whatever payload visualization the catalog provides |
 
@@ -73,7 +73,7 @@ Hardcoded `<p>TODO: provenance</p>` placeholders count as missing — the valida
 Domain knowledge `knowledge:domain:story-map-must-answer-four-viewer-questions` (proposed during workshop polish) captures this **quality bar** for geospatial story-map catalogs. Populate an at-a-glance summary from loaded data where possible; keep JSON paths in acquisition/processing, not in the lead sentence.
 
 ### 4. KG-link is hyperlinkable
-The `kg-link` section should produce clickable links to the dashboard at `http://127.0.0.1:8000/#proposals` etc. — so a curious user can navigate from "this map" to "the propose-review history that produced it" in one click.
+The `kg-link` section should produce clickable links to the workbench (`agentloom ui`) at `http://127.0.0.1:8760/#proposals`, `#graph/<node id>` etc. — so a curious user can navigate from "this map" to "the propose-review history that produced it" in one click.
 
 ### 5. Reuse must be honest
 If your catalog isn't actually reusable (alpha quality, no stable URL, license unclear), the `reuse` section should say so plainly. Lying via prefilled citation strings is worse than admitting the gap.

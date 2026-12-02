@@ -35,6 +35,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8,<9",
+    # fastapi.testclient (workbench tests)
+    "httpx>=0.27,<1",
     # The host-rule validator checks generated files through agentloom-runtime.
     "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.3.0.tar.gz",
 ]
@@ -68,6 +70,8 @@ agentloom = [
     "schemas/*.json",
     "templates/instance/*",
     "templates/instance/skills/builder/*.md",
-    "dashboard/static/*",
+    "workbench/static/*",
+    "workbench/static/js/*",
+    "workbench/static/vendor/*",
     "viz/*",
 ]
