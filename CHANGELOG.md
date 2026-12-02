@@ -6,6 +6,15 @@ cadences.
 
 ## Unreleased
 
+## 3.3.0 — 2026-12-02
+
+The local workbench. `agentloom ui` opens one read-only page on this machine for an
+instance: the overview, the knowledge graph and table, proposals and the timeline,
+skills, plans, evaluations and docs, and, with agentloom-runtime, its working sessions
+and archived conversations. It works offline and replaces the KG dashboard. The
+`runtime` and `dev` extras pin agentloom-runtime 0.4.0, which deprecates the runtime's
+own session viewer in its favour.
+
 ### Added
 - **Workbench session panels** (G7 W3), through agentloom-runtime's
   `session.backend.store`, so they work on every store the runtime supports. See
@@ -109,6 +118,10 @@ cadences.
   - a legend explains the colours: fill is the track, border is the role;
   - selecting a node no longer zooms a small neighbourhood to fill the screen;
   - the view now centres correctly when the detail pane opens.
+- **`pip install agentloom[dev]` could not run the workbench tests.** Starlette 1.x's test
+  client needs `httpx2`, which the dev extra did not list. It now lists both `httpx2` and
+  `httpx` (for earlier Starlette). Found by the release check: a clean `[dev]` install now
+  runs the whole suite.
 
 ## 3.2.0 — 2026-12-01
 
