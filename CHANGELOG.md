@@ -7,6 +7,32 @@ cadences.
 ## Unreleased
 
 ### Added
+- **Workbench content panels** (G7 W2). Guide: `docs/guides/workbench.md`.
+  - **Skills:** every skill file, and every skill node without a file. Each shows its
+    role (from the id, otherwise from its graph), category, status, pack metadata
+    (`pack_status`, `source`, evidence labels), pointer files and graph node. Contract
+    problems (S1–S8) from `agentloom.skills validate` are attached to the skill they
+    concern, with filter chips per invariant. The skill file is rendered below.
+  - **Plans:** from `plan_registry.json` when the plans folder has one, otherwise from
+    the Markdown files under it (title, date from the file name, `Status:` line,
+    lifecycle from the first folder). Statuses are shown as written.
+  - **Evaluations:** the evaluations README (the registry) and every report under the
+    folder, grouped by study folder. No study names are built in.
+  - **Docs:** every Markdown file under the docs folders, with installed governance
+    packs (`docs/governance/<pack>/`) first. The list is built once in the background
+    (a large `docs/` can take seconds to walk) and has a Refresh button.
+  - **Reading documents:**
+    - Markdown is rendered through DOMPurify, and YAML frontmatter is shown collapsed.
+    - Links stay inside the workbench: documents open in the panel, folders open the
+      Docs list, and images come from `/files/`.
+  - **What can be read (path guard):** files inside the configured folders (docs, plans,
+    evaluations, skills) and Markdown at the instance root. No `..`, no hidden paths,
+    and no symlink or junction escapes. Markdown over 2 MB is not rendered.
+  - **`/files/`:** serves images only, under a CSP with `sandbox` and no script source,
+    so an SVG cannot run code.
+- **`workbench` key in `.agentloom/instance.json`** (optional, schema version 1):
+  `plans_dir`, `evaluations_dir`, `docs_dirs` and `title`. The Overview shows the folders
+  in use. agentloom-runtime ignores the key.
 - **`agentloom ui`: the workbench**, a local, read-only page for an instance on
   `http://127.0.0.1:8760` (`--root`, `--port`, `--no-browser`). It replaces the KG dashboard.
   - **Overview:** manifest, framework versions (recorded and installed), editors, packs,

@@ -87,6 +87,17 @@
         }
       }
     },
+    "workbench": {
+      "type": "object",
+      "description": "Optional settings for the workbench (`agentloom ui`). Every field has a default; agentloom-runtime ignores this key.",
+      "additionalProperties": false,
+      "properties": {
+        "plans_dir": {"type": "string", "description": "Plans folder; its plan_registry.json is used when present (default docs/plan)"},
+        "evaluations_dir": {"type": "string", "description": "Evaluations folder with a README registry (default docs/evaluations)"},
+        "docs_dirs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Folders the Docs panel lists (default [\"docs\"])"},
+        "title": {"type": "string", "description": "Name shown in the workbench header (default: instance.name)"}
+      }
+    },
     "managed_files": {
       "type": "object",
       "description": "Files the framework generated: path -> record. `agentloom upgrade` replaces a file only while its hash still matches.",

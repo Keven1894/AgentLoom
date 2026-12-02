@@ -1,36 +1,37 @@
-// Router: #overview, #graph, #graph/<node id>, #table, #table/<node id>, #proposals, #timeline.
+// Router. #overview, #graph[/<id>], #table[/<id>], #proposals, #timeline,
+// #skills[/<id>], #plans[/<path>], #evaluations[/<path>], #docs[/<path or folder/>].
 import { api } from './util.js';
 import { renderOverview } from './overview.js';
 import { showKnowledge } from './graph.js';
 import { renderProposals, renderTimeline } from './proposals.js';
+import { showSkills } from './skills.js';
+import { showDocs, showEvaluations, showPlans } from './content.js';
 
 const loaded = new Set();
+const ONCE = { overview: renderOverview, proposals: renderProposals, timeline: renderTimeline };
+const WITH_PATH = { skills: showSkills, plans: showPlans, evaluations: showEvaluations, docs: showDocs };
 
 function route() {
   const hash = decodeURIComponent(location.hash.replace(/^#/, '')) || 'overview';
   const [head, ...rest] = hash.split('/');
-  const nodeId = rest.join('/');
+  const sub = rest.join('/');
   const panel = head === 'table' ? 'graph' : head;
-  const known = ['overview', 'graph', 'proposals', 'timeline'];
-  const active = known.includes(panel) ? panel : 'overview';
+  const active = panel === 'graph' || panel in ONCE || panel in WITH_PATH ? panel : 'overview';
 
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.panel === active));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === `panel-${active}`));
 
   const target = document.getElementById(`panel-${active}`);
-  if (active === 'graph') {
-    showKnowledge(head === 'table' ? 'table' : 'graph', nodeId);
-  } else if (!loaded.has(active)) {
-    loaded.add(active);
-    ({ overview: renderOverview, proposals: renderProposals, timeline: renderTimeline })[active](target);
-  }
+  if (active === 'graph') showKnowledge(head === 'table' ? 'table' : 'graph', sub);
+  else if (active in WITH_PATH) WITH_PATH[active](target, sub);
+  else if (!loaded.has(active)) { loaded.add(active); ONCE[active](target); }
 }
 
 async function header() {
   try {
     const o = await api('/api/overview');
-    document.getElementById('instance-name').textContent = o.instance.name || '';
-    document.title = `${o.instance.name} · AgentLoom workbench`;
+    document.getElementById('instance-name').textContent = o.instance.title || o.instance.name || '';
+    document.title = `${o.instance.title || o.instance.name} · AgentLoom workbench`;
     const n = o.totals.pending_proposals;
     document.getElementById('proposal-count').textContent = n ? String(n) : '';
   } catch { /* the Overview panel shows the error */ }

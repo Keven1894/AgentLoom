@@ -1,8 +1,8 @@
 """The AgentLoom workbench: a local, read-only view of one instance.
 
-``agentloom ui`` serves it on ``127.0.0.1:8760``. W1 panels: Overview, Knowledge
-graph (graph and table), Proposals and Timeline. Skills, Plans, Evaluations,
-Docs and the session panels follow (G7 design note, steps W2 and W3).
+``agentloom ui`` serves it on ``127.0.0.1:8760``. Panels: Overview, Knowledge
+graph (graph and table), Proposals, Timeline (W1); Skills, Plans, Evaluations and
+Docs (W2, ``agentloom.workbench.content``). The session panels follow (W3).
 
 Safety rules (decision W4), each covered by a test:
 
@@ -16,6 +16,10 @@ Safety rules (decision W4), each covered by a test:
 4. Read-only: every route is GET. Actions are shown as commands to copy.
 5. The page loads only its own files (Content-Security-Policy ``'self'``);
    Markdown is rendered through DOMPurify in the browser.
+6. Documents are read only through ``content.PathGuard``: relative paths inside
+   the configured folders (docs, plans, evaluations, skills) or Markdown at the
+   instance root; no ``..``, no hidden paths, no symlink escapes. ``/files/`` serves
+   images only, under a CSP that forbids scripts (an SVG cannot run code).
 
 The instance is resolved when the app is created, not at import, so one process
 can serve any instance root.
@@ -35,6 +39,7 @@ from fastapi.staticfiles import StaticFiles
 
 from agentloom import __version__
 from agentloom.instance import MANIFEST_RELPATH, ManifestError, kg_dir_for, load_manifest
+from agentloom.workbench import content
 from agentloom.workbench.graphs import load_graphs
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -53,6 +58,8 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Cache-Control": "no-store",
 }
+#: Images inside documents: no scripts, no plugins, no framing, whatever the file holds.
+FILE_CSP = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
 
 
 def is_loopback_bind(host: str) -> bool:
@@ -99,6 +106,26 @@ class Instance:
 
     def __init__(self, root: Path):
         self.root = root.resolve()
+        self._docs: Optional[content.DocsIndex] = None
+
+    def config(self, manifest: Optional[dict[str, Any]] = None) -> content.WorkbenchConfig:
+        if manifest is None:
+            manifest, _ = self.manifest()
+        return content.WorkbenchConfig.from_manifest(manifest)
+
+    def guard(self) -> content.PathGuard:
+        manifest, _ = self.manifest()
+        cfg = self.config(manifest)
+        skills_dir = ((manifest or {}).get("skills") or {}).get("dir", "agents/skills")
+        return content.PathGuard(self.root, [*cfg.docs_dirs, cfg.plans_dir, cfg.evaluations_dir, skills_dir])
+
+    def docs_index(self, rebuild: bool = False) -> dict[str, Any]:
+        cfg = self.config()
+        if self._docs is None or self._docs.folders != cfg.docs_dirs:
+            self._docs = content.DocsIndex(self.root, cfg.docs_dirs)
+        snap = self._docs.ensure(rebuild=rebuild)
+        snap["governance"] = content.governance_packs(self.root, cfg.docs_dirs)
+        return snap
 
     def manifest(self) -> tuple[Optional[dict[str, Any]], str]:
         try:
@@ -115,10 +142,13 @@ class Instance:
         inst = (manifest or {}).get("instance") or {}
         fw = (manifest or {}).get("framework") or {}
         proposals = self.proposals_dir(manifest)
+        cfg = self.config(manifest)
         return {
             "root": str(self.root),
             "manifest": {"path": MANIFEST_RELPATH.as_posix(), "present": manifest is not None, "error": error},
-            "instance": {"id": inst.get("id"), "name": inst.get("name") or inst.get("id") or self.root.name},
+            "instance": {"id": inst.get("id"), "name": inst.get("name") or inst.get("id") or self.root.name,
+                         "title": cfg.title or inst.get("name") or inst.get("id") or self.root.name},
+            "workbench": {**cfg.as_dict(), "configured": bool((manifest or {}).get("workbench"))},
             "framework": {
                 "agentloom": {"recorded": fw.get("agentloom"), "installed": __version__},
                 "agentloom_runtime": {"recorded": fw.get("agentloom_runtime"),
@@ -269,6 +299,37 @@ def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
     @app.get("/api/timeline")
     def timeline() -> list[dict[str, Any]]:
         return inst.timeline()
+
+    @app.get("/api/skills")
+    def skills() -> dict:
+        return content.load_skills(inst.root)
+
+    @app.get("/api/plans")
+    def plans() -> dict:
+        return content.load_plans(inst.root, inst.config())
+
+    @app.get("/api/evaluations")
+    def evaluations() -> dict:
+        return content.load_evaluations(inst.root, inst.config())
+
+    @app.get("/api/docs")
+    def docs(refresh: bool = False) -> dict:
+        return inst.docs_index(rebuild=refresh)
+
+    @app.get("/api/doc")
+    def doc(path: str):
+        result = content.read_markdown(inst.guard(), path)
+        status = result.pop("status", 200)
+        return JSONResponse(result, status_code=status)
+
+    @app.get("/files/{path:path}")
+    def files(path: str):
+        target = inst.guard().resolve(path, content.IMAGE_SUFFIXES)
+        if target is None or target.stat().st_size > content.MAX_IMAGE_BYTES:
+            return JSONResponse({"error": "not an image in this workbench's folders"}, status_code=404)
+        response = FileResponse(str(target))
+        response.headers["Content-Security-Policy"] = FILE_CSP
+        return response
 
     @app.get("/")
     def index():
