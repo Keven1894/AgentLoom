@@ -23,7 +23,8 @@
 
     agentloom ui [--root DIR] [--port 8760] [--no-browser]
         The workbench: a local, read-only page for the instance (overview, knowledge
-        graph and table, proposals, timeline, skills, plans, evaluations, docs).
+        graph and table, proposals, timeline, skills, plans, evaluations, docs,
+        sessions, transcripts).
         Listens on 127.0.0.1 only. Guide: docs/guides/workbench.md.
 """
 

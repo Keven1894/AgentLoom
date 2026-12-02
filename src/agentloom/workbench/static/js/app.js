@@ -1,15 +1,18 @@
 // Router. #overview, #graph[/<id>], #table[/<id>], #proposals, #timeline,
-// #skills[/<id>], #plans[/<path>], #evaluations[/<path>], #docs[/<path or folder/>].
+// #skills[/<id>], #plans[/<path>], #evaluations[/<path>], #docs[/<path or folder/>],
+// #sessions[/<session id>], #transcripts[/<transcript id>[@<seq>]].
 import { api } from './util.js';
 import { renderOverview } from './overview.js';
 import { showKnowledge } from './graph.js';
 import { renderProposals, renderTimeline } from './proposals.js';
 import { showSkills } from './skills.js';
 import { showDocs, showEvaluations, showPlans } from './content.js';
+import { showSessions, showTranscripts } from './sessions.js';
 
 const loaded = new Set();
 const ONCE = { overview: renderOverview, proposals: renderProposals, timeline: renderTimeline };
-const WITH_PATH = { skills: showSkills, plans: showPlans, evaluations: showEvaluations, docs: showDocs };
+const WITH_PATH = { skills: showSkills, plans: showPlans, evaluations: showEvaluations, docs: showDocs,
+                    sessions: showSessions, transcripts: showTranscripts };
 
 function route() {
   const hash = decodeURIComponent(location.hash.replace(/^#/, '')) || 'overview';

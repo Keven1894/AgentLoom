@@ -2,7 +2,8 @@
 
 ``agentloom ui`` serves it on ``127.0.0.1:8760``. Panels: Overview, Knowledge
 graph (graph and table), Proposals, Timeline (W1); Skills, Plans, Evaluations and
-Docs (W2, ``agentloom.workbench.content``). The session panels follow (W3).
+Docs (W2, ``agentloom.workbench.content``); Sessions and Transcripts (W3,
+``agentloom.workbench.sessions``, through agentloom-runtime).
 
 Safety rules (decision W4), each covered by a test:
 
@@ -20,6 +21,10 @@ Safety rules (decision W4), each covered by a test:
    the configured folders (docs, plans, evaluations, skills) or Markdown at the
    instance root; no ``..``, no hidden paths, no symlink escapes. ``/files/`` serves
    images only, under a CSP that forbids scripts (an SVG cannot run code).
+7. Sessions are read through the runtime's read operations only (``resume`` with
+   ``peek``), archive search is lexical (no embedding call), a missing SQLite
+   store is reported rather than created, and only this instance's agent in this
+   workspace is shown (``agentloom.workbench.sessions``).
 
 The instance is resolved when the app is created, not at import, so one process
 can serve any instance root.
@@ -40,6 +45,7 @@ from fastapi.staticfiles import StaticFiles
 from agentloom import __version__
 from agentloom.instance import MANIFEST_RELPATH, ManifestError, kg_dir_for, load_manifest
 from agentloom.workbench import content
+from agentloom.workbench import sessions as session_panels
 from agentloom.workbench.graphs import load_graphs
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -126,6 +132,12 @@ class Instance:
         snap = self._docs.ensure(rebuild=rebuild)
         snap["governance"] = content.governance_packs(self.root, cfg.docs_dirs)
         return snap
+
+    def sessions(self) -> session_panels.Sessions:
+        manifest, _ = self.manifest()
+        return session_panels.Sessions(self.root, ((manifest or {}).get("instance") or {}).get("id"))
+
+
 
     def manifest(self) -> tuple[Optional[dict[str, Any]], str]:
         try:
@@ -251,6 +263,27 @@ class Instance:
 
 # --- app ----------------------------------------------------------------------------
 
+def _session_call(fn, *args, **kwargs) -> JSONResponse:
+    """Run a session-panel read and map the runtime's refusals to clear answers."""
+    try:
+        return JSONResponse(fn(*args, **kwargs))
+    except session_panels.SessionsUnavailable as exc:
+        return JSONResponse({"error": exc.reason, "unavailable": exc.kind}, status_code=409)
+    except session_panels.NotFound:
+        return JSONResponse({"error": "not found for this agent and workspace"}, status_code=404)
+    except Exception as exc:  # noqa: BLE001 - runtime classes are imported lazily, so match by name
+        name = type(exc).__name__
+        # Over a session service the store's error arrives as RemoteError with its name as the code.
+        if name == "ArchiveUnavailableError" or getattr(exc, "code", None) == "ArchiveUnavailableError":
+            message = getattr(exc, "message", None) or str(exc)
+            return JSONResponse({"error": message, "archive_unavailable": True}, status_code=409)
+        if name == "RemoteAuthError":
+            return JSONResponse({"error": f"the session service refused this token: {exc}"}, status_code=403)
+        if name == "RemoteUnsupported":
+            return JSONResponse({"error": str(exc), "remote_unsupported": True}, status_code=501)
+        return JSONResponse({"error": f"{name}: {exc}"}, status_code=502)
+
+
 def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
     """The workbench for the instance at ``root``. ``port`` is checked in the ``Host``
     header; ``None`` accepts any port (tests)."""
@@ -330,6 +363,33 @@ def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
         response = FileResponse(str(target))
         response.headers["Content-Security-Policy"] = FILE_CSP
         return response
+
+    @app.get("/api/sessions")
+    def sessions_overview():
+        sessions = inst.sessions()
+        try:
+            sessions.describe_store()
+        except session_panels.SessionsUnavailable as exc:
+            # The panel's normal state on an instance without a store, not an error.
+            return JSONResponse({"available": False, "reason": exc.reason, "kind": exc.kind})
+        return _session_call(sessions.overview)
+
+    @app.get("/api/sessions/{session_id}")
+    def session_detail(session_id: str):
+        return _session_call(inst.sessions().session, session_id)
+
+    @app.get("/api/transcripts")
+    def transcripts(offset: int = 0, limit: int = 50):
+        return _session_call(inst.sessions().transcripts, offset, limit)
+
+    @app.get("/api/transcripts/{transcript_id}")
+    def transcript(transcript_id: str, start: Optional[int] = None, around: Optional[int] = None,
+                   count: int = session_panels.MAX_TURNS):
+        return _session_call(inst.sessions().transcript, transcript_id, start=start, around=around, count=count)
+
+    @app.get("/api/archive/search")
+    def archive_search(q: str, limit: int = 30):
+        return _session_call(inst.sessions().search, q, limit)
 
     @app.get("/")
     def index():

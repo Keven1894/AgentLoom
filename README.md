@@ -68,7 +68,7 @@ python -m venv .venv
 ```
 
 `agentloom ui` opens the workbench at **http://127.0.0.1:8760**: Overview, Knowledge graph (graph and table),
-Proposals, Timeline, Skills, Plans, Evaluations and Docs. It is read-only and listens on this machine only
+Proposals, Timeline, Skills, Plans, Evaluations, Docs, Sessions and Transcripts. It is read-only and listens on this machine only
 ([guide](docs/guides/workbench.md)).
 
 Or with Make (if installed):
