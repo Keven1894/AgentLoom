@@ -115,6 +115,13 @@ export async function renderOverview(panel) {
         el('dt', 'Pending proposals'), el('dd', el('a', { href: '#proposals' }, String(o.totals.pending_proposals))),
       )),
     ),
+    el('h2', 'Workbench folders'),
+    el('div.card', el('dl.kv',
+      el('dt', 'Plans'), el('dd', el('code', o.workbench.plans_dir)),
+      el('dt', 'Evaluations'), el('dd', el('code', o.workbench.evaluations_dir)),
+      el('dt', 'Docs'), el('dd', o.workbench.docs_dirs.map(d => el('code', d + ' '))),
+      el('dt', 'Source'), el('dd', o.workbench.configured ? 'the workbench key in the manifest'
+        : ['defaults; set ', el('code', 'workbench'), ' in ', el('code', o.manifest.path), ' to change them']))),
     el('h2', `Knowledge graphs (${o.kg_dir})`),
     graphsTable(o),
     el('h2', 'Framework-managed files'),

@@ -38,7 +38,8 @@ agentloom ui
 - `0 violation(s)` from the skill check.
 
 `agentloom ui` opens the workbench at http://127.0.0.1:8760: the instance overview, the knowledge graph
-(graph and table), proposals and the timeline. It is read-only and listens on this machine only.
+(graph and table), proposals, the timeline, skills with their contract problems, plans, evaluations and
+docs. It is read-only and listens on this machine only. See [the workbench guide](workbench.md).
 
 Requires Python 3.11 or newer.
 
