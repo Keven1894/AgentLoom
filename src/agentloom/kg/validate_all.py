@@ -4,7 +4,7 @@ Cross-platform alternative to `make kg-validate`. Useful for Windows
 attendees who don't have `make` on PATH.
 
 Usage:
-    python src/agentloom/kg/validate_all.py
+    python -m agentloom.kg.validate_all
 """
 
 from __future__ import annotations

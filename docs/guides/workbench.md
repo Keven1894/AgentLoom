@@ -13,6 +13,27 @@ It reads the instance's files each time you open a panel, so it shows edits
 without a restart. The Docs list is the exception: it is built once and has a
 **Refresh list** button.
 
+## A first look
+
+On a new instance (`agentloom init`), the graph shows the root nodes and the
+general skills. An agent then proposes the first domain fact:
+
+```bash
+python -m agentloom.kg.propose_node --type knowledge --slug streamflow-units --target-role domain \
+  --justification "Gauges report cubic feet per second; the models expect cubic metres per second." \
+  --source-context "first domain fact"
+```
+
+**Proposals** shows it with its justification and the commands to decide it:
+
+![The Proposals panel with one pending proposal and its dry-run, accept and reject commands](../assets/figures/workbench-proposals.png)
+
+After you run the accept command in a terminal, the node is in **Knowledge
+graph**. Fill colour is the track and the border is the role; selecting a node
+shows its links:
+
+![The Knowledge graph panel with an accepted node selected and its details on the right](../assets/figures/workbench-knowledge-graph.png)
+
 ## Panels
 
 | Panel | Shows | Reads |

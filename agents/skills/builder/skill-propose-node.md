@@ -51,7 +51,7 @@ See: `docs/builder/protocols/propose-review-protocol.md`
 ## How to run
 
 ```bash
-python src/agentloom/kg/propose_node.py \
+python -m agentloom.kg.propose_node \
     --type {skill|knowledge|behavior} \
     --slug <kebab-case-id> \
     --justification "<2-4 sentence rationale>" \

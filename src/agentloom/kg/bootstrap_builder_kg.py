@@ -9,7 +9,7 @@ Adds:
   - 4 behavior nodes  -> builder-behaviors-graph.json (key: behaviors)
   - 3 root nodes (one per graph) for parent links
 
-Run from repo root: python src/agentloom/kg/bootstrap_builder_kg.py
+Run from repo root: python -m agentloom.kg.bootstrap_builder_kg
 """
 
 from __future__ import annotations
@@ -376,7 +376,7 @@ def main() -> int:
 
     print(f"\nDone. Added {total_added} node(s); replaced {total_skipped} "
           f"existing (upsert mode).")
-    print("Next: run `python src/agentloom/kg/validate_all.py` and the per-behavior "
+    print("Next: run `python -m agentloom.kg.validate_all` and the per-behavior "
           "validators in src/agentloom/validators/.")
     return 0
 

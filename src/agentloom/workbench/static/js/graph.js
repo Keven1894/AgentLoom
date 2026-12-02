@@ -66,8 +66,8 @@ export async function showKnowledge(view, nodeId) {
     return;
   }
   state.selected = nodeId && state.byId.has(nodeId) ? nodeId : '';
+  showDetail(state.selected);  // first: the pane changes the graph's width
   redraw();
-  showDetail(state.selected);
 }
 
 function redraw() {
@@ -133,7 +133,20 @@ function drawGraph(nodes, edges) {
   state.cy.on('tap', 'node', evt => { location.hash = `graph/${evt.target.id()}`; });
   state.cy.on('tap', evt => { if (evt.target === state.cy) location.hash = 'graph'; });
   $('cy-note').textContent = '';
+  legend(nodes);
   focus();
+}
+
+// Fill = the node's track (which kind of graph it is in); border = its role.
+function legend(nodes) {
+  const tracks = [...new Set(nodes.map(n => n.track))].sort();
+  const roles = [...new Set(nodes.map(n => n.role))].filter(r => r !== 'master').sort();
+  const row = (style, label) => el('div.legend-row', el('span.legend-dot', { style }), label);
+  clear($('cy-legend'),
+    el('div.legend-title', 'Fill: track'),
+    tracks.map(t => row(`background:${TRACK_COLORS[t] || '#94a3b8'}`, t)),
+    el('div.legend-title', 'Border: role'),
+    roles.map(r => row(`background:#fff;border:3px solid ${ROLE_BORDER[r] || '#64748b'}`, r)));
 }
 
 function focus() {
@@ -146,7 +159,12 @@ function focus() {
   node.select();
   const hood = node.closedNeighborhood();
   cy.elements().not(hood).addClass('faded');
-  cy.animate({ fit: { eles: hood, padding: 60 }, duration: 250 });
+  // Fit the neighbourhood, but never zoom in past normal size: a node with one
+  // neighbour would otherwise fill the screen.
+  cy.resize();  // the detail pane may have just narrowed the graph area
+  const bb = hood.boundingBox();
+  const fitZoom = Math.min((cy.width() - 120) / Math.max(bb.w, 1), (cy.height() - 120) / Math.max(bb.h, 1));
+  cy.animate({ zoom: Math.min(fitZoom, 1.2), center: { eles: hood }, duration: 250 });
 }
 
 function nodeLink(id) {

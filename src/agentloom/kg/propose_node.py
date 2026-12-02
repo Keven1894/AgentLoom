@@ -8,7 +8,7 @@ Does NOT modify the canonical KG. Acceptance happens via accept_proposal.py
 (after PR review).
 
 Usage:
-    python src/agentloom/kg/propose_node.py \
+    python -m agentloom.kg.propose_node \
         --type knowledge \
         --slug time-format-conventions \
         --title "Time-format conventions for heterogeneous public data" \
@@ -171,7 +171,7 @@ def main() -> int:
     print()
     print("Next steps:")
     print(f"  1. (human) review the JSON + UPDATE_LOG")
-    print(f"  2. (human) python src/agentloom/kg/accept_proposal.py "
+    print(f"  2. (human) python -m agentloom.kg.accept_proposal "
           f"--proposal {json_path.name}")
     print(f"  3. (human) commit the canonical KG mutation")
     return 0

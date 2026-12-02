@@ -39,7 +39,7 @@ If the mirror drifts, Cline's runs are no longer comparable to the other hosts'.
 - The KG node `docs/builder/concepts/builder-agent-system-prompt.md` is committed.
 - Any file in `.clinerules/01-builder-agent-prompt.md` is committed.
 - A PR is opened touching either file.
-- `python src/agentloom/validators/run_all.py` is invoked.
+- `python -m agentloom.validators.run_all` is invoked.
 
 ### ❌ Never exempt — this rule has no exceptions
 
@@ -64,7 +64,7 @@ A maintainer hand-edits `.clinerules/01-builder-agent-prompt.md` to add a Cline-
 ```
 
 Fix:
-1. Revert the hand-edit: `python src/agentloom/sync_clinerules.py`.
+1. Revert the hand-edit: `python -m agentloom.sync_clinerules`.
 2. If the addition is genuinely needed, propose it as a change to the KG node, accept it through the normal flow, then re-run sync.
 
 ---
