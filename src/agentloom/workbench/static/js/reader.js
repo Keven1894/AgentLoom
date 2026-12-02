@@ -16,7 +16,9 @@ export function resolvePath(base, href) {
   return parts.join('/');
 }
 
-function rewrite(container, base, panel) {
+// ``base`` is the document's own path; '' resolves links from the instance root
+// (conversation text, where paths are repository-relative).
+export function rewrite(container, base, panel) {
   for (const a of container.querySelectorAll('a[href]')) {
     const href = a.getAttribute('href');
     if (/^(https?:|mailto:)/i.test(href)) {

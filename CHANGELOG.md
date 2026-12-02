@@ -7,6 +7,34 @@ cadences.
 ## Unreleased
 
 ### Added
+- **Workbench session panels** (G7 W3), through agentloom-runtime's
+  `session.backend.store`, so they work on every store the runtime supports. See
+  "Session memory" in `docs/guides/workbench.md`.
+  - **Sessions:**
+    - the resume pack exactly as an agent sees it;
+    - the other open lanes, with stale ones marked;
+    - every session of this agent in this workspace as a fork tree;
+    - per session: checkpoints (next action, plan link, branch, working tree),
+      decisions including those of forked-from sessions, lineage, and machines;
+    - checkpoint, fork, park and lineage commands to copy.
+  - **Transcripts:**
+    - archived conversations, paged 120 turns at a time, with tool calls folded;
+    - lexical search, whose hits open the conversation at the matching turn;
+    - links in conversation text: repository paths open in Docs, web links in a
+      new tab.
+  - **Store support:**
+    - local SQLite: sessions work; the archive answers 409 with the reason, and the
+      panel shows it;
+    - MySQL and a session service: everything works;
+    - no runtime or no store: the panel says how to set one up.
+  - **Read-only:**
+    - `resume` runs with `peek`, so no machine is recorded as active;
+    - search computes no query embedding;
+    - a missing SQLite file is reported, never created;
+    - a test checks that the store's contents are unchanged after every panel is read.
+  - **Scoped** to this instance's agent and this workspace. Another agent's session or
+    transcript answers 404 and is left out of the lists and search, even on a shared
+    database.
 - **Workbench content panels** (G7 W2). Guide: `docs/guides/workbench.md`.
   - **Skills:** every skill file, and every skill node without a file. Each shows its
     role (from the id, otherwise from its graph), category, status, pack metadata

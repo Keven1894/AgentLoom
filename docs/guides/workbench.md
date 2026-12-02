@@ -25,9 +25,29 @@ without a restart. The Docs list is the exception: it is built once and has a
 | Plans | Plans with date, status and lifecycle; the plan itself on the right | `plan_registry.json` in the plans folder if present, otherwise the Markdown files under it |
 | Evaluations | The evaluations README (the registry) and every report under the folder | The evaluations folder |
 | Docs | Every Markdown file under the docs folders, installed governance packs first | The docs folders |
+| Sessions | The resume pack an agent sees, other open lanes, every session of this agent in this workspace (forks nested), and per session its checkpoints, decisions, lineage and machines; fork, park and checkpoint commands to copy | The session store (agentloom-runtime) |
+| Transcripts | Archived conversations, paged, with tool calls folded; lexical search that opens a conversation at the hit | The transcript archive (MySQL or a session service) |
 
 Links between documents open inside the workbench. Images are shown from the
 instance. Other files (code, data) are named but not opened.
+
+## Session memory
+
+The Sessions and Transcripts panels need agentloom-runtime
+(`pip install agentloom[runtime]`). They read the store the instance already uses,
+configured in its `.env` exactly as for `agentloom-session`:
+
+| Store | Sessions | Transcripts and search |
+|---|---|---|
+| Local SQLite (`agentloom init`) | Yes | No: the archive needs MySQL; the panel says so |
+| MySQL (`AGENTLOOM_DB_*`) | Yes | Yes |
+| Session service (`AGENTLOOM_SESSION_URL` and a token) | Yes | Yes, when the service runs on MySQL |
+| None configured | The panel explains how to set one up | — |
+
+They show only this instance's agent (`AGENTLOOM_AGENT_ID`) in this checkout's
+workspace, even on a database shared by many agents. Opening them never creates a
+store, never records a machine as active, and never calls an embedding service:
+search is word-based.
 
 ## Configuration
 
@@ -68,4 +88,6 @@ so it is limited to this machine:
 
 - The KG dashboard on port 8000 (`agentloom.dashboard.app`, `make dashboard`).
   Both still start the workbench for one minor release, with a deprecation warning.
+- The runtime's session viewer (`agentloom-session ui`, port 8766), which the
+  Sessions and Transcripts panels cover.
 - The hand-written user-manual pages some instances carried.

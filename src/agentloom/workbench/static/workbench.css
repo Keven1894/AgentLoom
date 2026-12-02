@@ -121,3 +121,19 @@ pre.json { background: var(--bg); padding: 8px; border-radius: 6px; overflow: au
 .chip.active { background: var(--fg); color: #fff; border-color: var(--fg); }
 .reader .markdown table { display: block; overflow-x: auto; max-width: 100%; }
 .reader details.frontmatter { margin-bottom: 10px; }
+
+/* --- sessions and transcripts (W3) ----------------------------------------------------- */
+.small { font-size: 12px; }
+ul.tree { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.list > ul.tree { padding: 0 0 8px 4px; }
+ul.tree .sess { padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+ul.tree .sess:hover { background: #f3f0ff; }
+ul.tree .sess.selected { background: #ede9fe; }
+ul.files.plainfont li { font-family: inherit; font-size: 13px; }
+.turn { border: 1px solid var(--bd); border-radius: 8px; padding: 8px 12px; margin: 8px 0; background: var(--card); }
+.turn.human { border-left: 4px solid var(--accent); }
+.turn.agent { border-left: 4px solid var(--domain); }
+.turn.hit { box-shadow: 0 0 0 3px #fde68a; }
+.turn .role { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin-bottom: 4px; }
+.turn details.tool summary { color: var(--mut); font-family: var(--mono); font-size: 12px; }
+.turn .markdown pre { max-height: 360px; overflow: auto; }
