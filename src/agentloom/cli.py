@@ -20,6 +20,10 @@
 
     agentloom doctor [--root DIR]
         Manifest, framework versions, graphs, managed files, session store, validators.
+
+    agentloom ui [--root DIR] [--port 8760] [--no-browser]
+        The workbench: a local, read-only page for the instance (overview, knowledge
+        graph and table, proposals, timeline). Listens on 127.0.0.1 only.
 """
 
 from __future__ import annotations
@@ -287,6 +291,12 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return _print_checks(doctor(_root(args), co_agenticos=args.co_agenticos))
 
 
+def cmd_ui(args: argparse.Namespace) -> int:
+    from agentloom.workbench import serve
+
+    return serve(_root(args), host=args.host, port=args.port, open_browser=not args.no_browser)
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="agentloom", description="AgentLoom instance commands")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -330,6 +340,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")
     p_doc.add_argument("--co-agenticos", help="co-agenticOS checkout for installed packs")
     p_doc.set_defaults(func=cmd_doctor)
+
+    p_ui = sub.add_parser("ui", help="open the workbench (local, read-only) in a browser")
+    p_ui.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_ui.add_argument("--port", type=int, default=8760)
+    p_ui.add_argument("--host", default="127.0.0.1",
+                      help="loopback only: 127.0.0.1 (default), localhost or ::1; anything else is refused")
+    p_ui.add_argument("--no-browser", action="store_true", help="do not open a browser")
+    p_ui.set_defaults(func=cmd_ui)
 
     args = ap.parse_args(argv)
     from agentloom.packs import PackError

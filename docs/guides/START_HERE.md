@@ -29,7 +29,7 @@ python -m venv .venv
 python -m agentloom.kg.validate_all
 python -m agentloom.validators.run_all
 python -m agentloom.skills validate
-python -m uvicorn agentloom.dashboard.app:app --port 8000 --host 127.0.0.1
+agentloom ui
 ```
 
 **Expected:**
@@ -37,7 +37,8 @@ python -m uvicorn agentloom.dashboard.app:app --port 8000 --host 127.0.0.1
 - `PASS — all 8 Tier-A validator(s) succeeded.`;
 - `0 violation(s)` from the skill check.
 
-Then open http://127.0.0.1:8000 for the Proposals, Graph and Timeline views.
+`agentloom ui` opens the workbench at http://127.0.0.1:8760: the instance overview, the knowledge graph
+(graph and table), proposals and the timeline. It is read-only and listens on this machine only.
 
 Requires Python 3.11 or newer.
 
@@ -113,7 +114,7 @@ the repository as it is, including graph files with other names, and changes not
 
 | Path | Contents |
 |---|---|
-| `src/agentloom/` | The installable package: KG validators, Tier-A behavior validators, the skill contract, the review dashboard, propose/accept tools |
+| `src/agentloom/` | The installable package: KG validators, Tier-A behavior validators, the skill contract, the workbench (`agentloom ui`), propose/accept tools |
 | `agents/` | The governed data: knowledge graphs, skills, behaviors |
 | `docs/builder/` | Architecture, concepts, execution boundaries, governance tiers, protocols |
 | `docs/case-studies/` | Case studies |

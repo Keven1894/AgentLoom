@@ -6,6 +6,46 @@ cadences.
 
 ## Unreleased
 
+### Added
+- **`agentloom ui`: the workbench**, a local, read-only page for an instance on
+  `http://127.0.0.1:8760` (`--root`, `--port`, `--no-browser`). It replaces the KG dashboard.
+  - **Overview:** manifest, framework versions (recorded and installed), editors, packs,
+    every graph the manifest declares (present, missing, declared absent, unreadable) with
+    node counts, and the managed-file state from `upgrade --check`. The validators run only
+    when asked, with a button.
+  - **Knowledge graph:** every declared graph, including renamed and extra ones, as a graph
+    and as a sortable table, with shared filters (text, type, graph), a detail pane with each
+    node's incoming and outgoing links, and deep links (`#graph/<id>`, `#table/<id>`). The
+    reader accepts the shapes long-running instances use: nodes in any top-level array of
+    objects with an `id`, fields at the top level or under `data`, and edges from `parent`,
+    `relationships`, `links`, `contains` and top-level `from`/`to` lists.
+  - **Proposals:** each pending proposal with its justification and UPDATE_LOG, and the
+    exact dry-run, accept and reject commands to copy.
+  - **Timeline:** every UPDATE_LOG, newest first.
+  - **Safety:**
+    - it listens on loopback only, and `agentloom ui` refuses any other address;
+    - a request whose `Host` is not this machine at the served port gets 400 (DNS rebinding);
+    - there are no CORS headers and no `/docs` or `/openapi.json`;
+    - `/api/*` requires an `X-AgentLoom-Workbench` header, which other sites cannot send;
+    - every route is GET, and nothing writes to the instance or opens the session store;
+    - the Content-Security-Policy allows only the page's own files, and Markdown goes
+      through DOMPurify.
+  - **Offline:** Cytoscape 3.35.0, marked 18.4.0 and DOMPurify 3.5.0 are vendored in the
+    package with their licenses (`workbench/static/vendor/`); the page loads nothing from
+    the network.
+- `upgrade(..., session_store=False)` skips the Layer 0 migration probe (used by the
+  workbench, which must not open or create the session store).
+
+### Deprecated
+- `agentloom.dashboard.app` and `make dashboard`: both now serve the workbench and warn.
+  They are removed in the next minor release; use `agentloom ui` (`make ui`).
+
+### Fixed
+- Guides pointed at the dashboard on port 8000 and, in the old page, at `scripts/kg/…`
+  commands that do not exist; they now use `agentloom ui` and `python -m agentloom.kg.…`.
+- The Cline host notes passed a path to `accept_proposal --proposal`, which takes the file
+  name inside `proposals/`.
+
 ## 3.2.0 — 2026-12-01
 
 The first mile. A new governed agent is one command (`agentloom init`, optionally

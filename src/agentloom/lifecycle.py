@@ -257,8 +257,13 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
 
 
 def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
-            co_agenticos: Optional[str | Path] = None) -> UpgradeReport:
-    """Bring framework-managed files up to this AgentLoom version (see module docstring)."""
+            co_agenticos: Optional[str | Path] = None, session_store: bool = True) -> UpgradeReport:
+    """Bring framework-managed files up to this AgentLoom version (see module docstring).
+
+    ``session_store=False`` skips the Layer 0 migration probe, which runs a
+    subprocess and opens (for SQLite, creates) the session store; the workbench
+    uses it to show managed-file state without touching anything.
+    """
     manifest = load_manifest(root)
     if manifest is None:
         raise SystemExit(f"[agentloom] no {MANIFEST_RELPATH} under {root}; run `agentloom adopt` or `agentloom init`")
@@ -287,7 +292,7 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
         p for p, rec in (manifest.get("managed_files") or {}).items()
         if p not in produced and not (unchecked_packs and str(rec.get("generator", "")).startswith("pack:"))
     )
-    report.migrations = _layer0_migrations(root, check=check)
+    report.migrations = _layer0_migrations(root, check=check) if session_store else ""
 
     if not check:
         fw = manifest.setdefault("framework", {})

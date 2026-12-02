@@ -40,7 +40,7 @@ framework-only — no EnviStor/Envita deployment code or production data.
 
 | Layer | Path | Role |
 |-------|------|------|
-| **Runnable framework (v3)** | `src/agentloom/` | KG governance, validators, dashboard, propose-review (installable package) |
+| **Runnable framework (v3)** | `src/agentloom/` | KG governance, validators, the workbench (`agentloom ui`), propose-review (installable package) |
 | **Governed data** | `agents/knowledge-graphs/`, `agents/skills/` | Knowledge graphs, skills, and behaviors the framework enforces |
 | **Docs** | `docs/` | Guides, builder concepts, release notes |
 | **Historical protocol** | `archive/protocol/` | Earlier v1/v2/v3 design docs and 9-phase manuals (reference only) |
@@ -59,20 +59,21 @@ python -m venv .venv
 # Windows
 .venv\Scripts\pip install -e .[dev]
 .venv\Scripts\python -m agentloom.validators.run_all
-.venv\Scripts\python -m uvicorn agentloom.dashboard.app:app --port 8000 --host 127.0.0.1
+.venv\Scriptsgentloom ui
 
 # macOS/Linux
 # source .venv/bin/activate && pip install -e .[dev]
 # python -m agentloom.validators.run_all
-# python -m uvicorn agentloom.dashboard.app:app --port 8000 --host 127.0.0.1
+# agentloom ui
 ```
 
-Open **http://127.0.0.1:8000** → Proposals / Graph / Timeline tabs.
+`agentloom ui` opens the workbench at **http://127.0.0.1:8760**: Overview, Knowledge graph (graph and table),
+Proposals and Timeline. It is read-only and listens on this machine only.
 
 Or with Make (if installed):
 
 ```bash
-make install && make validate-all && make dashboard
+make install && make validate-all && make ui
 ```
 
 **Expected:** `PASS — all 8 Tier-A validator(s) succeeded.`, `All 7 target(s) passed schema validation.`
@@ -123,7 +124,7 @@ a frozen teaching snapshot ([how it differs from this repo](docs/guides/workshop
 ## Core workflow
 
 1. **Agent proposes** a KG node → `python -m agentloom.kg.propose_node` (or your host agent via `.clinerules/`)
-2. **Human reviews** on dashboard `:8000` → Proposals tab
+2. **Human reviews** in the workbench (`agentloom ui`, `:8760`) → Proposals
 3. **Human accepts** → `python -m agentloom.kg.accept_proposal` (CLI only — governance gate)
 4. **Validators enforce** → `make validate-all` (8 Tier-A rules + KG integrity)
 

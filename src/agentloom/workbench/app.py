@@ -1,0 +1,278 @@
+"""The AgentLoom workbench: a local, read-only view of one instance.
+
+``agentloom ui`` serves it on ``127.0.0.1:8760``. W1 panels: Overview, Knowledge
+graph (graph and table), Proposals and Timeline. Skills, Plans, Evaluations,
+Docs and the session panels follow (G7 design note, steps W2 and W3).
+
+Safety rules (decision W4), each covered by a test:
+
+1. It listens on loopback only; ``agentloom ui`` refuses any other address.
+2. A request whose ``Host`` is not ``127.0.0.1``, ``localhost`` or ``[::1]`` (at
+   the served port) gets 400, which closes DNS rebinding.
+3. No CORS headers, and no ``/docs``, ``/redoc`` or ``/openapi.json``.
+   ``/api/*`` also requires the ``X-AgentLoom-Workbench`` header, which a page on
+   another site cannot send without a CORS preflight this server never grants,
+   so other sites cannot even trigger the on-demand checks.
+4. Read-only: every route is GET. Actions are shown as commands to copy.
+5. The page loads only its own files (Content-Security-Policy ``'self'``);
+   Markdown is rendered through DOMPurify in the browser.
+
+The instance is resolved when the app is created, not at import, so one process
+can serve any instance root.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from importlib import metadata
+from pathlib import Path
+from typing import Any, Optional
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from agentloom import __version__
+from agentloom.instance import MANIFEST_RELPATH, ManifestError, kg_dir_for, load_manifest
+from agentloom.workbench.graphs import load_graphs
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+DEFAULT_PORT = 8760
+LOOPBACK_NAMES = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
+API_HEADER = "X-AgentLoom-Workbench"
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+        "frame-ancestors 'none'; form-action 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+
+
+def is_loopback_bind(host: str) -> bool:
+    return host.strip().strip("[]").lower() in {"127.0.0.1", "localhost", "::1"}
+
+
+def host_allowed(host_header: str, port: Optional[int]) -> bool:
+    """``Host`` must name this machine (and, when known, the served port)."""
+    host = (host_header or "").strip().lower()
+    if not host:
+        return False
+    if host.startswith("["):
+        name, _, rest = host.partition("]")
+        name, port_text = name + "]", rest[1:] if rest.startswith(":") else ""
+    elif host.count(":") == 1:
+        name, port_text = host.split(":")
+    else:
+        name, port_text = host, ""
+    if name not in LOOPBACK_NAMES:
+        return False
+    if port is None or not port_text:
+        return True
+    return port_text == str(port)
+
+
+def _rel(root: Path, path: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _installed(dist: str) -> Optional[str]:
+    try:
+        return metadata.version(dist)
+    except metadata.PackageNotFoundError:
+        return None
+
+
+# --- data ---------------------------------------------------------------------------
+
+class Instance:
+    """One instance root, read fresh on every request (files change while the UI is open)."""
+
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+
+    def manifest(self) -> tuple[Optional[dict[str, Any]], str]:
+        try:
+            return load_manifest(self.root), ""
+        except ManifestError as exc:
+            return None, str(exc).splitlines()[0]
+
+    def proposals_dir(self, manifest: Optional[dict[str, Any]]) -> Path:
+        return kg_dir_for(self.root, manifest) / "proposals"
+
+    def overview(self) -> dict[str, Any]:
+        manifest, error = self.manifest()
+        graphs = load_graphs(self.root, manifest)
+        inst = (manifest or {}).get("instance") or {}
+        fw = (manifest or {}).get("framework") or {}
+        proposals = self.proposals_dir(manifest)
+        return {
+            "root": str(self.root),
+            "manifest": {"path": MANIFEST_RELPATH.as_posix(), "present": manifest is not None, "error": error},
+            "instance": {"id": inst.get("id"), "name": inst.get("name") or inst.get("id") or self.root.name},
+            "framework": {
+                "agentloom": {"recorded": fw.get("agentloom"), "installed": __version__},
+                "agentloom_runtime": {"recorded": fw.get("agentloom_runtime"),
+                                      "installed": _installed("agentloom-runtime")},
+            },
+            "template": (manifest or {}).get("template"),
+            "hosts": (manifest or {}).get("hosts") or [],
+            "packs": (manifest or {}).get("packs") or [],
+            "kg_dir": _rel(self.root, kg_dir_for(self.root, manifest)),
+            "graphs": [g.as_dict(self.root) for g in graphs.graphs],
+            "totals": {"nodes": len(graphs.nodes), "edges": len(graphs.edges),
+                       "duplicate_ids": len(graphs.duplicate_ids),
+                       "pending_proposals": len(list(proposals.glob("*.json"))) if proposals.is_dir() else 0},
+            "managed_files": self.managed_files(manifest),
+        }
+
+    def managed_files(self, manifest: Optional[dict[str, Any]]) -> dict[str, Any]:
+        """The ``agentloom upgrade --check`` result, without touching the session store."""
+        if manifest is None:
+            return {"available": False, "reason": "no instance manifest; run `agentloom adopt` or `agentloom init`"}
+        from agentloom.lifecycle import upgrade
+
+        try:
+            report = upgrade(self.root, check=True, session_store=False)
+        except Exception as exc:  # noqa: BLE001 - the panel reports it instead of failing
+            return {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
+        return {
+            "available": True,
+            "files": [{"path": a.path, "action": a.action} for a in report.actions],
+            "retired": report.retired,
+            "packs": report.packs,
+            "stale": len(report.stale),
+            "conflicts": len(report.conflicts),
+        }
+
+    def checks(self) -> list[dict[str, str]]:
+        from agentloom.lifecycle import run_checks
+
+        return [{"check": c, "status": s, "detail": d} for c, s, d in run_checks(self.root)]
+
+    def kg_data(self) -> dict[str, Any]:
+        manifest, _ = self.manifest()
+        g = load_graphs(self.root, manifest)
+        return {"graphs": [x.as_dict(self.root) for x in g.graphs], "nodes": g.nodes, "edges": g.edges,
+                "duplicate_ids": g.duplicate_ids}
+
+    def proposals(self) -> list[dict[str, Any]]:
+        manifest, _ = self.manifest()
+        folder = self.proposals_dir(manifest)
+        if not folder.is_dir():
+            return []
+        logs = {p.name: p for p in folder.glob("UPDATE_LOG_*.md")}
+        out = []
+        for jf in sorted(folder.glob("*.json")):
+            try:
+                payload = json.loads(jf.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                payload = {"_error": f"not readable JSON: {exc}"}
+            m = re.match(r"^\d{8}-\d{6}-(.+)\.json$", jf.name)
+            slug = m.group(1) if m else jf.stem
+            log_name = next((n for n in sorted(logs) if n.endswith(f"_proposal_{slug}.md")), None)
+            out.append({
+                "filename": jf.name,
+                "slug": slug,
+                "node_id": payload.get("id") if isinstance(payload, dict) else None,
+                "node_type": payload.get("type") if isinstance(payload, dict) else None,
+                "node": payload,
+                "update_log_filename": log_name,
+                "update_log_text": logs[log_name].read_text(encoding="utf-8") if log_name else "",
+                "commands": {
+                    "dry_run": f"python -m agentloom.kg.accept_proposal --proposal {jf.name} --dry-run",
+                    "accept": f"python -m agentloom.kg.accept_proposal --proposal {jf.name}",
+                    "reject": f'python -m agentloom.kg.accept_proposal --proposal {jf.name} --reject "<reason>"',
+                },
+            })
+        return out
+
+    def timeline(self) -> list[dict[str, Any]]:
+        manifest, _ = self.manifest()
+        folder = self.proposals_dir(manifest)
+        if not folder.is_dir():
+            return []
+        entries = []
+        for md in folder.glob("UPDATE_LOG_*.md"):
+            text = md.read_text(encoding="utf-8")
+            first = text.splitlines()[0] if text else md.name
+            m = re.match(r"^UPDATE_LOG_(\d{8})_([A-Za-z]+)_(.+)\.md$", md.name)
+            date = m.group(1) if m else ""
+            entries.append({
+                "filename": md.name,
+                "date": f"{date[:4]}-{date[4:6]}-{date[6:8]}" if date else "",
+                "kind": m.group(2) if m else "",
+                "slug": m.group(3) if m else md.stem,
+                "title": first.lstrip("# ").strip(),
+                "text": text,
+            })
+        entries.sort(key=lambda e: (e["date"], e["filename"]), reverse=True)
+        return entries
+
+
+# --- app ----------------------------------------------------------------------------
+
+def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
+    """The workbench for the instance at ``root``. ``port`` is checked in the ``Host``
+    header; ``None`` accepts any port (tests)."""
+    inst = Instance(root)
+    app = FastAPI(title="AgentLoom workbench", version=__version__,
+                  docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        if not host_allowed(request.headers.get("host", ""), port):
+            response = JSONResponse({"error": "the workbench only answers requests addressed to localhost"},
+                                    status_code=400)
+        elif request.method not in ("GET", "HEAD"):
+            response = JSONResponse({"error": "the workbench is read-only"}, status_code=405)
+        elif request.url.path.startswith("/api/") and request.headers.get(API_HEADER) != "1":
+            response = JSONResponse({"error": f"API requests need the {API_HEADER} header"}, status_code=403)
+        else:
+            try:
+                response = await call_next(request)
+            except Exception as exc:  # noqa: BLE001 - always answer, as JSON
+                response = JSONResponse({"error": f"{type(exc).__name__}: {exc}"}, status_code=500)
+        for key, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(key, value)
+        return response
+
+    @app.get("/api/health")
+    def health() -> dict:
+        return {"ok": True, "root": str(inst.root), "agentloom": __version__}
+
+    @app.get("/api/overview")
+    def overview() -> dict:
+        return inst.overview()
+
+    @app.get("/api/checks")
+    def checks() -> list[dict[str, str]]:
+        return inst.checks()
+
+    @app.get("/api/kg")
+    def kg() -> dict:
+        return inst.kg_data()
+
+    @app.get("/api/proposals")
+    def proposals() -> list[dict[str, Any]]:
+        return inst.proposals()
+
+    @app.get("/api/timeline")
+    def timeline() -> list[dict[str, Any]]:
+        return inst.timeline()
+
+    @app.get("/")
+    def index():
+        return FileResponse(str(STATIC_DIR / "index.html"))
+
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    return app

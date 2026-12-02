@@ -12,16 +12,16 @@ Operational notes specific to running the AgentLoom builder agent inside Cline. 
 - `python -m agentloom.kg.accept_proposal` — human-only. **Do not call this yourself.**
 - `python -m agentloom.validators.run_all` — runs all Tier-A validators. Run after any change.
 - `runs/agent/` — JSONL run logs. Files matching `*.kept.jsonl` are paper-grade evidence and not auto-cleaned.
-- **Dashboard** (`make dashboard` → `http://127.0.0.1:8000`) — **human review surface**. Proposals tab shows pending queue in plain language; Graph/Timeline show accepted history. Read-only — accept stays CLI.
+- **Workbench** (`agentloom ui` → `http://127.0.0.1:8760`) — **human review surface**. Proposals shows the pending queue in plain language with the accept and reject commands; Knowledge graph and Timeline show accepted history. Read-only — accept stays CLI.
 
 ## How humans review proposals (not json)
 
 1. Cline files proposals via `python -m agentloom.kg.propose_node`.
-2. Human opens dashboard → **Proposals** tab — reads title + justification.
-3. If satisfied: `python -m agentloom.kg.accept_proposal --proposal agents/knowledge-graphs/proposals/<file>.json`
-4. Refresh dashboard — node appears on Graph tab; Timeline updates.
+2. Human opens the workbench → **Proposals** — reads title + justification.
+3. If satisfied: `python -m agentloom.kg.accept_proposal --proposal <file>.json` (the file name inside `agents/knowledge-graphs/proposals/`)
+4. Refresh the workbench — the node appears in Knowledge graph; Timeline updates.
 
-W2 adds a welcome HTML page linking Cline + this dashboard. See `docs/workshop/kg-access-and-human-review.md`.
+W2 adds a welcome HTML page linking Cline + the workbench. See `docs/workshop/kg-access-and-human-review.md`.
 
 ## How to file a proposal (the only allowed mutation path)
 
@@ -51,7 +51,7 @@ W2 adds a welcome HTML page linking Cline + this dashboard. See `docs/workshop/k
 
 - `kg_search "iso 3166"` — find nodes by topic (includes pending proposals)
 - `kg_get_node knowledge:domain:…` — fetch one node + markdown body
-- `kg_list_proposals` — pending queue (same as dashboard Proposals tab)
+- `kg_list_proposals` — pending queue (same as the workbench's Proposals)
 
 See `docs/workshop/cline-mcp-tools.md` for Cline configuration.
 
