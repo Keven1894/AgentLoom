@@ -6,8 +6,8 @@ knowledge graphs only. This tool does *structural* validation (required
 fields, types, ID patterns) on all 6 graph files using jsonschema.
 
 Usage:
-    python src/agentloom/kg/validate_schemas.py             # validate all 6
-    python src/agentloom/kg/validate_schemas.py --only builder-skills
+    python -m agentloom.kg.validate_schemas             # validate all 6
+    python -m agentloom.kg.validate_schemas --only builder-skills
 
 Exit code 0 iff every targeted graph passes its schema.
 """

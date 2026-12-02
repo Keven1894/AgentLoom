@@ -137,3 +137,10 @@ ul.files.plainfont li { font-family: inherit; font-size: 13px; }
 .turn .role { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--mut); margin-bottom: 4px; }
 .turn details.tool summary { color: var(--mut); font-family: var(--mono); font-size: 12px; }
 .turn .markdown pre { max-height: 360px; overflow: auto; }
+
+/* graph legend (W4) */
+.legend { position: absolute; right: 12px; top: 12px; background: rgba(255,255,255,.94); border: 1px solid var(--bd); border-radius: 8px; padding: 8px 12px; font-size: 12px; }
+.legend:empty { display: none; }
+.legend-title { color: var(--mut); text-transform: uppercase; letter-spacing: .04em; font-size: 10px; margin: 4px 0 2px; }
+.legend-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; display: inline-block; }

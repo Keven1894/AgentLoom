@@ -27,11 +27,11 @@ Two complementary validators (both ported from the reference deployment):
 
 ```bash
 # Cross-platform unified runner — exit 0 iff both pass
-python src/agentloom/kg/validate_all.py
+python -m agentloom.kg.validate_all
 
 # Or individually
-python src/agentloom/kg/validate_schemas.py            # JSON Schema for all 6 graphs
-python src/agentloom/kg/validate_kg_integrity.py --all # relational integrity (parent/child, orphans, cycles) on knowledge graphs
+python -m agentloom.kg.validate_schemas            # JSON Schema for all 6 graphs
+python -m agentloom.kg.validate_kg_integrity --all # relational integrity (parent/child, orphans, cycles) on knowledge graphs
 
 # With make, if available
 make kg-validate
@@ -63,7 +63,7 @@ The directory `agents/knowledge-graphs/proposals/` holds candidate nodes the bui
 1. Agent encounters a pattern not in domain-KG → calls `propose_node.py`
 2. Tool writes `<timestamp>-<slug>.json` (the proposed node) + `UPDATE_LOG_<date>_proposal_<slug>.md` (justification + source-context) to `proposals/`
 3. Agent opens a PR with label `kg-proposal`
-4. Human reviews the diff; on accept: `python src/agentloom/kg/accept_proposal.py <slug>` (which delegates to `kg_editor.py` with auto-backup)
+4. Human reviews the diff; on accept: `python -m agentloom.kg.accept_proposal <slug>` (which delegates to `kg_editor.py` with auto-backup)
 5. Accepted proposal is removed from `proposals/`; the `UPDATE_LOG` is committed to git as the audit trail
 
 The `proposals/` directory + `UPDATE_LOG_*` files are the workshop's **provenance trail** — what makes the dual-helix "governance" strand visible and reviewable. The design rationale is recorded in the maintainers' private planning repository.

@@ -4,7 +4,7 @@ Skips this file itself. Each validator is a standalone Python script that
 exits 0 on PASS, non-zero on FAIL. We aggregate and report.
 
 Usage:
-    python src/agentloom/validators/run_all.py
+    python -m agentloom.validators.run_all
 """
 
 from __future__ import annotations

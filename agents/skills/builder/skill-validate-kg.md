@@ -44,7 +44,7 @@ The skill is a thin wrapper over `src/agentloom/kg/validate_all.py`, which itsel
 
 ```bash
 # Repo root
-python src/agentloom/kg/validate_all.py
+python -m agentloom.kg.validate_all
 # or
 make kg-validate
 ```

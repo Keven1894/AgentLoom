@@ -11,14 +11,14 @@ On failure: rolls back the canonical file from the backup; leaves proposal
 intact so the agent can retry.
 
 Usage:
-    python src/agentloom/kg/accept_proposal.py --proposal 20260518-141500-time-format-conventions.json
+    python -m agentloom.kg.accept_proposal --proposal 20260518-141500-time-format-conventions.json
 
     # dry-run: show what would happen, don't write
-    python src/agentloom/kg/accept_proposal.py --proposal <file> --dry-run
+    python -m agentloom.kg.accept_proposal --proposal <file> --dry-run
 
     # reject instead: deletes the proposal JSON, keeps the UPDATE_LOG
     # (you should also write a UPDATE_LOG_<date>_reject_<slug>.md by hand)
-    python src/agentloom/kg/accept_proposal.py --proposal <file> --reject "<reason>"
+    python -m agentloom.kg.accept_proposal --proposal <file> --reject "<reason>"
 """
 
 from __future__ import annotations

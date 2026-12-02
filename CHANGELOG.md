@@ -99,6 +99,16 @@ cadences.
   commands that do not exist; they now use `agentloom ui` and `python -m agentloom.kg.…`.
 - The Cline host notes passed a path to `accept_proposal --proposal`, which takes the file
   name inside `proposals/`.
+- **Commands that only worked inside an AgentLoom checkout.** `propose_node` told the
+  reviewer to run `python src/agentloom/kg/accept_proposal.py`, a path that does not
+  exist in an instance; the docstrings, the KG README/MAINTENANCE notes and three builder
+  skills said the same for the other tools. All now use the module form
+  (`python -m agentloom.kg.accept_proposal`), which works wherever the package is
+  installed. (Found in the G7 W4 pilot on a clean install.)
+- **Workbench knowledge graph** (W4 pilot):
+  - a legend explains the colours: fill is the track, border is the role;
+  - selecting a node no longer zooms a small neighbourhood to fill the screen;
+  - the view now centres correctly when the detail pane opens.
 
 ## 3.2.0 — 2026-12-01
 
