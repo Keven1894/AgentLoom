@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentloom"
-version = "3.2.0"
+version = "3.3.0"
 description = "Executable governance framework for builder agents: knowledge graphs, propose-review-accept, Tier-A validators, and a human review dashboard. Generalized from production research data lifecycle management practice."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -35,16 +35,17 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8,<9",
-    # fastapi.testclient (workbench tests)
+    # fastapi.testclient (workbench tests): Starlette 1.x needs httpx2, earlier versions httpx
     "httpx>=0.27,<1",
+    "httpx2>=2,<3",
     # The host-rule validator checks generated files through agentloom-runtime.
-    "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.3.0.tar.gz",
+    "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.4.0.tar.gz",
 ]
 # Session memory, editor rule files and the local store for `agentloom init`.
 # agentloom-runtime is not on PyPI; this pins its release archive (updated at each
 # AgentLoom release; installing it does not need git).
 runtime = [
-    "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.3.0.tar.gz",
+    "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.4.0.tar.gz",
 ]
 
 [project.urls]
