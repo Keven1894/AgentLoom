@@ -59,17 +59,18 @@ source.
 
 | Component | In agentloom-runtime | Status |
 |---|---|---|
-| Working session: checkpoint, resume, park, lanes, fork, liveness guard | `session/` | **Implemented** (release v0.2.0 in preparation) |
+| Working session: checkpoint, resume, park, lanes, fork, liveness guard | `session/` | **Implemented** |
 | Session archive and locator (redacted transcripts, search, replay) | `session/` | **Implemented** |
 | Session identity (agent, operator, workspace key from the repository remote, lane) | `session/` | **Implemented** |
 | One-way sync of authored knowledge into the searchable copy | `kg/sync/` | **Implemented** (graph sync and versioning by `superseded_at` to be documented) |
-| Store catalog with allowed callers | — | Specified here; prose only in the runtime |
-| Legal set and two-axis filtering | — | Specified in [memory boundary](../execution/memory-boundary.md); not extracted |
-| Federated retrieval with `missing_layers` | — | Running in the reference deployment; the runtime has per-store indexes and a pairwise rank fusion only |
-| Authority annotation and current-state block | — | Running in the reference deployment; not extracted |
+| Store catalog with allowed callers; scoped, partitioned and state stores | `retrieval/catalog.py` | **Implemented** (v0.5.0) |
+| Legal set and two-axis filtering | `retrieval/catalog.py`, `retrieval/policy.py`, `memory/partition.py` | **Implemented** (v0.5.0): legal set per caller class; knowledge-graph partition by visibility tier and category ([memory boundary](../execution/memory-boundary.md)) |
+| Federated retrieval with `missing_layers` | `retrieval/federate.py` | **Implemented** (v0.5.0). The reference deployment's retrieval runs on it, measured identical before and after the move |
+| Deep retrieval: full sources, one long-context read with verified citations | `retrieval/deep.py`, `retrieval/readers/` | **Implemented** (v0.5.0) |
+| Authority annotation and current-state block | hooks in `retrieval/federate.py` | The hooks are implemented (v0.5.0); the annotator and the state block are instance code in the reference deployment |
 
-The runtime's older "three-layer memory" document describes a single-entry router that this design
-replaces; it is being rewritten for runtime v0.2.0.
+The runtime's own memory document, `docs/memory/memory-architecture.md`, describes this design and
+replaces the older single-entry router.
 
 ## Binding
 
