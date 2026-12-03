@@ -65,6 +65,7 @@ GENERAL_SKILLS = (
     "skill-code-quality-check.md",
     "skill-git-workflow.md",
     "skill-benchmark-llm-providers.md",
+    "skill-share-skill.md",
 )
 
 #: Editor -> generated rule file.

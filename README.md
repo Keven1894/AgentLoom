@@ -32,7 +32,7 @@ framework-only — no EnviStor/Envita deployment code or production data.
 | **Skill contract** | A skill is a procedure with a checked contract (Agent Skills frontmatter, invariants S1–S8); `agentloom-skills` validates it and syncs graph nodes and host pointer files | [skill-contract](docs/builder/concepts/skill-contract.md) |
 | **General skill set** | Skills every AgentLoom agent is trained in, so people without software training can build products with it: a software-engineering pack and model benchmarking | [`agents/skills/builder/`](agents/skills/builder/) |
 | **Execution boundaries** | Effect gating, intent-scoped idempotency, memory-boundary enforcement and contract surfaces, each with its maturity stated | [execution](docs/builder/execution/README.md) |
-| **Propagation** | How knowledge moves between agents (instance manifest, distribution ledger, single-skill quiz) and how instance code is promoted into the framework | [lifecycle](docs/builder/protocols/knowledge-propagation-lifecycle.md) · [promotion path](docs/builder/protocols/promotion-path.md) |
+| **Propagation** | How knowledge moves between agents (instance manifest, distribution ledger, single-skill quiz) and how instance code is promoted into the framework | [lifecycle](docs/builder/protocols/knowledge-propagation-lifecycle.md) · [promotion path](docs/builder/protocols/promotion-path.md) · [sharing a skill](docs/guides/skill-sharing.md) (`agentloom-skills export / install / receipt / ledger`) |
 
 ---
 
@@ -59,7 +59,7 @@ python -m venv .venv
 # Windows
 .venv\Scripts\pip install -e .[dev]
 .venv\Scripts\python -m agentloom.validators.run_all
-.venv\Scriptsgentloom ui
+.venv\Scripts\agentloom ui
 
 # macOS/Linux
 # source .venv/bin/activate && pip install -e .[dev]
