@@ -182,7 +182,7 @@ python -m agentloom.validators.run_all
       </ul>
       <h3>v3.1.0 (November 2026)</h3>
       <ul>
-        <li><strong>Memory and retrieval as the core.</strong> Four memory tiers (working session, curated knowledge, operational state, provenance), a store catalog with a legal set per caller, and federated retrieval that names every store it could not reach. The runtime ships the working-session tier, knowledge sync and per-store search; the store catalog and federated retrieval are specified and run in the reference deployment, with extraction on the roadmap.</li>
+        <li><strong>Memory and retrieval as the core.</strong> Four memory tiers (working session, curated knowledge, operational state, provenance), a store catalog with a legal set per caller, and federated retrieval that names every store it could not reach. The runtime ships all of it since v0.5.0: the working-session tier, knowledge sync, per-store search, the store catalog, and federated and deep retrieval. The reference deployment runs its retrieval on it.</li>
         <li><strong>The skill contract as code.</strong> <code>agentloom-skills</code> validates skills (invariants S1–S8) and syncs graph nodes and host pointer files; <code>sync --check</code> fails on drift.</li>
         <li><strong>A general skill set</strong> every AgentLoom agent is trained in: a software-engineering pack and model benchmarking.</li>
         <li><strong>Execution boundaries</strong>: effect gating, intent-scoped idempotency, memory-boundary enforcement and contract surfaces, each with its maturity stated. Effect gating ships in agentloom-runtime 0.2.0.</li>

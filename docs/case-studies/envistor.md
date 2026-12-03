@@ -2,7 +2,7 @@
 
 **Domain:** Environmental research data stewardship (data discovery, curation, publication)
 **Instance:** *Envita*, the operations agent of the *EnviStor* environmental data platform, and its human-paired worker agents
-**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.3.0 · agentloom-runtime 0.4.0)
+**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.3.0 · agentloom-runtime 0.5.0)
 **Facts as of:** 2026-12-01 unless a line says otherwise. Older measurements carry their date.
 **Type:** Reference-deployment case study. It reports what is built, what is only specified, and what failed review, with the evidence level of each claim.
 **Framework stage:** Stage 3 (retrieval: embeddings and hybrid retrieval over a governed knowledge graph). Stage 4 (fine-tuning) is not used; no model weights are changed.
@@ -64,7 +64,7 @@ Scale at the 2026-11-06 implementation review:
 | Host rule projection (one bootstrap file → per-IDE rule files) | Every session in every host | runtime `agentloom-hostrules` | B2 |
 | Effect gating (any number of readers, one master of record for outbound effects) | Master/follower roles; 24 effect tools denied on a follower before the handler runs | runtime `execution/` (`RoleResolver`, `EffectGate`) | B0 |
 | Governance principles: accountable human gate, evidence class, supervision level, fail direction, source authority | Gate taxonomy, statistical evidence on the send path, supervision levels per task | co-agenticOS `core/governance/` | B0, published as hypotheses with one reference implementation |
-| Store catalog, caller classes, federated retrieval with `missing_layers` | Built in the instance | Specified in runtime docs; **code not yet extracted** | B0 |
+| Store catalog, caller classes, federated retrieval with `missing_layers`, deep retrieval | The instance's `memory/retrieve` and deep retrieval run on the runtime (2026-12-02); the ranking was identical before and after the move, on production data | agentloom-runtime `retrieval/` (v0.5.0) | B0: one instance |
 | Layered evaluation contracts (L0–L3, E0–E4) | The instance's evaluation registry | Not public yet. It waits for one E3 study | B0 |
 | Agent service descriptor with governance fields | Published as a GAS service (section 5) | co-agenticOS `templates/agent-service-descriptor/` | **B3** (an external standard) |
 
