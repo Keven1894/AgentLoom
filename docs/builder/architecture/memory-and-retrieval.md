@@ -67,6 +67,7 @@ source.
 | Legal set and two-axis filtering | `retrieval/catalog.py`, `retrieval/policy.py`, `memory/partition.py` | **Implemented** (v0.5.0): legal set per caller class; knowledge-graph partition by visibility tier and category ([memory boundary](../execution/memory-boundary.md)) |
 | Federated retrieval with `missing_layers` | `retrieval/federate.py` | **Implemented** (v0.5.0). The reference deployment's retrieval runs on it, measured identical before and after the move |
 | Deep retrieval: full sources, one long-context read with verified citations | `retrieval/deep.py`, `retrieval/readers/` | **Implemented** (v0.5.0) |
+| Callers established from tokens (class, viewer, partition), so scoped and partitioned stores filter by the caller | `service/` (`caller_for`) | **Implemented** (v0.6.0) |
 | Authority annotation and current-state block | hooks in `retrieval/federate.py` | The hooks are implemented (v0.5.0); the annotator and the state block are instance code in the reference deployment |
 
 The runtime's own memory document, `docs/memory/memory-architecture.md`, describes this design and

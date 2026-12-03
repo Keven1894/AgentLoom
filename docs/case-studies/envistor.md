@@ -2,7 +2,7 @@
 
 **Domain:** Environmental research data stewardship (data discovery, curation, publication)
 **Instance:** *Envita*, the operations agent of the *EnviStor* environmental data platform, and its human-paired worker agents
-**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.3.0 · agentloom-runtime 0.5.0)
+**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.3.0 · agentloom-runtime 0.6.0)
 **Facts as of:** 2026-12-01 unless a line says otherwise. Older measurements carry their date.
 **Type:** Reference-deployment case study. It reports what is built, what is only specified, and what failed review, with the evidence level of each claim.
 **Framework stage:** Stage 3 (retrieval: embeddings and hybrid retrieval over a governed knowledge graph). Stage 4 (fine-tuning) is not used; no model weights are changed.
@@ -90,6 +90,12 @@ What followed from that:
 - The plan that wires the harness into production dispatch and adds central authentication and a reply hold queue was approved on 2026-11-07, but is not implemented yet.
 - Production code does not import the harness.
 - There is no hold queue and no central check on mutating tools.
+
+**Status on 2026-12-03:** central authentication is in production, in **observe mode**.
+- Every tool call and every dashboard, REST and WebSocket call is now decided at one place. The decision uses the caller's token: hashed, with a caller class, through agentloom-runtime 0.6.0's service shell. Each decision is recorded.
+- Nothing is refused yet. Enforcement is switched on stage by stage (writes, per-person reads, routes) after a week of the record shows who would be refused.
+- An agent with a token now gets its own messages from memory retrieval.
+- Still open: the harness on the production path, and the reply hold queue.
 - A hard-coded agent token found by the review has since been removed from the source.
 
 **Lesson for the framework:** an evaluation harness only counts as evidence once production runs the same pipeline. The instance's evaluation contract template now requires every study to name its object under test (component, `repo@commit` or deployment), so a result about a test harness cannot be reported as a result about the deployed agent. That template is planned for AgentLoom (section 6, evaluation toolkit).
@@ -150,13 +156,13 @@ The instance keeps a single registry of evaluations, each with a declared layer,
 
 | Limit | Consequence | Where it is being closed |
 |---|---|---|
-| Production does not run the evaluated harness; no central authentication; auto-reply has no hold queue (section 3) | Governance in production is convention, not enforcement | The instance's harness-wiring plan (approved, not implemented) |
+| Production does not run the evaluated harness; auto-reply has no hold queue (section 3). Central authentication runs in observe mode since 2026-12-03 and is not yet enforced | Governance in production is convention, not enforcement, until the enforcement stages are switched on | The instance's U0 rollout (central authentication), then its harness-wiring plan |
 | Most governance concepts are B0 | They are published as hypotheses, not practice | Second bindings sought: sibling agents, worker agents, other domains |
-| Federated retrieval and the store catalog are not extracted into the runtime | Other adopters cannot reuse the retrieval that defines the memory architecture | AgentLoom adoption roadmap: retrieval extraction |
+| ~~Federated retrieval and the store catalog are not extracted into the runtime~~ | **Closed in runtime 0.5.0**: the store catalog, federated and deep retrieval; the reference deployment runs on them, ranking identically before and after the move | — |
 | ~~The runtime is MySQL-only~~ | **Closed in runtime 0.3.0**: a local SQLite store for working-session memory and KG sync, and `migrate-store` to MySQL later. The transcript archive and the session service still need MySQL | — |
 | ~~No `init`/`upgrade` scaffolding~~ | **Closed in AgentLoom 3.2.0**: `agentloom init [--pack]`, `adopt`, `upgrade`, `doctor`. The reference deployment adopted the manifest and passes `upgrade --check`. Still open: the 15 worker agents, copied and renamed from a template with no framework update since 2026-03-16, have to be re-provisioned with `init` | The instance's worker-agent upgrade plan (re-provisioning) |
 | Evaluation contracts and harness are not public; no E3 study yet | Adopters cannot run the same checks | Adoption roadmap: evaluation toolkit, after one E3 study |
-| No reusable service shell with authentication and caller scoping | Deploying an autonomous agent service is a prose playbook | Adoption roadmap: service shell with authentication |
+| ~~No reusable service shell with authentication and caller scoping~~ | **Closed in runtime 0.6.0**: caller tokens with class and audience, a per-class tool policy with observe and enforce modes, MCP over HTTP. The reference deployment's MCP server runs its caller checks on it (observe mode) | — |
 | ~~Separate small web UIs per component~~ | **Closed in AgentLoom 3.3.0** for the instance's files and working sessions: `agentloom ui` shows the graph, proposals, skills, plans, evaluations, docs, sessions and transcripts in one read-only page, and the reference deployment passes its exit tests. Still open: the deployment's operational dashboard (tasks, messages, team) | Workbench operational panels, after central authentication |
 
 ---
