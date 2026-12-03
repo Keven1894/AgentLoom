@@ -6,6 +6,17 @@ cadences.
 
 ## Unreleased
 
+## 3.5.0 — 2026-12-03
+
+Skill sharing. One agent can now hand a skill to another as a recorded share:
+- `agentloom-skills export` writes a self-contained package;
+- `install` needs a named person's acceptance;
+- the receiving agent passes a short quiz through its own retrieval;
+- the sharing instance's ledger records who holds which version.
+
+This implements channel C1 of the knowledge-propagation lifecycle, which until now was only
+specified. The `runtime` and `dev` extras still pin agentloom-runtime 0.6.0.
+
 ### Added
 - **Skill sharing with receipts (C1 of the knowledge-propagation lifecycle).** New
   `agentloom-skills` commands; see `docs/guides/skill-sharing.md`.

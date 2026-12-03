@@ -12,7 +12,7 @@ It is one of three repositories released together in November 2026:
 | Repository | What it is | Release |
 |---|---|---|
 | [co-agenticOS](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs | 1.1.0 |
-| **AgentLoom** (this one) | The framework you build and govern an agent with | 3.4.0 |
+| **AgentLoom** (this one) | The framework you build and govern an agent with | 3.5.0 |
 | [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) | The library a running agent uses: working-session memory, knowledge sync, host rules, effect gating | 0.6.0 |
 
 Pick the path that matches what you want.
@@ -129,7 +129,7 @@ the repository as it is, including graph files with other names, and changes not
 
 ## Version and citation
 
-This guide describes **v3.4.0** (December 2026).
-- Version DOI: [10.5281/zenodo.24798221](https://doi.org/10.5281/zenodo.24798221) (v3.3.0: [10.5281/zenodo.24743155](https://doi.org/10.5281/zenodo.24743155); v3.2.0: [10.5281/zenodo.24733478](https://doi.org/10.5281/zenodo.24733478))
+This guide describes **v3.5.0** (December 2026).
+- Version DOI: minted by Zenodo at release; until then cite the concept DOI below. (v3.4.0: [10.5281/zenodo.24798221](https://doi.org/10.5281/zenodo.24798221); v3.3.0: [10.5281/zenodo.24743155](https://doi.org/10.5281/zenodo.24743155); v3.2.0: [10.5281/zenodo.24733478](https://doi.org/10.5281/zenodo.24733478))
 - Concept DOI (always the latest version): [10.5281/zenodo.17561540](https://doi.org/10.5281/zenodo.17561540)
 - See also [`CITATION.cff`](../../CITATION.cff).
