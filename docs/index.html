@@ -12,7 +12,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="AgentLoom — Governance for Agentic AI in Research Data Lifecycle">
-  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.3.0 · Zenodo DOI · 5-minute reproduce.">
+  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.4.0 · Zenodo DOI · 5-minute reproduce.">
   <meta property="og:url" content="https://keven1894.github.io/AgentLoom/">
   <meta property="og:image" content="https://keven1894.github.io/AgentLoom/assets/figures/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,7 +48,7 @@
 
       <div class="badges">
         <a class="badge" href="https://doi.org/10.5281/zenodo.24743155">DOI 10.5281/zenodo.24743155</a>
-        <span class="badge">v3.3.0</span>
+        <span class="badge">v3.4.0</span>
         <span class="badge">MIT (code)</span>
         <span class="badge">CC BY-NC 4.0 (docs)</span>
       </div>
@@ -75,7 +75,7 @@
 
       <section id="reproduce">
         <h2>Reproduce in 5 minutes</h2>
-        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.3.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
+        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.4.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
 
         <div class="code-block">
           <button class="copy-btn" type="button" data-copy="reproduce-cmd">Copy</button>
@@ -145,13 +145,13 @@ python -m agentloom.validators.run_all
               <td><a href="https://github.com/Keven1894/AgentLoom">AgentLoom</a></td>
               <td>Build framework — KG governance, validators, propose-review-accept, the skill contract, a general skill set, and the specification of the execution mechanisms</td>
               <td><strong>authoring time</strong></td>
-              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.3.0">v3.3.0</a></td>
+              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.4.0">v3.4.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/agentloom-runtime">agentloom-runtime</a></td>
               <td>Runtime library — cross-machine working-session memory, file→DB knowledge sync, graph-first retrieval, effect gating</td>
               <td><strong>run time</strong></td>
-              <td><a href="https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.4.0">v0.4.0</a></td>
+              <td><a href="https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.6.0">v0.6.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/ucgis-agentloom-2026-workshop">ucgis-agentloom-2026-workshop</a></td>
@@ -165,7 +165,14 @@ python -m agentloom.validators.run_all
     </section>
 
     <section id="whats-new" class="wrap prose">
-      <h2>What's new in v3.3.0 (December 2026)</h2>
+      <h2>What's new in v3.4.0 (December 2026)</h2>
+      <ul>
+        <li><strong>Operational panels.</strong> <code>agentloom ui</code> gains an Operations tab: messages with their replies, tasks, projects and team, read from the instance's MCP service. Who sees what is the service's decision, made from the token: an operator sees everything, a worker its own records.</li>
+        <li><strong>The token stays on the server.</strong> The workbench reads it from its environment and calls the service itself; the browser never sees the token or the service address, and every response is checked for it.</li>
+        <li><strong>Read-only by the service's own word.</strong> A panel may call only a tool the service announces as read-only; anything else is refused before a call. If the service is down, only these panels say so.</li>
+        <li>The <code>runtime</code> extra now installs agentloom-runtime 0.6.0, with federated and deep retrieval and the service shell with authenticated callers.</li>
+      </ul>
+      <h3>v3.3.0 (December 2026)</h3>
       <ul>
         <li><strong>One local workbench.</strong> <code>agentloom ui</code> opens a read-only page on this machine for an instance: the knowledge graph as a graph and a table, proposals with the commands to accept or reject them, the timeline, skills with their contract problems, plans, evaluations and docs. Nothing to configure, no IDE needed, and it works offline.</li>
         <li><strong>Working sessions in the same view.</strong> With agentloom-runtime it shows what an agent sees when it resumes, the open lanes, every session as a fork tree with its checkpoints and decisions, and archived conversations with search, on a local SQLite store, MySQL or a session service.</li>
@@ -194,10 +201,9 @@ python -m agentloom.validators.run_all
 
     <section id="roadmap" class="wrap prose">
       <h2>Roadmap</h2>
-      <p>What a new user still has to do by hand, and what is planned to remove it. No dates are promised. (The first mile, <code>init</code> / <code>upgrade</code> and a zero-config local store, shipped in v3.2.0; the local workbench, <code>agentloom ui</code>, in v3.3.0; retrieval extraction in agentloom-runtime 0.5.0 and the service shell in 0.6.0.)</p>
+      <p>What a new user still has to do by hand, and what is planned to remove it. No dates are promised. (The first mile, <code>init</code> / <code>upgrade</code> and a zero-config local store, shipped in v3.2.0; the local workbench, <code>agentloom ui</code>, in v3.3.0 and its operational panels in v3.4.0; retrieval extraction in agentloom-runtime 0.5.0 and the service shell in 0.6.0.)</p>
       <ul>
         <li><strong>Evaluation toolkit:</strong> layered evaluation contracts and a benchmark runner, after the first repeated-run (E3) study.</li>
-        <li><strong>Workbench operational panels:</strong> tasks, messages and team state in <code>agentloom ui</code>, after central authentication.</li>
         <li><strong>A 15-minute reference instance</strong> using all three current releases.</li>
         <li><strong>v4.0:</strong> MCP server integration (read-only knowledge-graph tools for coding hosts) and worked geospatial examples.</li>
       </ul>
@@ -263,7 +269,7 @@ python -m agentloom.validators.run_all
       <h3>Software availability (papers)</h3>
       <div class="code-block">
         <button class="copy-btn" type="button" data-copy="availability-text">Copy</button>
-        <pre id="availability-text">AgentLoom v3.3.0 is archived at https://doi.org/10.5281/zenodo.24743155.
+        <pre id="availability-text">AgentLoom v3.4.0 is archived at https://doi.org/10.5281/zenodo.17561540.
 Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom/</pre>
       </div>
 
@@ -274,15 +280,16 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
   author       = {Guan, Boyuan (Keven) and Juh{\'a}sz, Levente and Cui, Wencong},
   title        = {AgentLoom: Executable Governance Framework for Builder Agents},
   year         = {2026},
-  version      = {3.3.0},
+  version      = {3.4.0},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24743155},
+  doi          = {10.5281/zenodo.17561540},
   url          = {https://github.com/Keven1894/AgentLoom}
 }</pre>
       </div>
 
       <p class="prose" style="font-size:0.92rem;">
-        Version-pinned cite: <a href="https://doi.org/10.5281/zenodo.24743155">10.5281/zenodo.24743155</a> (v3.3.0);
+        Version-pinned cite: v3.4.0: concept DOI below until its version DOI is minted;
+        v3.3.0: <a href="https://doi.org/10.5281/zenodo.24743155">10.5281/zenodo.24743155</a>;
         v3.2.0: <a href="https://doi.org/10.5281/zenodo.24733478">10.5281/zenodo.24733478</a>;
         v3.1.0: <a href="https://doi.org/10.5281/zenodo.24698059">10.5281/zenodo.24698059</a>;
         papers that cite v3.0.0: <a href="https://doi.org/10.5281/zenodo.20650518">10.5281/zenodo.20650518</a>.
@@ -293,6 +300,11 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
 
       <h3>Related research</h3>
       <ul class="research-list">
+        <li>
+          <strong>AgentLoom v3.4.0</strong> — software release (operational panels in <code>agentloom ui</code>)
+          <span class="status-tag status-accepted">released</span><br>
+          <a href="https://doi.org/10.5281/zenodo.17561540">doi.org/zenodo.17561540</a> (concept DOI)
+        </li>
         <li>
           <strong>AgentLoom v3.3.0</strong> — software release (the local workbench, <code>agentloom ui</code>)
           <span class="status-tag status-accepted">released</span><br>

@@ -6,6 +6,15 @@ cadences.
 
 ## Unreleased
 
+## 3.4.0 — 2026-12-03
+
+Operational panels. `agentloom ui` gains an Operations tab that shows what an instance's
+MCP service holds for this workbench's token: messages with their replies, tasks,
+projects and team. It reads server-side and only through tools the service announces as
+read-only, and the token never reaches the browser. The `runtime` and `dev` extras pin
+agentloom-runtime 0.6.0 (federated and deep retrieval, the service shell with
+authenticated callers).
+
 ### Added
 - **Operational panels in the workbench (mode C).** `agentloom ui` gains an Operations tab: my
   messages (with a message's replies), tasks, projects and team, read from the instance's MCP
@@ -21,6 +30,9 @@ cadences.
     service shell scopes a worker token to its own records).
   - Failures (no token, service down, a tool error) are shown per panel; the rest of the
     workbench is unaffected. The loopback, `Host` and read-only rules apply unchanged.
+
+### Changed
+- The `runtime` and `dev` extras pin agentloom-runtime 0.6.0 (was 0.4.0).
 
 ## 3.3.0 — 2026-12-02
 
