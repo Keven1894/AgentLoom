@@ -45,6 +45,7 @@ from fastapi.staticfiles import StaticFiles
 from agentloom import __version__
 from agentloom.instance import MANIFEST_RELPATH, ManifestError, kg_dir_for, load_manifest
 from agentloom.workbench import content
+from agentloom.workbench import operational
 from agentloom.workbench import sessions as session_panels
 from agentloom.workbench.graphs import load_graphs
 
@@ -113,6 +114,7 @@ class Instance:
     def __init__(self, root: Path):
         self.root = root.resolve()
         self._docs: Optional[content.DocsIndex] = None
+        self._ops: Optional[operational.OperationalClient] = None
 
     def config(self, manifest: Optional[dict[str, Any]] = None) -> content.WorkbenchConfig:
         if manifest is None:
@@ -138,6 +140,20 @@ class Instance:
         return session_panels.Sessions(self.root, ((manifest or {}).get("instance") or {}).get("id"))
 
 
+
+    def operational(self) -> tuple[Optional[operational.OperationalClient], str]:
+        """The client for mode C's operational panels, or ``(None, reason)``."""
+        manifest, error = self.manifest()
+        if manifest is None:
+            self._ops = None
+            return None, f"the instance manifest is not valid: {error}" if error else "no instance manifest"
+        cfg, reason = operational.OperationalConfig.from_manifest(manifest)
+        if cfg is None:
+            self._ops = None
+            return None, reason
+        if self._ops is None or self._ops.config != cfg:
+            self._ops = operational.OperationalClient(cfg)
+        return self._ops, ""
 
     def manifest(self) -> tuple[Optional[dict[str, Any]], str]:
         try:
@@ -390,6 +406,28 @@ def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
     @app.get("/api/archive/search")
     def archive_search(q: str, limit: int = 30):
         return _session_call(inst.sessions().search, q, limit)
+
+    # --- mode C: operational panels, read server-side from the instance's MCP service ---
+
+    @app.get("/api/ops")
+    def ops_status():
+        client, reason = inst.operational()
+        return JSONResponse(operational.scrub(operational.status(client, reason), client.token() if client else None))
+
+    @app.get("/api/ops/{panel}")
+    def ops_panel(panel: str, id: Optional[str] = None):
+        client, reason = inst.operational()
+        if client is None:
+            return JSONResponse({"error": f"operational panels: {reason}", "state": "unconfigured"}, status_code=404)
+        if panel not in operational.PANELS:
+            return JSONResponse({"error": f"unknown panel {panel!r}", "state": "unconfigured"}, status_code=404)
+        token = client.token()
+        try:
+            data = operational.serve_panel(client, panel, id)
+        except operational.OpError as exc:
+            code = {"unconfigured": 404, "no_token": 503, "unavailable": 503, "refused": 403}.get(exc.state, 502)
+            return JSONResponse(operational.scrub({"error": exc.message, "state": exc.state}, token), status_code=code)
+        return JSONResponse(operational.scrub(data, token))
 
     @app.get("/")
     def index():

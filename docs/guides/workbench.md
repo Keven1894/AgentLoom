@@ -48,6 +48,7 @@ shows its links:
 | Docs | Every Markdown file under the docs folders, installed governance packs first | The docs folders |
 | Sessions | The resume pack an agent sees, other open lanes, every session of this agent in this workspace (forks nested), and per session its checkpoints, decisions, lineage and machines; fork, park and checkpoint commands to copy | The session store (agentloom-runtime) |
 | Transcripts | Archived conversations, paged, with tool calls folded; lexical search that opens a conversation at the hit | The transcript archive (MySQL or a session service) |
+| Operations | My messages (and a message with its replies), my tasks, my projects, my team | The instance's MCP service, read by the workbench with the instance's token (see below) |
 
 Links between documents open inside the workbench. Images are shown from the
 instance. Other files (code, data) are named but not opened.
@@ -69,6 +70,43 @@ They show only this instance's agent (`AGENTLOOM_AGENT_ID`) in this checkout's
 workspace, even on a database shared by many agents. Opening them never creates a
 store, never records a machine as active, and never calls an embedding service:
 search is word-based.
+
+## Operations (mode C)
+
+The Operations panel shows the operational state an instance's service keeps: your
+messages, tasks, projects and team. The workbench reads it **server-side**. It calls
+the service's MCP tools with a token taken from its own environment, and the page only
+ever talks to the workbench.
+
+```json
+"workbench": {
+  "operational": {
+    "url": "http://127.0.0.1:8765/mcp",
+    "token_env": "MY_AGENT_TOKEN",
+    "agent_env": "MY_AGENT_NAME",
+    "panels": {
+      "messages": {"tool": "messages/list", "args": {"caller": "{agent}", "limit": 50}},
+      "message":  {"tool": "messages/get", "args": {"message_id": "{id}", "caller": "{agent}"}},
+      "tasks":    {"tool": "tasks/my_tasks", "args": {"user_id": "user-1"}},
+      "projects": {"tool": "projects/list"},
+      "team":     {"tool": "teams/members/list", "args": {"team_id": "team-1"}}
+    }
+  }
+}
+```
+
+- **The token never reaches the browser.** It is read from the variable `token_env` names,
+  sent as `Authorization: Bearer`, and kept out of every response. It is never written to
+  `instance.json`.
+- **Read-only.** A panel may call only a tool the service announces as read-only
+  (`readOnlyHint` in `tools/list`). Any other tool, or an unannotated one, is refused and
+  never called.
+- **Who sees what is the service's decision**, made from the token. An agentloom-runtime
+  service (`agentloom_runtime.service`, 0.6.0) gives an operator token everything and a
+  worker token its own records.
+- `{agent}` in an argument is replaced by the value of `agent_env`; `{id}` by the item
+  opened. Panels without a mapping show "not configured". If the service is down or the
+  token is missing, the panel says so and the rest of the workbench is unaffected.
 
 ## Configuration
 
