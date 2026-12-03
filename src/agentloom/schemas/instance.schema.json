@@ -95,7 +95,25 @@
         "plans_dir": {"type": "string", "description": "Plans folder; its plan_registry.json is used when present (default docs/plan)"},
         "evaluations_dir": {"type": "string", "description": "Evaluations folder with a README registry (default docs/evaluations)"},
         "docs_dirs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "Folders the Docs panel lists (default [\"docs\"])"},
-        "title": {"type": "string", "description": "Name shown in the workbench header (default: instance.name)"}
+        "title": {"type": "string", "description": "Name shown in the workbench header (default: instance.name)"},
+        "operational": {
+          "type": "object",
+          "description": "Operational panels (mode C): the instance's MCP service, read server-side with a token from the environment. Only tools the service announces as read-only are ever called.",
+          "additionalProperties": false,
+          "required": ["url", "token_env"],
+          "properties": {
+            "url": {"type": "string", "pattern": "^https?://", "description": "The service's MCP endpoint, e.g. http://127.0.0.1:8765/mcp"},
+            "token_env": {"type": "string", "minLength": 1, "description": "Environment variable holding the workbench's token (never written to this file)"},
+            "agent_env": {"type": "string", "description": "Environment variable holding the agent name, used for {agent} in panel arguments"},
+            "timeout_s": {"type": "number", "minimum": 1, "maximum": 120},
+            "panels": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Panel -> the service tool it reads, with arguments ({agent} and {id} are filled in)",
+              "properties": {"messages": {"type": "object", "additionalProperties": false, "required": ["tool"], "properties": {"tool": {"type": "string", "minLength": 1}, "args": {"type": "object"}}}, "message": {"type": "object", "additionalProperties": false, "required": ["tool"], "properties": {"tool": {"type": "string", "minLength": 1}, "args": {"type": "object"}}}, "tasks": {"type": "object", "additionalProperties": false, "required": ["tool"], "properties": {"tool": {"type": "string", "minLength": 1}, "args": {"type": "object"}}}, "projects": {"type": "object", "additionalProperties": false, "required": ["tool"], "properties": {"tool": {"type": "string", "minLength": 1}, "args": {"type": "object"}}}, "team": {"type": "object", "additionalProperties": false, "required": ["tool"], "properties": {"tool": {"type": "string", "minLength": 1}, "args": {"type": "object"}}}}
+            }
+          }
+        }
       }
     },
     "managed_files": {

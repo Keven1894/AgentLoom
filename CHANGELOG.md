@@ -6,6 +6,22 @@ cadences.
 
 ## Unreleased
 
+### Added
+- **Operational panels in the workbench (mode C).** `agentloom ui` gains an Operations tab: my
+  messages (with a message's replies), tasks, projects and team, read from the instance's MCP
+  service.
+  - Configured by `workbench.operational` in `.agentloom/instance.json` (schema updated): the
+    service URL, the environment variable holding the token, and a tool per panel.
+  - **Server-side and read-only.** The workbench calls the service with
+    `Authorization: Bearer <token from the environment>`. The token never reaches the browser:
+    it is absent from every response, and responses are scrubbed of it as a last guard. Only
+    tools the service announces with `readOnlyHint: true` are ever called; anything else is
+    refused before a call.
+  - Who sees what is the service's decision, made from the token (agentloom-runtime 0.6.0's
+    service shell scopes a worker token to its own records).
+  - Failures (no token, service down, a tool error) are shown per panel; the rest of the
+    workbench is unaffected. The loopback, `Host` and read-only rules apply unchanged.
+
 ## 3.3.0 — 2026-12-02
 
 The local workbench. `agentloom ui` opens one read-only page on this machine for an
