@@ -127,6 +127,6 @@ the repository as it is, including graph files with other names, and changes not
 ## Version and citation
 
 This guide describes **v3.4.0** (December 2026).
-- Version DOI: [10.5281/zenodo.24743155](https://doi.org/10.5281/zenodo.24743155) (v3.2.0: [10.5281/zenodo.24733478](https://doi.org/10.5281/zenodo.24733478))
+- Version DOI: [10.5281/zenodo.24798221](https://doi.org/10.5281/zenodo.24798221) (v3.3.0: [10.5281/zenodo.24743155](https://doi.org/10.5281/zenodo.24743155); v3.2.0: [10.5281/zenodo.24733478](https://doi.org/10.5281/zenodo.24733478))
 - Concept DOI (always the latest version): [10.5281/zenodo.17561540](https://doi.org/10.5281/zenodo.17561540)
 - See also [`CITATION.cff`](../../CITATION.cff).
