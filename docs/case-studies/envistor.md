@@ -2,7 +2,7 @@
 
 **Domain:** Environmental research data stewardship (data discovery, curation, publication)
 **Instance:** *Envita*, the operations agent of the *EnviStor* environmental data platform, and its human-paired worker agents
-**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.3.0 · agentloom-runtime 0.6.0)
+**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.4.0 · agentloom-runtime 0.6.0)
 **Facts as of:** 2026-12-01 unless a line says otherwise. Older measurements carry their date.
 **Type:** Reference-deployment case study. It reports what is built, what is only specified, and what failed review, with the evidence level of each claim.
 **Framework stage:** Stage 3 (retrieval: embeddings and hybrid retrieval over a governed knowledge graph). Stage 4 (fine-tuning) is not used; no model weights are changed.
@@ -163,7 +163,7 @@ The instance keeps a single registry of evaluations, each with a declared layer,
 | ~~No `init`/`upgrade` scaffolding~~ | **Closed in AgentLoom 3.2.0**: `agentloom init [--pack]`, `adopt`, `upgrade`, `doctor`. The reference deployment adopted the manifest and passes `upgrade --check`. Still open: the 15 worker agents, copied and renamed from a template with no framework update since 2026-03-16, have to be re-provisioned with `init` | The instance's worker-agent upgrade plan (re-provisioning) |
 | Evaluation contracts and harness are not public; no E3 study yet | Adopters cannot run the same checks | Adoption roadmap: evaluation toolkit, after one E3 study |
 | ~~No reusable service shell with authentication and caller scoping~~ | **Closed in runtime 0.6.0**: caller tokens with class and audience, a per-class tool policy with observe and enforce modes, MCP over HTTP. The reference deployment's MCP server runs its caller checks on it (observe mode) | — |
-| ~~Separate small web UIs per component~~ | **Closed in AgentLoom 3.3.0** for the instance's files and working sessions: `agentloom ui` shows the graph, proposals, skills, plans, evaluations, docs, sessions and transcripts in one read-only page, and the reference deployment passes its exit tests. Still open: the deployment's operational dashboard (tasks, messages, team) | Workbench operational panels, after central authentication |
+| ~~Separate small web UIs per component~~ | **Closed in AgentLoom 3.3.0** for the instance's files and working sessions: `agentloom ui` shows the graph, proposals, skills, plans, evaluations, docs, sessions and transcripts in one read-only page, and the reference deployment passes its exit tests. **Operational state closed in AgentLoom 3.4.0**: the Operations tab reads messages, tasks, projects and team from the deployment's MCP service with the instance's token, server-side and read-only; checked against the reference deployment's live service | — |
 
 ---
 
