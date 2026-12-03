@@ -160,7 +160,8 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
 - **Worked examples** (geospatial catalogs) land in [`examples/`](examples/README.md) in **v4.0**.
 - **Adoption roadmap** (what a new user still does by hand): ~~`init`/`upgrade` scaffolding, a zero-config SQLite
   starter~~ (done: `agentloom init [--pack]`, `upgrade`, `doctor`; runtime local store),
-  retrieval extraction into the runtime, a service shell with authentication, an evaluation toolkit,
+  ~~retrieval extraction into the runtime, a service shell with authentication~~ (done: agentloom-runtime
+  0.5.0 and 0.6.0), an evaluation toolkit,
   one local workbench (`agentloom ui`) and a 15-minute reference instance. See the
   [EnviStor / Envita case study](docs/case-studies/envistor.md) for the limits each item closes.
 
@@ -174,7 +175,7 @@ Four repos, four roles — split by *what they are* and by *agent lifecycle phas
 |------|------|-----------------|-----------------|
 | [**co-agenticOS**](https://github.com/Keven1894/co-agenticOS) | Governance **spec** — culture, five governance principles every field inherits, and per-field domain packs | sets the rules | [v1.1.0](https://github.com/Keven1894/co-agenticOS/releases/tag/v1.1.0) |
 | **AgentLoom** (this repo) | Build **framework** — knowledge-graph governance, validators, propose-review-accept, the skill contract (`agentloom-skills`), a general skill set, and the specification of the execution mechanisms that enforce the principles | **authoring time** (build & govern the agent) | [v3.3.0](https://github.com/Keven1894/AgentLoom/releases/tag/v3.3.0) |
-| [**AgentLoom Runtime**](https://github.com/Keven1894/agentloom-runtime) | Runtime **library** — four-tier memory including cross-machine working-session memory, federated and deep retrieval, file→DB sync, and effect gating | **run time** (the deployed agent remembers, retrieves and acts within its boundaries) | [v0.5.0](https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.5.0) |
+| [**AgentLoom Runtime**](https://github.com/Keven1894/agentloom-runtime) | Runtime **library** — four-tier memory including cross-machine working-session memory, federated and deep retrieval, file→DB sync, effect gating, and authenticated callers | **run time** (the deployed agent remembers, retrieves and acts within its boundaries) | [v0.6.0](https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.6.0) |
 | [**ucgis-agentloom-2026-workshop**](https://github.com/Keven1894/ucgis-agentloom-2026-workshop) | A concrete **instance** — a worked, forkable example built on the framework | a use of all of the above | — |
 
 > co-agenticOS sets the rules → AgentLoom is the framework you build and govern
