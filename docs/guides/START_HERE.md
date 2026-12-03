@@ -72,6 +72,9 @@ Then:
   version of it changes too, the new version is written beside it as `<file>.agentloom-new`.
   `agentloom upgrade --check` is the CI drift check.
 - **Check everything** with `agentloom doctor`.
+- **Share a skill with another agent** as a recorded package: `agentloom-skills export` on one side,
+  `install --accepted-by "<person>"`, a short quiz and a `receipt` on the other, and a ledger row back
+  home ([guide](skill-sharing.md)).
 - **Share session memory across machines** by moving to MySQL or a team session service:
   `agentloom-session migrate-store --to mysql://...` (see the runtime README, "Layer 0 in five steps").
 

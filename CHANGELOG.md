@@ -6,6 +6,35 @@ cadences.
 
 ## Unreleased
 
+### Added
+- **Skill sharing with receipts (C1 of the knowledge-propagation lifecycle).** New
+  `agentloom-skills` commands; see `docs/guides/skill-sharing.md`.
+  - `export SKILL_ID --version X.Y.Z --out DIR`: an Agent Skills folder (`SKILL.md`) plus
+    `agentloom-package.json`. It refuses, listing every problem: machine paths, links that leave
+    the package (rewritten with `--link-base` when the repository is public), behavior references,
+    anything that looks like a credential, and a missing or unchecked quiz. Instance-only metadata
+    is dropped; evidence labels travel. The export is recorded in
+    `.agentloom/distribution-ledger.json`.
+  - `install PACKAGE_DIR --accepted-by "NAME"`: nothing is installed without a named person. The
+    package's hash and invariants are checked again; the skill gets a graph node and a manifest
+    `skill_packages` entry. An edited installed skill is kept on upgrade, with the new version
+    beside it as `.agentloom-new`.
+  - `quiz check` (3-5 questions, literal facts present in the skill, no question giving its answer
+    away, a second agent named as `checked_by`), `quiz questions`, and
+    `receipt --answers FILE --answered-by AGENT`. Grading is exact; the facts travel hashed, so
+    the package does not reveal the answers.
+  - `ledger record RECEIPT` and `ledger list [--stale]` on the sharing side; `uninstall` writes
+    a receipt too.
+- **`share-skill`** joins the general skill set: the same flow as a procedure for agents,
+  including the second-agent quiz check and how to diagnose a failed quiz.
+
+### Changed
+- The manifest schema's `skill_packages` entries gain `accepted_by`, `path`, `sha256`, `quiz` and
+  `receipt`.
+
+### Fixed
+- README quick start: the Windows `agentloom ui` line had lost its backslash to a control character.
+
 ## 3.4.0 — 2026-12-03
 
 Operational panels. `agentloom ui` gains an Operations tab that shows what an instance's

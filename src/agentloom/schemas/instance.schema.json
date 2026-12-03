@@ -74,6 +74,7 @@
       }
     },
     "skill_packages": {
+      "description": "Skills installed from packages other instances shared (agentloom-skills install); see docs/guides/skill-sharing.md",
       "type": "array",
       "items": {
         "type": "object",
@@ -83,7 +84,12 @@
           "id": {"type": "string"},
           "version": {"type": "string"},
           "source": {"type": "string"},
-          "installed": {"type": "string"}
+          "installed": {"type": "string"},
+          "accepted_by": {"type": "string", "description": "The person who accepted the install"},
+          "path": {"type": "string", "description": "Where the skill was installed, relative to the instance root"},
+          "sha256": {"type": "string", "description": "Hash of what install wrote; an edit made here is kept on upgrade"},
+          "quiz": {"enum": ["pending", "passed", "failed"]},
+          "receipt": {"type": "string", "description": "The receipt file, relative to the instance root"}
         }
       }
     },

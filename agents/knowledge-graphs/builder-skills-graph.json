@@ -148,6 +148,17 @@
       "status": "development",
       "parent": "skill:builder:root",
       "links": {}
+    },
+    {
+      "id": "skill:builder:share-skill",
+      "type": "skill",
+      "name": "Share a Skill",
+      "description": "Share one skill with another agent as a recorded package, or install one shared with you - export with a checked quiz, install only with a named person's acceptance, answer the quiz through your own retrieval, send the receipt back, record it in the ledger. Use whenever a skill should move between instances, and whenever someone hands you a skill package.",
+      "category": "knowledge-propagation",
+      "path": "agents/skills/builder/skill-share-skill.md",
+      "status": "development",
+      "parent": "skill:builder:root",
+      "links": {}
     }
   ],
   "metadata": {
