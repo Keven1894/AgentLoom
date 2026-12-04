@@ -6,6 +6,11 @@ cadences.
 
 ## Unreleased
 
+### Changed
+- Docs: README and START_HERE (section 6) say how several instances share a machine and the pitfalls: the PyPI name
+  `agentloom` is an unrelated project, one environment holds one version, which folder commands run in, the real
+  environment overriding `.env`, the workbench port, and the git-ignored session store.
+
 ## 3.5.3 — 2026-12-04
 
 ### Changed
