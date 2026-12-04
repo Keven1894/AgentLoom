@@ -212,7 +212,7 @@ Full narrative: [dual-helix-clarification.md](docs/dual-helix-clarification.md) 
 
 ```bibtex
 @software{guan2026agentloom,
-  author = {Guan, Boyuan (Keven) and Juh{\'a}sz, Levente and Cui, Wencong},
+  author = {Guan, Boyuan (Keven)},
   title = {AgentLoom: Executable Governance Framework for Builder Agents},
   year = {2026},
   version = {3.5.1},
