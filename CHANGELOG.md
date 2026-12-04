@@ -6,7 +6,13 @@ cadences.
 
 ## Unreleased
 
+## 3.5.3 — 2026-12-04
+
 ### Changed
+- The `runtime` and `dev` extras pin **agentloom-runtime 0.7.1** (was 0.6.2). Since 0.6.2 the runtime adds:
+  the plan and message embedding writers (`agentloom_runtime.memory.plan_sync` and `message_sync`, 0.7.0), a
+  `__version__` attribute, and `python -m` entry points that no longer print a `RuntimeWarning` (0.7.1).
+  Nothing in AgentLoom changes behaviour.
 - `pyproject.toml` declares the licence as the SPDX string `license = "MIT"` (build requirement
   `setuptools>=77`). The old table form is deprecated and setuptools stops accepting it on 2027-02-18.
 - This repository's own manifest (`.agentloom/instance.json`) records the framework versions it runs.
