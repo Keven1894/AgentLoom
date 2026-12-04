@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "3.5.2"
 description = "Executable governance framework for builder agents: knowledge graphs, propose-review-accept, Tier-A validators, and a human review dashboard. Generalized from production research data lifecycle management practice."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
     { name = "Boyuan (Keven) Guan", email = "bguan@fiu.edu" },
 ]

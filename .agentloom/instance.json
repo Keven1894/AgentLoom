@@ -7,7 +7,8 @@
     "domain": "framework"
   },
   "framework": {
-    "agentloom": "3.1.0"
+    "agentloom": "3.5.2",
+    "agentloom_runtime": "0.6.2"
   },
   "template": {
     "provisioned_from": "agentloom adopt"
@@ -18,5 +19,6 @@
   "skills": {
     "dir": "agents/skills",
     "folder_is": "role"
-  }
+  },
+  "managed_files": {}
 }

@@ -114,11 +114,13 @@ by walking up from the current directory (`AGENTLOOM_REPO_ROOT` still wins);
 Schema: [`src/agentloom/schemas/instance.schema.json`](src/agentloom/schemas/instance.schema.json);
 this repository's own manifest is [`.agentloom/instance.json`](.agentloom/instance.json).
 Without a manifest, an installed AgentLoom checks its own graphs and says so.
-[Start here](docs/guides/START_HERE.md) lists the remaining manual setup until
-`agentloom init` ships.
+[Start here](docs/guides/START_HERE.md) walks through `agentloom init` and the next steps.
 
-A worked, forkable instance: the [UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop),
-a frozen teaching snapshot ([how it differs from this repo](docs/guides/workshop-snapshot.md)).
+**A worked, forkable instance:** [agentloom-reference-instance](https://github.com/Keven1894/agentloom-reference-instance),
+made by `agentloom init`. Its README takes you from `git clone` to the agent's first checkpoint in about
+15 minutes, and CI runs that path on Linux, macOS and Windows. The
+[UCGIS 2026 workshop repo](https://github.com/Keven1894/ucgis-agentloom-2026-workshop) is a frozen teaching
+snapshot of an earlier release ([how it differs from this repo](docs/guides/workshop-snapshot.md)).
 
 ---
 
