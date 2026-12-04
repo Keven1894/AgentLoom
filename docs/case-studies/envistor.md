@@ -2,7 +2,7 @@
 
 **Domain:** Environmental research data stewardship (data discovery, curation, publication)
 **Instance:** *Envita*, the operations agent of the *EnviStor* environmental data platform, and its human-paired worker agents
-**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.5.0 · agentloom-runtime 0.6.0)
+**Framework versions:** co-agenticOS 1.1.0 · AgentLoom 3.1.0 · agentloom-runtime 0.2.0 (limits table updated for AgentLoom 3.5.1 · agentloom-runtime 0.6.0)
 **Facts as of:** 2026-12-01 unless a line says otherwise. Older measurements carry their date.
 **Type:** Reference-deployment case study. It reports what is built, what is only specified, and what failed review, with the evidence level of each claim.
 **Framework stage:** Stage 3 (retrieval: embeddings and hybrid retrieval over a governed knowledge graph). Stage 4 (fine-tuning) is not used; no model weights are changed.

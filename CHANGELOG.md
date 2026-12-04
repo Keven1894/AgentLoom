@@ -6,6 +6,20 @@ cadences.
 
 ## Unreleased
 
+## 3.5.1 — 2026-12-04
+
+Found by the first real share between two instances.
+
+### Fixed
+- **`agentloom-skills install` refused skills from instances that name skills by category.** A
+  sharer's `skill:development:x` matched no role in a receiver that expects `skill:builder:x`.
+  - The skill now takes the local id `skill:<role>:<name>`, with the role from its `audience`.
+  - The sharer's id is kept as `source_id` in the skill and as `id` in the manifest (the new
+    `local_id` field holds the local one), so receipts still match the sharer's ledger.
+  - `quiz questions`, `receipt` and `uninstall` accept either id.
+- `export`'s refusals name the whole behavior reference (`behavior:builder:notebook-editing`, not
+  `behavior:b`), and point to the `share-skill` procedure by its real name.
+
 ## 3.5.0 — 2026-12-03
 
 Skill sharing. One agent can now hand a skill to another as a recorded share:

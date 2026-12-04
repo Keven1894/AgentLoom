@@ -70,6 +70,10 @@ same flow written for an agent.
    ```
 
    The skill lands in the skills folder (by role or category, as the instance's `folder_is` says).
+   Instances name skills differently. If the sharer's id does not fit this instance (for example
+   `skill:development:x` where this instance expects `skill:builder:x`), the skill gets the local id
+   `skill:<role>:<name>`; the role comes from its `audience`. The sharer's id is kept as
+   `source_id`, and the commands accept either id.
    It gets a graph node, and an entry in the manifest's `skill_packages` (version, source, the
    person who accepted it, the quiz state).
 
