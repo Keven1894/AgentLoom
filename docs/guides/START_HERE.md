@@ -12,7 +12,7 @@ It is one of three repositories released together in November 2026:
 | Repository | What it is | Release |
 |---|---|---|
 | [co-agenticOS](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs | 1.2.0 |
-| **AgentLoom** (this one) | The framework you build and govern an agent with | 3.5.3 |
+| **AgentLoom** (this one) | The framework you build and govern an agent with | 3.6.0 |
 | [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) | The library a running agent uses: working-session memory, knowledge sync, host rules, effect gating | 0.7.1 |
 
 Pick the path that matches what you want.
@@ -78,15 +78,16 @@ Then:
 - **Share session memory across machines** by moving to MySQL or a team session service:
   `agentloom-session migrate-store --to mysql://...` (see the runtime README, "Layer 0 in five steps").
 
-**Start from a field's governance:** with a [co-agenticOS](https://github.com/Keven1894/co-agenticOS)
-checkout, `agentloom init --pack gis --pack general --co-agenticos PATH` (or
-`AGENTLOOM_CO_AGENTICOS=PATH`) also installs those domain packs:
+**Start from a field's governance:** `agentloom init --pack gis --pack general` installs those
+[co-agenticOS](https://github.com/Keven1894/co-agenticOS) domain packs. AgentLoom downloads the release it
+shipped with, verifies it and caches it; no clone is needed (`--co-agenticos PATH` uses a checkout instead;
+details in [packs](packs.md)):
 
 - the pack's governance and evaluation rubrics go into `docs/governance/<pack>/`;
 - its skills go into `agents/skills/domain/`, mapped to the skill contract (status `seed` becomes
   `draft`; the pack's evidence labels are kept).
 
-They are framework-managed, so `agentloom upgrade --co-agenticos PATH` follows a new pack version
+They are framework-managed, so `agentloom upgrade --co-agenticos-version vX.Y.Z` follows a new pack release
 the same way, without overwriting what you edited.
 
 An existing repository is described with `agentloom adopt --write` instead of `init`: it records
@@ -129,7 +130,7 @@ the repository as it is, including graph files with other names, and changes not
 
 ## Version and citation
 
-This guide describes **v3.5.3** (December 2026).
-- Version DOI: [10.5281/zenodo.24847422](https://doi.org/10.5281/zenodo.24847422) (v3.5.2: [10.5281/zenodo.24843716](https://doi.org/10.5281/zenodo.24843716); v3.5.1: [10.5281/zenodo.24817611](https://doi.org/10.5281/zenodo.24817611); v3.5.0: [10.5281/zenodo.24815410](https://doi.org/10.5281/zenodo.24815410); v3.4.0: [10.5281/zenodo.24798221](https://doi.org/10.5281/zenodo.24798221); v3.3.0: [10.5281/zenodo.24743155](https://doi.org/10.5281/zenodo.24743155); v3.2.0: [10.5281/zenodo.24733478](https://doi.org/10.5281/zenodo.24733478))
+This guide describes **v3.6.0** (December 2026).
+- Version DOI: minted by Zenodo at release; until then cite the concept DOI below. (v3.5.3: [10.5281/zenodo.24847422](https://doi.org/10.5281/zenodo.24847422); v3.5.2: [10.5281/zenodo.24843716](https://doi.org/10.5281/zenodo.24843716); v3.5.1: [10.5281/zenodo.24817611](https://doi.org/10.5281/zenodo.24817611); v3.5.0: [10.5281/zenodo.24815410](https://doi.org/10.5281/zenodo.24815410); v3.4.0: [10.5281/zenodo.24798221](https://doi.org/10.5281/zenodo.24798221); v3.3.0: [10.5281/zenodo.24743155](https://doi.org/10.5281/zenodo.24743155); v3.2.0: [10.5281/zenodo.24733478](https://doi.org/10.5281/zenodo.24733478))
 - Concept DOI (always the latest version): [10.5281/zenodo.17561540](https://doi.org/10.5281/zenodo.17561540)
 - See also [`CITATION.cff`](../../CITATION.cff).

@@ -99,10 +99,14 @@ def test_unusable_packs_are_refused_before_anything_is_written(tmp_path, pack, m
     assert not root.exists()
 
 
-def test_a_pack_needs_a_checkout(tmp_path, monkeypatch):
+def test_a_pack_needs_a_tree_it_can_obtain(tmp_path, monkeypatch):
+    """With no checkout, the release is downloaded; offline and with an empty cache there is nothing to read."""
     monkeypatch.delenv("AGENTLOOM_CO_AGENTICOS", raising=False)
-    with pytest.raises(SystemExit, match="co-agenticOS checkout"):
+    monkeypatch.setenv("AGENTLOOM_OFFLINE", "1")
+    monkeypatch.setenv("AGENTLOOM_CACHE_DIR", str(tmp_path / "cache"))
+    with pytest.raises(SystemExit, match="none could be obtained"):
         lifecycle.init(tmp_path / "agent", layer0="none", verify=False, packs=("demo",))
+    assert not (tmp_path / "agent").exists()  # resolved before anything is written
 
 
 def test_upgrade_follows_a_new_pack_version(setup):

@@ -252,7 +252,9 @@ def cmd_init(args: argparse.Namespace) -> int:
     hosts = tuple(h.strip() for h in args.hosts.split(",") if h.strip())
     packs = tuple(p.strip() for value in args.pack for p in value.split(",") if p.strip())
     report = init(Path(args.dir), name=args.name, instance_id=args.id, domain=args.domain,
-                  hosts=hosts, layer0=args.layer0, packs=packs, co_agenticos=args.co_agenticos)
+                  hosts=hosts, layer0=args.layer0, packs=packs, co_agenticos=args.co_agenticos,
+                  co_agenticos_version=args.co_agenticos_version, offline=args.offline,
+                  trust_new=args.trust_new_pack_release)
     print(f"[agentloom init] {report.root}")
     for path in report.created:
         print(f"  created  {path}")
@@ -268,7 +270,8 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import upgrade
 
     root = _root(args)
-    report = upgrade(root, check=args.check, co_agenticos=args.co_agenticos)
+    report = upgrade(root, check=args.check, co_agenticos=args.co_agenticos, offline=args.offline,
+                     trust_new=args.trust_new_pack_release, to_version=args.co_agenticos_version)
     verb = "would" if args.check else "did"
     for a in report.actions:
         note = f"  ({a.note})" if a.note else ""
@@ -282,6 +285,8 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
     changed = report.stale
     print(f"[agentloom upgrade] {root}: {len(changed)} file(s) {verb} change, "
           f"{len(report.conflicts)} conflict(s)")
+    if report.pack_error:
+        return 1
     if args.check and changed:
         return 1
     return 1 if report.conflicts else 0
@@ -290,7 +295,7 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
 def cmd_doctor(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import doctor
 
-    return _print_checks(doctor(_root(args), co_agenticos=args.co_agenticos))
+    return _print_checks(doctor(_root(args), co_agenticos=args.co_agenticos, offline=args.offline))
 
 
 def cmd_ui(args: argparse.Namespace) -> int:
@@ -328,7 +333,13 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="local: a SQLite session store and a first checkpoint (needs agentloom-runtime)")
     p_init.add_argument("--pack", action="append", default=[],
                         help="co-agenticOS domain pack to install (repeatable), e.g. --pack gis --pack general")
-    p_init.add_argument("--co-agenticos", help="co-agenticOS checkout (default: $AGENTLOOM_CO_AGENTICOS)")
+    p_init.add_argument("--co-agenticos", help="co-agenticOS checkout (default: $AGENTLOOM_CO_AGENTICOS; without one, the release is downloaded and verified)")
+    p_init.add_argument("--offline", action="store_true",
+                     help="never download a co-agenticOS release (also AGENTLOOM_OFFLINE=1)")
+    p_init.add_argument("--co-agenticos-version", metavar="vX.Y.Z",
+                     help="the co-agenticOS release to fetch when there is no checkout (default: the one this AgentLoom shipped with)")
+    p_init.add_argument("--trust-new-pack-release", action="store_true",
+                     help="accept a release this AgentLoom has no hash for; its hash is recorded in the manifest")
     p_init.set_defaults(func=cmd_init)
 
     p_up = sub.add_parser("upgrade", help="update framework-managed files; never overwrites edited ones")
@@ -336,11 +347,19 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_up.add_argument("--check", action="store_true", help="write nothing; exit 1 if anything would change")
     p_up.add_argument("--co-agenticos", help="co-agenticOS checkout for installed packs "
                       "(default: $AGENTLOOM_CO_AGENTICOS)")
+    p_up.add_argument("--offline", action="store_true",
+                     help="never download a co-agenticOS release (also AGENTLOOM_OFFLINE=1)")
+    p_up.add_argument("--co-agenticos-version", metavar="vX.Y.Z",
+                     help="the co-agenticOS release to fetch when there is no checkout (default: the one recorded in the manifest)")
+    p_up.add_argument("--trust-new-pack-release", action="store_true",
+                     help="accept a release this AgentLoom has no hash for; its hash is recorded in the manifest")
     p_up.set_defaults(func=cmd_upgrade)
 
     p_doc = sub.add_parser("doctor", help="check the instance")
     p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")
     p_doc.add_argument("--co-agenticos", help="co-agenticOS checkout for installed packs")
+    p_doc.add_argument("--offline", action="store_true",
+                     help="never download a co-agenticOS release (also AGENTLOOM_OFFLINE=1)")
     p_doc.set_defaults(func=cmd_doctor)
 
     p_ui = sub.add_parser("ui", help="open the workbench (local, read-only) in a browser")
