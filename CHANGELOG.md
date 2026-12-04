@@ -6,6 +6,23 @@ cadences.
 
 ## Unreleased
 
+## 3.5.2 — 2026-12-04
+
+### Fixed
+- **`agentloom ui` answered every request with HTTP 500 on a fresh install.**
+  - opentelemetry-api 1.46.0 (released 2026-12-04) changed `get_logger()`. FastAPI 0.165.x, which
+    requires `opentelemetry-api>=1.44` with no upper bound, still calls it the old way, so its
+    request middleware raised a `TypeError`.
+  - AgentLoom now requires `opentelemetry-api<1.46` until FastAPI is compatible.
+  - Every earlier 3.x release installs the broken combination today. Installing 3.5.2, or adding
+    `opentelemetry-api<1.46`, fixes it.
+
+### Changed
+- The `runtime` and `dev` extras pin **agentloom-runtime 0.6.2** (was 0.6.0).
+  - In 0.6.2, any `agentloom-session` command run before `agentloom-session init` says the
+    session store has no schema yet and how to create it, instead of failing with a traceback.
+  - A newcomer meets this first on a fresh clone, where `.agentloom/local.db` is git-ignored.
+
 ## 3.5.1 — 2026-12-04
 
 Found by the first real share between two instances.
