@@ -116,6 +116,47 @@ the repository as it is, including graph files with other names, and changes not
 
 ---
 
+## 6. Running more than one instance on a machine
+
+Several instances (a project agent, a personal agent, a test instance) coexist on one computer without
+trouble, because an instance is a **folder**: its manifest, `.env`, session store (`.agentloom/local.db`) and
+editor rule files all live inside it. These are the places where they can collide, and how to avoid it.
+
+1. **Install from the release archive, never `pip install agentloom`.** The name `agentloom` on PyPI belongs to an
+   unrelated project, so that command installs the wrong software. Use the release archive:
+
+   ```bash
+   python -m venv .venv
+   .venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/vX.Y.Z.tar.gz"
+   ```
+
+   (On Windows: `.venv\Scripts\python`.) The reference instance's `requirements.txt` has the current line.
+2. **One virtual environment per instance, or per set of instances that should share a version.** A Python
+   environment holds one version of AgentLoom. Instances that use the same environment move together when you
+   upgrade it. Do not point a personal agent at an environment built with `pip install -e <checkout>` of a
+   development checkout: it follows that checkout, and breaks (`No module named 'agentloom'`) if the checkout is
+   moved or deleted.
+3. **Run commands from inside the instance's folder.** The tools find the instance by walking up from the current
+   folder to the first `.agentloom/instance.json`. In a folder with none above it, `agentloom` falls back to the
+   graphs of AgentLoom's own checkout and prints a note saying so; run `agentloom init` or `adopt` there, or set
+   `AGENTLOOM_REPO_ROOT`. A scratch folder *inside* another instance's repository resolves to that instance.
+4. **The real environment beats `.env`.** `.env` only fills what is not already set, so a variable set in your shell
+   or in the system settings overrides it for every instance. Keep these **out** of the system and shell
+   environment unless you mean them for every instance:
+   - `AGENTLOOM_AGENT_ID`: every instance would become the same agent;
+   - `AGENTLOOM_REPO_ROOT`: every command would check that one folder;
+   - `DATABASE_URL`, `AGENTLOOM_DB_*`, `AGENTLOOM_DB_PATH`: every instance would write to the same database;
+   - `AGENTLOOM_CO_AGENTICOS`: every instance would read packs from that one checkout.
+
+   `agentloom-session whoami` shows which identity a folder resolves to.
+5. **Workbench port.** `agentloom ui` listens on port 8760. Two workbenches at once need different ports:
+   `agentloom ui --port 8761`.
+6. **A fresh clone has no session store.** `.agentloom/local.db` is git-ignored, so create it once with
+   `agentloom-session init` (after copying `.env.example` to `.env`).
+7. **Shared on purpose.** The downloaded co-agenticOS pack cache (`%LOCALAPPDATA%\agentloom\cache` on Windows,
+   `~/.cache/agentloom` elsewhere) is shared by all instances; it is hash-checked on every use, so sharing is safe.
+   Session memory is *not* shared unless you point instances at the same database.
+
 ## Repository map
 
 | Path | Contents |

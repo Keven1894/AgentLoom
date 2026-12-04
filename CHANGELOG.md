@@ -30,6 +30,9 @@ verifies it and caches it, instead of requiring you to clone co-agenticOS and po
 ### Changed
 - `agentloom doctor` on an instance with packs and no checkout now fetches the pack and reports it checked, where it
   used to warn `packs … not checked`. Offline it still warns.
+- Docs: README and START_HERE (section 6) say how several instances share a machine and the pitfalls: the PyPI name
+  `agentloom` is an unrelated project, one environment holds one version, which folder commands run in, the real
+  environment overriding `.env`, the workbench port, and the git-ignored session store.
 
 ## 3.5.3 — 2026-12-04
 
