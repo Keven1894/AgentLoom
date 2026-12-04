@@ -13,8 +13,8 @@ All of them are framework-managed (``generator: pack:<id>``): ``agentloom
 upgrade`` follows a new pack version without overwriting what the instance
 edited. Only restructured packs (with a ``governance.md``) are accepted.
 
-The pack checkout is found through ``--co-agenticos PATH`` or the
-``AGENTLOOM_CO_AGENTICOS`` environment variable.
+The pack tree is found through ``--co-agenticos PATH`` or the ``AGENTLOOM_CO_AGENTICOS`` environment
+variable, else fetched and verified (``agentloom.packfetch``).
 
 Skill mapping (co-agenticOS -> AgentLoom)
 -----------------------------------------
@@ -35,8 +35,9 @@ import os
 import posixpath
 import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from agentloom.skills.contract import dump_frontmatter, split_frontmatter
 
@@ -59,6 +60,59 @@ def find_co_agenticos(explicit: Optional[str | Path] = None) -> Optional[Path]:
     return root
 
 
+@dataclass
+class Resolution:
+    """Where the co-agenticOS tree came from, or why there is none."""
+
+    path: Optional[Path]
+    how: str  # "checkout" | "cache" | "downloaded" | "unavailable"
+    tag: Optional[str] = None
+    tree_sha256: Optional[str] = None
+    reason: str = ""
+    integrity_failed: bool = False
+
+
+def offline_requested(offline: bool = False) -> bool:
+    return offline or os.environ.get("AGENTLOOM_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+
+
+def resolve_co_agenticos(explicit: Optional[str | Path] = None, *, tag: Optional[str] = None,
+                         recorded_sha256: Optional[str] = None, fetch: bool = True, offline: bool = False,
+                         trust_new: bool = False, log: Optional[Callable[[str], None]] = None) -> Resolution:
+    """The co-agenticOS tree to read packs from. First hit wins:
+
+    1. ``explicit`` (``--co-agenticos PATH``), then ``$AGENTLOOM_CO_AGENTICOS``: used exactly as it is;
+    2. the cache, for ``tag``, after re-checking its hash;
+    3. a download of ``tag`` (announced, verified), unless ``fetch`` is false or downloads are off
+       (``offline`` or ``AGENTLOOM_OFFLINE=1``).
+
+    Never raises for a missing tree: ``Resolution.path`` is ``None`` with a ``reason``, so ``doctor`` can
+    report it and ``init`` can refuse. A hash mismatch sets ``integrity_failed``: that is never ignored.
+    """
+    from agentloom import packfetch
+
+    log = log or packfetch.log_to_stderr
+    root = find_co_agenticos(explicit)
+    if root is not None:
+        return Resolution(root, "checkout", tag=pack_version(root))
+    if not tag or not packfetch.TAG_RE.match(tag):
+        return Resolution(None, "unavailable", reason=(
+            f"no co-agenticOS release to fetch (the manifest records {tag!r}); "
+            "point --co-agenticos or AGENTLOOM_CO_AGENTICOS at a checkout"))
+    expected = packfetch.PACK_HASHES.get(tag) or recorded_sha256
+    if expected is None and not trust_new:
+        return Resolution(None, "unavailable", tag=tag, reason=(
+            f"co-agenticOS {tag} is not a release this AgentLoom knows. Pass --trust-new-pack-release to "
+            "accept it on first use (its hash is then recorded in the manifest), or use a checkout"))
+    try:
+        got = packfetch.obtain(tag, expected, offline=offline_requested(offline) or not fetch, log=log)
+    except packfetch.IntegrityError as exc:
+        return Resolution(None, "unavailable", tag=tag, reason=str(exc), integrity_failed=True)
+    except packfetch.FetchError as exc:
+        return Resolution(None, "unavailable", tag=tag, reason=f"could not fetch co-agenticOS {tag}: {exc}")
+    return Resolution(got.path, got.how, tag=tag, tree_sha256=got.tree_sha256)
+
+
 def pack_dir(co_root: Path, pack_id: str) -> Path:
     directory = co_root / "domains" / pack_id
     if not directory.is_dir():
@@ -71,6 +125,9 @@ def pack_dir(co_root: Path, pack_id: str) -> Path:
 
 
 def pack_version(co_root: Path) -> str:
+    marker = co_root / ".agentloom-release"  # a tree AgentLoom fetched into its cache names its release
+    if marker.is_file():
+        return marker.read_text(encoding="utf-8").strip() or "unknown"
     try:
         done = subprocess.run(["git", "-C", str(co_root), "describe", "--tags", "--always"],
                               capture_output=True, text=True, timeout=20)

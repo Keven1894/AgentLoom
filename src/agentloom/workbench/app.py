@@ -200,7 +200,7 @@ class Instance:
         from agentloom.lifecycle import upgrade
 
         try:
-            report = upgrade(self.root, check=True, session_store=False)
+            report = upgrade(self.root, check=True, session_store=False, fetch=False)
         except Exception as exc:  # noqa: BLE001 - the panel reports it instead of failing
             return {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
         return {

@@ -6,7 +6,30 @@ cadences.
 
 ## Unreleased
 
+## 3.6.0 — 2026-12-04
+
+Packs without a second clone. `agentloom init --pack` downloads the co-agenticOS release it was published with,
+verifies it and caches it, instead of requiring you to clone co-agenticOS and point at it.
+
+### Added
+- **`init --pack` no longer needs a second clone.** Without `--co-agenticos PATH`, AgentLoom downloads the
+  co-agenticOS release it was published with (`v1.2.0`), verifies it, caches it, and reads the packs from there.
+  See `docs/guides/packs.md`.
+  - **Verified:** the SHA-256 of the extracted tree must equal the hash AgentLoom ships for that release, or the one
+    recorded in the manifest (`packs[].tree_sha256`, new). A mismatch is refused, never ignored.
+  - **Safe to unpack:** `https` from GitHub only, a time and size limit, and only `domains/` is written; a link,
+    device, absolute path, drive letter, backslash or `..` refuses the archive. The release is unpacked beside the
+    cache and renamed into place after the check, so an interrupted run leaves nothing.
+  - **Who downloads:** `init`, `upgrade` and `doctor` (announced, verified; `doctor` only fills the cache). The
+    workbench never does. `--offline` or `AGENTLOOM_OFFLINE=1` turns downloading off.
+  - **Which release:** `init` uses the one shipped, or `--co-agenticos-version vX.Y.Z`; `upgrade` and `doctor` use the
+    one in the manifest; `upgrade --co-agenticos-version` moves the instance. A release with no shipped hash needs
+    `--trust-new-pack-release`.
+  - A checkout given with `--co-agenticos` or `AGENTLOOM_CO_AGENTICOS` is used exactly as before.
+
 ### Changed
+- `agentloom doctor` on an instance with packs and no checkout now fetches the pack and reports it checked, where it
+  used to warn `packs … not checked`. Offline it still warns.
 - Docs: README and START_HERE (section 6) say how several instances share a machine and the pitfalls: the PyPI name
   `agentloom` is an unrelated project, one environment holds one version, which folder commands run in, the real
   environment overriding `.env`, the workbench port, and the git-ignored session store.

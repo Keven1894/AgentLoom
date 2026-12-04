@@ -69,7 +69,8 @@
         "properties": {
           "id": {"type": "string"},
           "source": {"type": "string"},
-          "version": {"type": "string"}
+          "version": {"type": "string"},
+          "tree_sha256": {"type": "string", "description": "SHA-256 of the pack tree that was fetched and verified; checked on every later upgrade"}
         }
       }
     },

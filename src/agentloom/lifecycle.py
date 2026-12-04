@@ -203,6 +203,7 @@ class UpgradeReport:
     retired: list[str] = field(default_factory=list)
     migrations: str = ""
     packs: str = ""
+    pack_error: bool = False  # the pack tree failed its integrity check; nothing was applied
 
     @property
     def stale(self) -> list[FileAction]:
@@ -258,12 +259,17 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
 
 
 def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
-            co_agenticos: Optional[str | Path] = None, session_store: bool = True) -> UpgradeReport:
+            co_agenticos: Optional[str | Path] = None, session_store: bool = True, fetch: bool = True,
+            offline: bool = False, trust_new: bool = False, to_version: Optional[str] = None) -> UpgradeReport:
     """Bring framework-managed files up to this AgentLoom version (see module docstring).
 
     ``session_store=False`` skips the Layer 0 migration probe, which runs a
     subprocess and opens (for SQLite, creates) the session store; the workbench
     uses it to show managed-file state without touching anything.
+
+    Packs are read from ``co_agenticos`` (or ``$AGENTLOOM_CO_AGENTICOS``), else from the release recorded in the
+    manifest: from the cache, else downloaded and verified. ``fetch=False`` (the workbench) and ``offline`` (or
+    ``AGENTLOOM_OFFLINE=1``) never download. ``to_version`` moves the instance to another release.
     """
     manifest = load_manifest(root)
     if manifest is None:
@@ -273,13 +279,19 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
            check=check, report=report)
     pack_ids = [p["id"] for p in manifest.get("packs") or []]
     co_root = None
+    resolution = None
     if pack_ids:
-        from agentloom.packs import find_co_agenticos, pack_version
+        from agentloom.packs import pack_version, resolve_co_agenticos
 
-        co_root = find_co_agenticos(co_agenticos)
+        recorded = (manifest.get("packs") or [{}])[0]
+        tag = to_version or recorded.get("version")
+        resolution = resolve_co_agenticos(
+            co_agenticos, tag=tag, fetch=fetch, offline=offline, trust_new=trust_new,
+            recorded_sha256=recorded.get("tree_sha256") if tag == recorded.get("version") else None)
+        co_root = resolution.path
         if co_root is None:
-            report.packs = (f"packs {', '.join(pack_ids)} not checked: point --co-agenticos or "
-                            "AGENTLOOM_CO_AGENTICOS at a co-agenticOS checkout")
+            report.pack_error = resolution.integrity_failed
+            report.packs = f"packs {', '.join(pack_ids)} not checked: {resolution.reason}"
         else:
             _apply(root, manifest, expected_pack_files(manifest, co_root), check=check, report=report)
             report.packs = f"packs {', '.join(pack_ids)} checked against co-agenticOS {pack_version(co_root)}"
@@ -303,6 +315,8 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
 
             for pack in manifest.get("packs") or []:
                 pack["version"] = pack_version(co_root)
+                if resolution is not None and resolution.tree_sha256:
+                    pack["tree_sha256"] = resolution.tree_sha256  # what was verified, checked on every later run
         if _runtime_version():
             fw["agentloom_runtime"] = _runtime_version()
         write_manifest(root, manifest)
@@ -412,7 +426,8 @@ def _slug(text: str) -> str:
 def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] = None,
          domain: Optional[str] = None, hosts: tuple[str, ...] = DEFAULT_HOSTS,
          layer0: str = "local", verify: bool = True, packs: tuple[str, ...] = (),
-         co_agenticos: Optional[str | Path] = None) -> InitReport:
+         co_agenticos: Optional[str | Path] = None, co_agenticos_version: Optional[str] = None,
+         offline: bool = False, trust_new: bool = False) -> InitReport:
     root = root.resolve()
     if (root / MANIFEST_RELPATH).exists():
         raise SystemExit(f"[agentloom init] {root} already has {MANIFEST_RELPATH}; use `agentloom upgrade`")
@@ -423,13 +438,19 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
         raise SystemExit(f"[agentloom init] unknown host(s) {unknown}; choose from {sorted(HOST_TARGETS)}")
 
     co_root = None
+    pack_resolution = None
     if packs:
-        from agentloom.packs import find_co_agenticos, pack_dir, pack_version
+        from agentloom.packfetch import PACK_RELEASE
+        from agentloom.packs import pack_dir, pack_version, resolve_co_agenticos
 
-        co_root = find_co_agenticos(co_agenticos)
+        # Resolved before anything is written: a failed download leaves no half-made instance.
+        pack_resolution = resolve_co_agenticos(co_agenticos, tag=co_agenticos_version or PACK_RELEASE,
+                                               offline=offline, trust_new=trust_new)
+        co_root = pack_resolution.path
         if co_root is None:
-            raise SystemExit("[agentloom init] --pack needs a co-agenticOS checkout: "
-                             "--co-agenticos PATH or AGENTLOOM_CO_AGENTICOS")
+            raise SystemExit(f"[agentloom init] --pack needs a co-agenticOS tree and none could be obtained: "
+                             f"{pack_resolution.reason}. Or give --co-agenticos PATH (or AGENTLOOM_CO_AGENTICOS) "
+                             "an extracted release")
         for pack_id in packs:
             pack_dir(co_root, pack_id)  # refuse an unknown or unrestructured pack before writing anything
 
@@ -476,8 +497,10 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
         "managed_files": {},
     }
     if packs:
-        manifest["packs"] = [{"id": p, "source": "co-agenticOS", "version": pack_version(co_root)}
-                             for p in packs]
+        manifest["packs"] = [
+            {"id": p, "source": "co-agenticOS", "version": pack_version(co_root),
+             **({"tree_sha256": pack_resolution.tree_sha256} if pack_resolution and pack_resolution.tree_sha256 else {})}
+            for p in packs]
     write_manifest(root, manifest)
     report.created.append(str(MANIFEST_RELPATH).replace("\\", "/"))
 
@@ -527,7 +550,7 @@ def run_checks(root: Path) -> list[tuple[str, str, str]]:
     return out
 
 
-def doctor(root: Path, co_agenticos: Optional[str | Path] = None) -> list[tuple[str, str, str]]:
+def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool = False) -> list[tuple[str, str, str]]:
     checks: list[tuple[str, str, str]] = []
     try:
         manifest = load_manifest(root)
@@ -551,9 +574,10 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None) -> list[tuple[
     checks.append(("graphs", "fail" if missing else "ok",
                    "missing: " + ", ".join(missing) if missing else f"{kg_dir}"))
 
-    report = upgrade(root, check=True, co_agenticos=co_agenticos)
+    report = upgrade(root, check=True, co_agenticos=co_agenticos, offline=offline)
     if report.packs:
-        checks.append(("packs", "warn" if "not checked" in report.packs else "ok", report.packs))
+        state = "fail" if report.pack_error else ("warn" if "not checked" in report.packs else "ok")
+        checks.append(("packs", state, report.packs))
     if report.conflicts:
         checks.append(("managed files", "warn", "edited by the instance and changed upstream: "
                        + ", ".join(a.path for a in report.conflicts)))

@@ -7,7 +7,7 @@
     "domain": "framework"
   },
   "framework": {
-    "agentloom": "3.5.3",
+    "agentloom": "3.6.0",
     "agentloom_runtime": "0.7.1"
   },
   "template": {
