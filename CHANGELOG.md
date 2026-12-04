@@ -6,6 +6,14 @@ cadences.
 
 ## Unreleased
 
+### Changed
+- `pyproject.toml` declares the licence as the SPDX string `license = "MIT"` (build requirement
+  `setuptools>=77`). The old table form is deprecated and setuptools stops accepting it on 2027-02-18.
+- This repository's own manifest (`.agentloom/instance.json`) records the framework versions it runs.
+  It said 3.1.0, so `agentloom doctor` run here warned.
+- README: the setup note no longer says `init` is still to come, and the worked-instance paragraph
+  leads with the reference instance.
+
 ## 3.5.2 — 2026-12-04
 
 ### Fixed
