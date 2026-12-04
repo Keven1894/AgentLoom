@@ -81,7 +81,8 @@
         "required": ["id"],
         "additionalProperties": false,
         "properties": {
-          "id": {"type": "string"},
+          "id": {"type": "string", "description": "The sharer's id for the skill (receipts and ledgers use it)"},
+          "local_id": {"type": "string", "description": "The id in this instance, when the sharer's id does not fit its roles"},
           "version": {"type": "string"},
           "source": {"type": "string"},
           "installed": {"type": "string"},

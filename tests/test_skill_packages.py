@@ -277,3 +277,47 @@ def test_cli_round_trip(pair, tmp_path, capsys):
     assert cli.main(["ledger", "list", "--root", str(a)]) == 0
     assert "complete" in capsys.readouterr().out
     assert cli.main(["export", "skill:domain:nope", "--version", "1.0.0", "--out", str(out), "--root", str(a)]) == 1
+
+
+FOREIGN = SKILL.replace("skill:domain:figure-check", "skill:development:figure-check").replace(
+    "audience: domain", "audience: builder")
+
+
+def test_a_category_style_id_is_installed_under_the_receivers_role(tmp_path):
+    """One instance names skills by category (skill:development:x), another by role
+    (skill:builder:x): install gives the skill a local id and keeps the sharer's id."""
+    a = make_instance(tmp_path / "sharer", "sharer")
+    b = make_instance(tmp_path / "receiver", "receiver")
+    src = a / "agents/skills/development/figure-check.md"
+    src.parent.mkdir(parents=True)
+    src.write_text(FOREIGN.replace("{extra}", ""), encoding="utf-8")
+    (a / pkg.QUIZ_DIR).mkdir(parents=True, exist_ok=True)
+    (a / pkg.QUIZ_DIR / "figure-check.json").write_text(json.dumps(QUIZ), encoding="utf-8")
+    foreign_id = "skill:development:figure-check"
+    pkg.export(a, foreign_id, "1.0.0", tmp_path / "out")
+
+    res = pkg.install(b, tmp_path / "out/figure-check", accepted_by="Dana")
+    assert res.path == "agents/skills/builder/figure-check.md"
+    text = (b / res.path).read_text(encoding="utf-8")
+    assert "id: skill:builder:figure-check" in text and f"source_id: {foreign_id}" in text
+    entry = load_manifest(b)["skill_packages"][0]
+    assert entry["id"] == foreign_id and entry["local_id"] == "skill:builder:figure-check"
+    assert not [e for e in errors(b) if "figure-check" in e[1]]
+
+    for asked in (foreign_id, "skill:builder:figure-check"):  # either id finds it
+        assert pkg.questions(b, asked) == [q["question"] for q in QUIZ["questions"]]
+    _, data = pkg.receipt(b, "skill:builder:figure-check", GOOD_ANSWERS, answered_by="x")
+    assert data["id"] == foreign_id and data["passed"]
+    assert pkg.share_complete(pkg.ledger_record(a, data))  # the sharer's ledger matches its own id
+
+    _, gone = pkg.uninstall(b, "skill:builder:figure-check")
+    graph = json.loads((b / "agents/knowledge-graphs/builder-skills-graph.json").read_text(encoding="utf-8"))
+    assert gone["id"] == foreign_id and not any(n.get("id") == "skill:builder:figure-check" for n in graph["skills"])
+
+
+def test_refusals_name_the_whole_reference(tmp_path):
+    a = make_instance(tmp_path / "a", "a")
+    add_skill(a, extra="Follows behavior:builder:notebook-editing here.", quiz=None)
+    with pytest.raises(pkg.PackageError) as exc:
+        pkg.export(a, SKILL_ID, "1.0.0", tmp_path / "out")
+    assert "behavior:builder:notebook-editing" in str(exc.value) and "share-skill procedure" in str(exc.value)

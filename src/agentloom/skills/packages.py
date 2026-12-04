@@ -75,7 +75,7 @@ SECRET_RES = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"(?i)\b(?:password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*['\"]?(?![<{$*])[^\s'\"<>{}`]{8,}"),
 ]
-BEHAVIOR_RES = [re.compile(r"\bbehavior:[a-z]"), re.compile(r"\]\([^)]*behaviors/")]
+BEHAVIOR_RES = [re.compile(r"\bbehavior:[a-z][\w:-]*"), re.compile(r"\]\([^)]*behaviors/[^)]*\)")]
 _LINK_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 _REF_LINK_RE = re.compile(r"^(\s*\[[^\]]+\]:\s*)(\S+)", re.M)
 
@@ -293,7 +293,7 @@ def build_package(root: Path, skill_id: str, version: str, *, link_base: Optiona
     problems += scan_text(text)
     quiz = _load_json(quiz_path(root, sf.name), None)
     if quiz is None:
-        problems.append(f"no quiz: write {(QUIZ_DIR / (sf.name + '.json')).as_posix()} (see the export-skill procedure)")
+        problems.append(f"no quiz: write {(QUIZ_DIR / (sf.name + '.json')).as_posix()} (see the share-skill procedure)")
     else:
         problems += [f"quiz: {p}" for p in check_quiz(quiz, sf.description + "\n" + sf.body)]
     if problems:
@@ -384,7 +384,31 @@ class InstallResult:
 
 
 def _entry(manifest: dict, skill_id: str) -> Optional[dict]:
-    return next((p for p in manifest.get("skill_packages") or [] if p.get("id") == skill_id), None)
+    """The installed package, by the sharer's id or by the id it has in this instance."""
+    return next((p for p in manifest.get("skill_packages") or []
+                 if skill_id in (p.get("id"), p.get("local_id"))), None)
+
+
+def local_identity(reg, skill_id: str, name: str, meta: dict) -> tuple[str, str]:
+    """``(role, id in this instance)`` for a shared skill.
+
+    Instances name skills differently: one puts the role in the id
+    (``skill:builder:x``), another a category (``skill:development:x``). A package
+    whose id fits one of this instance's roles keeps it. Otherwise the skill takes
+    the role its ``audience`` names (``domain``, or ``builder`` for builder and
+    both) and the id ``skill:<role>:<name>``; the sharer's id is kept as
+    ``source_id`` and in the manifest, so receipts still match the sharer's ledger.
+    """
+    role = reg.role_of_id(skill_id)
+    if role is not None and role in reg.config.graphs:
+        return role, skill_id
+    audience = str(meta.get("audience") or "")
+    role = "domain" if audience == "domain" else "builder"
+    local_id = f"skill:{role}:{name}"
+    if role not in reg.config.graphs or not re.match(reg.config.id_regex(role), local_id):
+        raise PackageError(f"{skill_id} fits none of this instance's skill roles ({sorted(reg.config.graphs)}), "
+                           f"and {local_id} does not fit its id pattern either")
+    return role, local_id
 
 
 def install(root: Path, package_dir: Path, *, accepted_by: str, force: bool = False) -> InstallResult:
@@ -398,19 +422,20 @@ def install(root: Path, package_dir: Path, *, accepted_by: str, force: bool = Fa
     manifest = _manifest(root)
     reg = _registry(root)
     skill_id, name, version = package["id"], package["name"], package["version"]
-    role = reg.role_of_id(skill_id)
-    if role is None or role not in reg.config.graphs:
-        raise PackageError(f"{skill_id} matches none of this instance's skill roles ({sorted(reg.config.graphs)})")
     fm, body = split_frontmatter(text)
     meta = dict(fm["metadata"])
+    role, local_id = local_identity(reg, skill_id, name, meta)
     folder = role if reg.config.folder_is == "role" else str(meta.get("category") or role)
     rel = f"{reg.config.skills_dir}/{folder}/{name}.md"
+    if local_id != skill_id:
+        meta["id"] = local_id
+        meta["source_id"] = skill_id  # the sharer's id; the ledger and receipts use it
     meta.update({"shared_from": package["source"]["instance"], "package_version": version})
     content = dump_frontmatter({"name": name, "description": fm["description"], "metadata": meta}) + body
 
     entry = _entry(manifest, skill_id)
     if entry is None:
-        clash = [f.path for f in reg.files if f.path != rel and (f.id == skill_id or f.name == name)]
+        clash = [f.path for f in reg.files if f.path != rel and (f.id in (skill_id, local_id) or f.name == name)]
         if (root / rel).exists() or clash:
             raise PackageError(f"this instance already has a skill {name!r} / {skill_id} "
                                f"({', '.join(clash) or rel}) that was not installed from a package")
@@ -442,6 +467,8 @@ def install(root: Path, package_dir: Path, *, accepted_by: str, force: bool = Fa
     record = {"id": skill_id, "version": version, "source": package["source"]["instance"],
               "installed": _now(), "accepted_by": accepted_by.strip(), "path": rel,
               "sha256": _sha(content), "quiz": "pending"}
+    if local_id != skill_id:
+        record["local_id"] = local_id
     packages = [p for p in manifest.get("skill_packages") or [] if p.get("id") != skill_id]
     manifest["skill_packages"] = packages + [record]
     write_manifest(root, manifest)
@@ -488,7 +515,7 @@ def receipt(root: Path, skill_id: str, answers_text: str, *, answered_by: str) -
     earlier = _load_json(path, {})
     data = {
         "format": RECEIPT_FORMAT, "event": "installed",
-        "id": skill_id, "name": name, "version": entry["version"],
+        "id": entry["id"], "name": name, "version": entry["version"],
         "package_sha256": package["files"][SKILL_FILE],
         "source": package["source"]["instance"],
         "recipient": manifest["instance"]["id"],
@@ -530,12 +557,12 @@ def uninstall(root: Path, skill_id: str, *, force: bool = False) -> tuple[Path, 
     package = _load_json(root / PACKAGES_DIR / name / PACKAGE_FILE, {}) or {}
     if target.is_file():
         target.unlink()
-    _remove_node(root, skill_id)
+    _remove_node(root, entry.get("local_id") or entry["id"])
     shutil.rmtree(root / PACKAGES_DIR / name, ignore_errors=True)
-    manifest["skill_packages"] = [p for p in manifest.get("skill_packages") or [] if p.get("id") != skill_id]
+    manifest["skill_packages"] = [p for p in manifest.get("skill_packages") or [] if p.get("id") != entry["id"]]
     write_manifest(root, manifest)
     _sync(root)
-    data = {"format": RECEIPT_FORMAT, "event": "uninstalled", "id": skill_id, "name": name,
+    data = {"format": RECEIPT_FORMAT, "event": "uninstalled", "id": entry["id"], "name": name,
             "version": entry["version"], "package_sha256": (package.get("files") or {}).get(SKILL_FILE),
             "source": entry.get("source"), "recipient": manifest["instance"]["id"], "uninstalled": _now()}
     path = root / RECEIPTS_DIR / f"{name}-{entry['version']}-uninstalled.json"

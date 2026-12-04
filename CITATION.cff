@@ -21,9 +21,9 @@ abstract: >
   positions the framework for trustworthy agentic AI in production settings.
   Patterns were generalized from production research data lifecycle management at an
   academic library (EnviStor); public releases are framework-only and domain-neutral.
-version: "3.5.0"
-date-released: 2026-12-03
-doi: 10.5281/zenodo.24815410
+version: "3.5.1"
+date-released: 2026-12-04
+doi: 10.5281/zenodo.17561540
 license: MIT
 repository-code: "https://github.com/Keven1894/AgentLoom"
 url: "https://keven1894.github.io/AgentLoom/"
