@@ -225,7 +225,7 @@ Full narrative: [dual-helix-clarification.md](docs/dual-helix-clarification.md) 
   year = {2026},
   version = {3.6.0},
   url = {https://github.com/Keven1894/AgentLoom},
-  doi = {10.5281/zenodo.17561540}
+  doi = {10.5281/zenodo.24848494}
 }
 ```
 
