@@ -104,6 +104,12 @@ and its skills, mapped to the skill contract.
 `agentloom upgrade` keeps framework-managed files current without overwriting edited ones;
 `agentloom doctor` checks the whole instance. See [Start here](docs/guides/START_HERE.md).
 
+**Several instances on one machine:** each instance is a folder, so they coexist. Install from the release
+archive, **not `pip install agentloom`** (that PyPI name is an unrelated project), give instances their own
+virtual environment, run commands inside the instance's folder, and keep `AGENTLOOM_*` and `DATABASE_URL` out of
+the system environment: the real environment overrides each instance's `.env`.
+See [START_HERE, section 6](docs/guides/START_HERE.md#6-running-more-than-one-instance-on-a-machine).
+
 **Instance manifest.** Run the tools inside your repository and they check *your*
 graphs once it has a `.agentloom/instance.json`: `agentloom adopt --write` creates
 one for an existing repository, recording graph file names that differ from the
