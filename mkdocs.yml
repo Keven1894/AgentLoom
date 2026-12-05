@@ -1,0 +1,80 @@
+site_name: AgentLoom User Manual
+site_description: Role-routed user manual for building, governing, and operating AI agents with AgentLoom.
+site_url: https://keven1894.github.io/AgentLoom/
+repo_name: Keven1894/AgentLoom
+repo_url: https://github.com/Keven1894/AgentLoom
+
+docs_dir: docs
+site_dir: site
+
+# Keep the standalone landing page (docs/index.html) out of MkDocs; the Pages
+# workflow copies it back to site/ root so / serves the landing page and /manual/
+# serves this searchable Material documentation site.
+exclude_docs: |
+  index.html
+  style.css
+  .nojekyll
+  DISCUSSION_TEMPLATE.md
+  ideas-and-discussions/
+  releases/
+
+theme:
+  name: material
+  features:
+    - navigation.instant
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+
+nav:
+  - User Manual:
+      - Start Here & Role Navigator: manual/README.md
+      - "1. 15-Minute Quickstart": manual/01-quickstart.md
+      - "2. Local Workbench (agentloom ui)": manual/02-workbench.md
+      - "7. Evaluation, Citation, Troubleshooting & CLI": manual/07-reference-and-troubleshooting.md
+  - Guides:
+      - Start Here Card: guides/START_HERE.md
+      - Local Workbench Details: guides/workbench.md
+      - Domain Packs: guides/packs.md
+      - Skill Sharing: guides/skill-sharing.md
+      - co-agenticOS Integration: guides/co-agenticOS-integration-guide.md
+      - Workshop Snapshot: guides/workshop-snapshot.md
+  - Architecture & Protocols:
+      - AgentLoom Architecture: builder/architecture/agentloom-architecture.md
+      - Memory & Retrieval: builder/architecture/memory-and-retrieval.md
+      - Host Rule Projection: builder/architecture/host-rule-projection.md
+      - Skill Contract: builder/concepts/skill-contract.md
+      - Propose–Review Protocol: builder/protocols/propose-review-protocol.md
+      - Execution Boundaries: builder/execution/README.md
+  - Case Studies:
+      - EnviStor / Envita: case-studies/envistor.md
+      - Dataverse DIVA: case-studies/dataverse-diva.md
