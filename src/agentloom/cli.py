@@ -21,6 +21,12 @@
     agentloom doctor [--root DIR]
         Manifest, framework versions, graphs, managed files, session store, validators.
 
+    agentloom cite [--format bibtex|apa|methods] [--root DIR]
+        How to cite what this instance uses: AgentLoom, agentloom-runtime and the co-agenticOS
+        release of each installed pack, at the versions in use, with their DOIs. bibtex (default)
+        prints one entry each; apa prints references; methods prints one sentence for a Methods
+        section. Works anywhere, with or without an instance. Notes go to stderr.
+
     agentloom ui [--root DIR] [--port 8760] [--no-browser]
         The workbench: a local, read-only page for the instance (overview, knowledge
         graph and table, proposals, timeline, skills, plans, evaluations, docs,
@@ -298,6 +304,21 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return _print_checks(doctor(_root(args), co_agenticos=args.co_agenticos, offline=args.offline))
 
 
+def cmd_cite(args: argparse.Namespace) -> int:
+    from agentloom import cite
+
+    try:
+        manifest = load_manifest(_root(args))
+    except ManifestError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    citations = cite.for_instance(manifest)
+    print(cite.render(citations, args.format))
+    for note in cite.notes(citations):
+        print(f"[agentloom cite] note: {note}", file=sys.stderr)
+    return 0
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     from agentloom.workbench import serve
 
@@ -361,6 +382,12 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_doc.add_argument("--offline", action="store_true",
                      help="never download a co-agenticOS release (also AGENTLOOM_OFFLINE=1)")
     p_doc.set_defaults(func=cmd_doctor)
+
+    p_cite = sub.add_parser("cite", help="how to cite AgentLoom and the parts this instance uses (BibTeX, APA, Methods)")
+    p_cite.add_argument("--format", choices=["bibtex", "apa", "methods"], default="bibtex",
+                        help="bibtex entries (default), APA references, or one Methods sentence")
+    p_cite.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_cite.set_defaults(func=cmd_cite)
 
     p_ui = sub.add_parser("ui", help="open the workbench (local, read-only) in a browser")
     p_ui.add_argument("--root", help="instance root (default: as the tools resolve it)")

@@ -38,7 +38,7 @@ shows its links:
 
 | Panel | Shows | Reads |
 |---|---|---|
-| Overview | Instance, framework versions (recorded and installed), editors, packs, every declared graph, managed-file state; validators on a button | `.agentloom/instance.json`, the graphs, `agentloom upgrade --check` |
+| Overview | Instance, framework versions (recorded and installed), editors, packs, **Cite** (BibTeX, APA and a Methods sentence, each with a Copy button), every declared graph, managed-file state; validators on a button | `.agentloom/instance.json`, the graphs, `agentloom upgrade --check`, the DOI table in `agentloom.cite` |
 | Knowledge graph | Graph and table views of every declared graph, filters, each node's links; `#graph/<id>` and `#table/<id>` links | Graph files named by the manifest |
 | Proposals | Pending proposals with their justification and the commands to dry-run, accept or reject | `<kg dir>/proposals/` |
 | Timeline | Every UPDATE_LOG, newest first | `<kg dir>/proposals/UPDATE_LOG_*.md` |

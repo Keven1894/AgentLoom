@@ -17,6 +17,19 @@ Before contributing, understand that this project consists of two complementary 
 
 ---
 
+## After a release (maintainers)
+
+Zenodo assigns a release's DOI only once the release is archived, so a release cannot contain its own DOI. The
+citation PR that follows each release records it:
+
+1. Find the new version's DOI on Zenodo and run `python scripts/verify_cite_table.py`; it prints the line to add.
+2. Add that line to `VERSION_DOIS` in `src/agentloom/cite.py`, so `agentloom cite` gives the version its own DOI.
+3. Set `doi:` in `CITATION.cff`, and the DOI in the README BibTeX, `docs/guides/START_HERE.md` and `docs/index.html`.
+4. Run `scripts/verify_cite_table.py` again (it must print "the table matches Zenodo") and the tests;
+   `tests/test_cite.py` fails if `CITATION.cff` and the table disagree.
+
+---
+
 ## Public release hygiene (maintainers)
 
 Before any push to the public GitHub repos (`AgentLoom`, `agentloom-runtime`,

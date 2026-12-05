@@ -6,6 +6,16 @@ cadences.
 
 ## Unreleased
 
+### Added
+- **`agentloom cite`: how to cite what you use.** Prints BibTeX (default), APA references or one Methods sentence for
+  AgentLoom, agentloom-runtime and the co-agenticOS release of each installed pack, at the versions in use, each with its
+  own Zenodo DOI. It works in any directory, with or without an instance. A version with no DOI yet falls back to the
+  concept DOI, and the note about it goes to stderr, so the text on stdout can be pasted as it is.
+- **Copy Citation in the workbench.** The Overview has a **Cite** section with a button for each format; it shows the
+  same text, from `/api/cite`.
+- `scripts/verify_cite_table.py` checks the DOI table (`agentloom.cite.VERSION_DOIS`) against Zenodo and prints the line
+  to add for a new release. `tests/test_cite.py` checks the table against `CITATION.cff` on every run.
+
 ## 3.6.0 — 2026-12-04
 
 Packs without a second clone. `agentloom init --pack` downloads the co-agenticOS release it was published with,
