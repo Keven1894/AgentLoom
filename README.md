@@ -235,7 +235,7 @@ The workbench's Overview has the same text behind **Copy** buttons. To cite the 
   year = {2026},
   version = {3.7.0},
   url = {https://github.com/Keven1894/AgentLoom},
-  doi = {10.5281/zenodo.17561540}
+  doi = {10.5281/zenodo.24853417}
 }
 ```
 
