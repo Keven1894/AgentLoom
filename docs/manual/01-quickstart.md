@@ -156,6 +156,6 @@ For a timed, step-by-step Cursor walkthrough, see [First run with Cursor](https:
 ## Where to Go Next
 
 - **Prefer a browser over an IDE?** Continue to [Module 2: Using the Local Workbench](02-workbench.md).
+- **Ready to build graphs, share skills, or run upgrades?** Read [Module 3: Building & Governing Your Agent](03-building-and-governing.md).
+- **Working across multiple machines or tuning retrieval?** Read [Module 4: Working Sessions & Four-Tier Retrieval](04-memory-and-retrieval.md).
 - **Hit an install or `doctor` error?** Jump to [Module 7: Troubleshooting](07-reference-and-troubleshooting.md#3-troubleshooting--self-diagnosis).
-- **Ready to share skills or customize packs?** See [Skill Sharing Guide](../guides/skill-sharing.md) and [Packs Guide](../guides/packs.md).
-- **Running more than one instance on one machine?** Read [START_HERE §6](../guides/START_HERE.md#6-running-more-than-one-instance-on-a-machine).

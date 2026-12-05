@@ -60,6 +60,10 @@ nav:
       - Start Here & Role Navigator: manual/README.md
       - "1. 15-Minute Quickstart": manual/01-quickstart.md
       - "2. Local Workbench (agentloom ui)": manual/02-workbench.md
+      - "3. Building & Governing Your Agent": manual/03-building-and-governing.md
+      - "4. Working Sessions & Retrieval": manual/04-memory-and-retrieval.md
+      - "5. Governance & Domain Packs": manual/05-governance-and-packs.md
+      - "6. Developer API & Operations": manual/06-developer-and-ops.md
       - "7. Evaluation, Citation, Troubleshooting & CLI": manual/07-reference-and-troubleshooting.md
   - Guides:
       - Start Here Card: guides/START_HERE.md

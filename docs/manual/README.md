@@ -1,8 +1,6 @@
 # AgentLoom User Manual
 
-Welcome to the **AgentLoom User Manual** — the single entry point for using, building, governing, extending, and operating AI agents built with the AgentLoom family.
-
-> **Manual status (Wave 1):** Modules **M0** (this page), **M1** (Quickstart), **M2** (Local Workbench), and **M7** (Citation, Troubleshooting & CLI Reference) are live. Modules **M3–M6** (Building & Governing, Memory & Retrieval, Governance & Domain Packs, Developer & Ops) follow in Waves 2–3; links to the current deep-dive guides are provided in the table below.
+Welcome to the **AgentLoom User Manual** — the single entry point for using, building, governing, extending, and operating AI agents built with the AgentLoom family. All eight modules (**M0–M7**) are live below.
 
 ---
 
@@ -31,15 +29,15 @@ Welcome to the **AgentLoom User Manual** — the single entry point for using, b
 
 You do **not** need to read this manual cover to cover. Pick the row that matches your role and follow its reading path:
 
-| Role | Typical User | Your Goal | Start Here |
+| Role | Typical User | Your Goal | Reading Path |
 |---|---|---|---|
-| **End User / Domain Practitioner** | Researcher, analyst, student, data curator | Get running in 15 min, work with a paired coding agent, inspect work in a browser without writing Python | [M1 Quickstart](01-quickstart.md) → [M2 Local Workbench](02-workbench.md) → [M7 Troubleshooting](07-reference-and-troubleshooting.md#3-troubleshooting--self-diagnosis) |
-| **PI / Team Lead / Reviewer** | Faculty PI, project manager, QA lead *(browser-only, no IDE)* | Review KG proposals, act as named acceptor for shared skills, check team operations and citations | [M2 Local Workbench](02-workbench.md) → [M7 Citation Guide](07-reference-and-troubleshooting.md#2-citing-agentloom-in-publications) · *Deep dive:* [Propose–Review Protocol](../builder/protocols/propose-review-protocol.md) |
-| **Agent Builder / Knowledge Steward** | Lab member building & maintaining an instance | Initialize an instance with `--pack`, maintain graphs & skills, share skills, run `upgrade` / `doctor` | [M1 Quickstart](01-quickstart.md) → [M2 Local Workbench](02-workbench.md) → *Deep dives (Wave 2 M3):* [Packs](../guides/packs.md), [Skill Sharing](../guides/skill-sharing.md), [Skill Contract](../builder/concepts/skill-contract.md) |
-| **Software & Runtime Developer** | Python developer extending tools or integrating `agentloom-runtime` | Call runtime APIs (federated/deep retrieval, `EffectGate`, `service`), add MCP tools or custom validators | [M1 Quickstart](01-quickstart.md) → [M7 CLI Reference](07-reference-and-troubleshooting.md#4-cli--configuration-quick-reference) → *Deep dives (Wave 3 M4/M6):* [Memory & Retrieval](../builder/architecture/memory-and-retrieval.md), [Validator Guide](../builder/concepts/validator-authoring-guide.md) |
-| **Deployment / DevOps / Security Engineer** | Systems admin, IT or cloud engineer | Migrate SQLite → MySQL, host Session Service, manage tokens, roll out `observe → enforce`, harden public endpoints | [M7 Troubleshooting](07-reference-and-troubleshooting.md#3-troubleshooting--self-diagnosis) → *Deep dives (Wave 3 M6):* [Execution Boundaries](../builder/execution/README.md), [Service Shell](https://github.com/Keven1894/agentloom-runtime/blob/main/docs/service/service-shell.md) |
-| **Domain Pack Author** | Discipline expert packaging field rules & skills | Author a new pack in `co-agenticOS` with governance placements, skills, and rubrics | [M1 Quickstart](01-quickstart.md) → *Deep dives (Wave 2 M5):* [Packs Guide](../guides/packs.md), [co-agenticOS Integration](../guides/co-agenticOS-integration-guide.md) |
-| **Evaluator / Academic Researcher** | Peer reviewer, benchmark reproducer, paper author | Inspect evidence levels, reproduce claims, cite exact Zenodo DOIs | [M7 Citation & Evidence](07-reference-and-troubleshooting.md) → [EnviStor Case Study](../case-studies/envistor.md) |
+| **End User / Domain Practitioner** | Researcher, analyst, student, data curator | Get running in 15 min, work with a paired coding agent, inspect work in a browser without writing Python | [M1 Quickstart](01-quickstart.md) → [M2 Local Workbench](02-workbench.md) → [M4 Sessions (§1)](04-memory-and-retrieval.md#1-daily-layer-0-workflows-cross-machine-cross-ide-continuity) → [M7 Troubleshooting](07-reference-and-troubleshooting.md#3-troubleshooting--self-diagnosis) |
+| **PI / Team Lead / Reviewer** | Faculty PI, project manager, QA lead *(browser-only, no IDE)* | Review KG proposals, act as named acceptor for shared skills, check team operations and citations | [M2 Local Workbench](02-workbench.md) → [M5 Governance & PI Playbook](05-governance-and-packs.md) → [M7 Citation Guide](07-reference-and-troubleshooting.md#2-citing-agentloom-in-publications) |
+| **Agent Builder / Knowledge Steward** | Lab member building & maintaining an instance | Initialize an instance with `--pack`, maintain graphs & skills, share skills, run `upgrade` / `doctor` | [M1 Quickstart](01-quickstart.md) → [M2 Local Workbench](02-workbench.md) → [M3 Building & Governing](03-building-and-governing.md) → [M5 Domain Packs](05-governance-and-packs.md#3-using-domain-packs---pack) |
+| **Software & Runtime Developer** | Python developer extending tools or integrating `agentloom-runtime` | Call runtime APIs (federated/deep retrieval, `EffectGate`, `service`), add MCP tools or custom validators | [M1 Quickstart](01-quickstart.md) → [M4 Memory & Retrieval](04-memory-and-retrieval.md) → [M6 Developer Handbook (Part A)](06-developer-and-ops.md#part-a--developer-handbook) → [M7 CLI Reference](07-reference-and-troubleshooting.md#4-cli--configuration-quick-reference) |
+| **Deployment / DevOps / Security Engineer** | Systems admin, IT or cloud engineer | Migrate SQLite → MySQL, host Session Service, manage tokens, roll out `observe → enforce`, harden public endpoints | [M4 Storage Backends (§2)](04-memory-and-retrieval.md#2-choosing-your-layer-0-storage-backend) → [M6 Operations (Part B)](06-developer-and-ops.md#part-b--deployment--security-operations) → [M7 Troubleshooting](07-reference-and-troubleshooting.md#3-troubleshooting--self-diagnosis) |
+| **Domain Pack Author** | Discipline expert packaging field rules & skills | Author a new pack in `co-agenticOS` with governance placements, skills, and rubrics | [M3 Skill Contract (§3)](03-building-and-governing.md#3-authoring-skills-under-the-skill-contract) → [M5 Authoring a Domain Pack (§4)](05-governance-and-packs.md#4-authoring-a-new-domain-pack-in-co-agenticos) |
+| **Evaluator / Academic Researcher** | Peer reviewer, benchmark reproducer, paper author | Inspect evidence levels, reproduce claims, cite exact Zenodo DOIs | [M7 Citation & Evidence](07-reference-and-troubleshooting.md) → [M5 Governance](05-governance-and-packs.md) → [EnviStor Case Study](../case-studies/envistor.md) |
 
 > **Human Manual vs. Agent Instructions:** This manual is written for *people*. Your coding agent reads machine-oriented files instead: `AGENTS.md` (and editor-specific rules generated by `agentloom-hostrules`), `agents/skills/`, and `agents/knowledge-graphs/`. Do not paste long manual prose into your agent's bootstrap file.
 
@@ -73,13 +71,13 @@ You do **not** need to read this manual cover to cover. Pick the row that matche
 
 ## 5. Manual Modules Index
 
-| Module | File | Status |
+| Module | File | Covers |
 |---|---|---|
-| **M0** | [Start Here & Role Navigator](README.md) | Live (Wave 1) |
-| **M1** | [15-Minute Quickstart](01-quickstart.md) | Live (Wave 1) |
-| **M2** | [Using the Local Workbench (`agentloom ui`)](02-workbench.md) | Live (Wave 1) |
-| **M3** | Building & Governing Your Agent *(Graphs, Skills, Sharing, Upgrades)* | Planned (Wave 2) — see [Skill Sharing](../guides/skill-sharing.md) & [Packs](../guides/packs.md) |
-| **M4** | Working Sessions & Four-Tier Retrieval | Planned (Wave 3) — see [Memory & Retrieval](../builder/architecture/memory-and-retrieval.md) |
-| **M5** | Governance, Supervision & Domain Packs | Planned (Wave 2) — see [co-agenticOS Integration](../guides/co-agenticOS-integration-guide.md) |
-| **M6** | Developer API & Production Operations | Planned (Wave 3) — see [Execution Boundaries](../builder/execution/README.md) |
-| **M7** | [Evaluation, Citation, Troubleshooting & CLI Reference](07-reference-and-troubleshooting.md) | Live (Wave 1 core) |
+| **M0** | [Start Here & Role Navigator](README.md) | Ecosystem map, 7-role reading guide, glossary, first-day pitfalls |
+| **M1** | [15-Minute Quickstart](01-quickstart.md) | Reference instance clone, `agentloom init --pack`, first IDE session |
+| **M2** | [Using the Local Workbench (`agentloom ui`)](02-workbench.md) | Browser-only workflow (Modes A/B/C), PI/reviewer guide |
+| **M3** | [Building & Governing Your Agent](03-building-and-governing.md) | Instance manifest, 3-Track KG propose–review, skills contract, C1 sharing, `upgrade` |
+| **M4** | [Working Sessions & Four-Tier Retrieval](04-memory-and-retrieval.md) | Layer 0 multi-machine lanes, SQLite/MySQL/Session Service, KG/Tier 2–3 sync, federated & deep retrieval |
+| **M5** | [Governance, Supervision & Domain Packs](05-governance-and-packs.md) | 5 principles, PI playbook, using & authoring `co-agenticOS` packs, external service descriptors |
+| **M6** | [Developer API & Production Operations](06-developer-and-ops.md) | `agentloom_runtime` APIs, `agentloom-server`, `EffectGate`, MySQL migration, security hardening |
+| **M7** | [Evaluation, Citation, Troubleshooting & CLI Reference](07-reference-and-troubleshooting.md) | Evidence labels, `agentloom cite`, `doctor` troubleshooting matrix, full CLI quick reference |
