@@ -218,6 +218,16 @@ Full narrative: [dual-helix-clarification.md](docs/dual-helix-clarification.md) 
 
 ## Citation
 
+To cite exactly the versions you run, including the runtime and the packs, with their own DOIs:
+
+```bash
+agentloom cite                    # BibTeX
+agentloom cite --format apa       # references
+agentloom cite --format methods   # one sentence for a Methods section
+```
+
+The workbench's Overview has the same text behind **Copy** buttons. To cite the framework alone:
+
 ```bibtex
 @software{guan2026agentloom,
   author = {Guan, Boyuan (Keven)},

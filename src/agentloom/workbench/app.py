@@ -1,7 +1,7 @@
 """The AgentLoom workbench: a local, read-only view of one instance.
 
 ``agentloom ui`` serves it on ``127.0.0.1:8760``. Panels: Overview, Knowledge
-graph (graph and table), Proposals, Timeline (W1); Skills, Plans, Evaluations and
+graph (graph and table), Proposals, Timeline (W1; the Overview also offers Copy Citation); Skills, Plans, Evaluations and
 Docs (W2, ``agentloom.workbench.content``); Sessions and Transcripts (W3,
 ``agentloom.workbench.sessions``, through agentloom-runtime).
 
@@ -193,6 +193,13 @@ class Instance:
             "managed_files": self.managed_files(manifest),
         }
 
+    def cite(self) -> dict[str, Any]:
+        """How to cite what this instance uses (the same text as ``agentloom cite``)."""
+        from agentloom import cite
+
+        manifest, _ = self.manifest()
+        return cite.as_dict(cite.for_instance(manifest))
+
     def managed_files(self, manifest: Optional[dict[str, Any]]) -> dict[str, Any]:
         """The ``agentloom upgrade --check`` result, without touching the session store."""
         if manifest is None:
@@ -332,6 +339,10 @@ def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
     @app.get("/api/overview")
     def overview() -> dict:
         return inst.overview()
+
+    @app.get("/api/cite")
+    def cite() -> dict:
+        return inst.cite()
 
     @app.get("/api/checks")
     def checks() -> list[dict[str, str]]:

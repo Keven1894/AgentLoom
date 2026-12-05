@@ -79,6 +79,32 @@ function checksBlock() {
     'They read the instance and change nothing.'), button, out);
 }
 
+function copyButton(label, text) {
+  const button = el('button', { type: 'button' }, label);
+  button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); button.textContent = 'copied'; }
+    catch { button.textContent = 'select and copy'; }
+    setTimeout(() => { button.textContent = label; }, 1500);
+  });
+  return button;
+}
+
+const CITE_FORMATS = [['bibtex', 'BibTeX'], ['apa', 'APA'], ['methods', 'Methods sentence']];
+
+async function citeBlock() {
+  let c;
+  try { c = await api('/api/cite'); } catch (err) { return el('p.error', `Could not load: ${err.message || err}`); }
+  return el('div',
+    el('p.muted', 'How to cite the software this instance uses, at the versions installed here. ',
+      'The same text as ', el('code', 'agentloom cite'), '.'),
+    el('p', c.components.map(x => [`${x.name} ${x.version} `,
+      x.exact ? status('version DOI', 'ok') : status('concept DOI', 'warn'), '  '])),
+    c.notes.map(n => el('p.muted', n)),
+    el('p', CITE_FORMATS.map(([key, label]) => [copyButton(`Copy ${label}`, c.formats[key]), ' '])),
+    el('details', el('summary', 'Show the text'),
+      CITE_FORMATS.map(([key, label]) => [el('h3', label), el('pre.cite', c.formats[key])])));
+}
+
 export async function renderOverview(panel) {
   clear(panel, el('p.muted', 'Loading…'));
   let o;
@@ -89,6 +115,7 @@ export async function renderOverview(panel) {
     : el('span', status(o.manifest.error ? 'invalid' : 'none', 'fail'), ' ', o.manifest.error || 'run ',
          o.manifest.error ? '' : el('code', 'agentloom adopt --write'), o.manifest.error ? '' : ' or ', o.manifest.error ? '' : el('code', 'agentloom init'));
 
+  const cite = await citeBlock();
   clear(panel,
     el('h2', 'Instance'),
     el('div.grid',
@@ -115,6 +142,8 @@ export async function renderOverview(panel) {
         el('dt', 'Pending proposals'), el('dd', el('a', { href: '#proposals' }, String(o.totals.pending_proposals))),
       )),
     ),
+    el('h2', 'Cite'),
+    el('div.card', cite),
     el('h2', 'Workbench folders'),
     el('div.card', el('dl.kv',
       el('dt', 'Plans'), el('dd', el('code', o.workbench.plans_dir)),

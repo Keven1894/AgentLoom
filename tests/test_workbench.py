@@ -92,6 +92,7 @@ def test_the_api_needs_its_header(instance):
     c = client(instance)
     assert c.get("/api/overview").status_code == 403
     assert c.get("/api/checks").status_code == 403
+    assert c.get("/api/cite").status_code == 403
     assert c.get("/").status_code == 200  # the page itself does not
 
 
@@ -115,7 +116,8 @@ def test_writes_are_refused(method, instance):
 def test_reading_every_panel_changes_nothing(instance):
     before = _tree(instance)
     c = client(instance)
-    for path in ("/", "/api/health", "/api/overview", "/api/kg", "/api/proposals", "/api/timeline"):
+    for path in ("/", "/api/health", "/api/overview", "/api/cite", "/api/kg", "/api/proposals",
+                 "/api/timeline"):
         assert c.get(path, headers=HDR).status_code == 200, path
     assert _tree(instance) == before
     assert not (instance / ".agentloom" / "local.db").exists()
