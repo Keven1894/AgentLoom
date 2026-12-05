@@ -12,7 +12,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="AgentLoom — Governance for Agentic AI in Research Data Lifecycle">
-  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.6.0 · Zenodo DOI · 5-minute reproduce.">
+  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.7.0 · Zenodo DOI · 5-minute reproduce.">
   <meta property="og:url" content="https://keven1894.github.io/AgentLoom/">
   <meta property="og:image" content="https://keven1894.github.io/AgentLoom/assets/figures/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,7 +48,7 @@
 
       <div class="badges">
         <a class="badge" href="https://doi.org/10.5281/zenodo.24743155">DOI 10.5281/zenodo.24743155</a>
-        <span class="badge">v3.6.0</span>
+        <span class="badge">v3.7.0</span>
         <span class="badge">MIT (code)</span>
         <span class="badge">CC BY-NC 4.0 (docs)</span>
       </div>
@@ -75,7 +75,7 @@
 
       <section id="reproduce">
         <h2>Reproduce in 5 minutes</h2>
-        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.6.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
+        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.7.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
 
         <div class="code-block">
           <button class="copy-btn" type="button" data-copy="reproduce-cmd">Copy</button>
@@ -145,7 +145,7 @@ python -m agentloom.validators.run_all
               <td><a href="https://github.com/Keven1894/AgentLoom">AgentLoom</a></td>
               <td>Build framework — KG governance, validators, propose-review-accept, the skill contract, a general skill set, and the specification of the execution mechanisms</td>
               <td><strong>authoring time</strong></td>
-              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.6.0">v3.6.0</a></td>
+              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.7.0">v3.7.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/agentloom-runtime">agentloom-runtime</a></td>
@@ -165,7 +165,9 @@ python -m agentloom.validators.run_all
     </section>
 
     <section id="whats-new" class="wrap prose">
-      <h2>What's new in v3.6 (December 2026)</h2>
+      <h2>What's new in v3.7 (December 2026)</h2>
+      <p>v3.7.0: <code>agentloom cite</code> prints how to cite what an instance uses (AgentLoom, the runtime and the co-agenticOS release of each pack, each with its own DOI) as BibTeX, APA or one sentence for a Methods section. The workbench Overview has a Cite section with a Copy button for each.</p>
+      <h3>v3.6 (December 2026)</h3>
       <p>v3.6.0: <code>agentloom init --pack</code> no longer needs a second clone. It downloads the co-agenticOS release it shipped with from GitHub, checks it against a hash, caches it, and reads the packs from there. <code>doctor</code> can fetch a missing pack too; the workbench never downloads; <code>--offline</code> turns it off.</p>
       <h3>v3.5 (December 2026)</h3>
       <p>v3.5.1 fixes sharing between instances that name skills differently: a shared skill takes the receiver's naming and keeps the sharer's id for receipts. v3.5.2 keeps <code>agentloom ui</code> working on a fresh install (opentelemetry-api 1.46.0 broke FastAPI's request handling; it is capped below 1.46), and installs agentloom-runtime 0.6.2, which says how to initialize a session store instead of failing with a traceback.</p>
@@ -279,7 +281,7 @@ python -m agentloom.validators.run_all
       <h3>Software availability (papers)</h3>
       <div class="code-block">
         <button class="copy-btn" type="button" data-copy="availability-text">Copy</button>
-        <pre id="availability-text">AgentLoom v3.6.0 is archived at https://doi.org/10.5281/zenodo.24848494.
+        <pre id="availability-text">AgentLoom v3.7.0 is archived at https://doi.org/10.5281/zenodo.17561540.
 Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom/</pre>
       </div>
 
@@ -290,15 +292,16 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
   author       = {Guan, Boyuan (Keven)},
   title        = {AgentLoom: Executable Governance Framework for Builder Agents},
   year         = {2026},
-  version      = {3.6.0},
+  version      = {3.7.0},
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24848494},
+  doi          = {10.5281/zenodo.17561540},
   url          = {https://github.com/Keven1894/AgentLoom}
 }</pre>
       </div>
 
       <p class="prose" style="font-size:0.92rem;">
-        Version-pinned cite: <a href="https://doi.org/10.5281/zenodo.24848494">10.5281/zenodo.24848494</a> (v3.6.0);
+        Version-pinned cite: v3.7.0: concept DOI above until its version DOI is minted;
+        v3.6.0: <a href="https://doi.org/10.5281/zenodo.24848494">10.5281/zenodo.24848494</a>;
         v3.5.3: <a href="https://doi.org/10.5281/zenodo.24847422">10.5281/zenodo.24847422</a>;
         v3.5.2: <a href="https://doi.org/10.5281/zenodo.24843716">10.5281/zenodo.24843716</a>;
         v3.5.1: <a href="https://doi.org/10.5281/zenodo.24817611">10.5281/zenodo.24817611</a>;
