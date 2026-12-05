@@ -6,6 +6,10 @@ cadences.
 
 ## Unreleased
 
+## 3.7.0 — 2026-12-04
+
+How to cite what you use: `agentloom cite` and a Cite section in the workbench.
+
 ### Added
 - **`agentloom cite`: how to cite what you use.** Prints BibTeX (default), APA references or one Methods sentence for
   AgentLoom, agentloom-runtime and the co-agenticOS release of each installed pack, at the versions in use, each with its
