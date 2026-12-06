@@ -35,6 +35,25 @@ def _actions(report) -> dict[str, str]:
     return {a.path: a.action for a in report.actions}
 
 
+def test_the_bootstrap_says_who_the_agent_is_and_resumes_before_the_first_reply(tmp_path):
+    """A fresh agent answered a bare "hi" without resuming when the rule only said "run it first"
+    (measured: 0 of 4 runs); with this wording it resumed every time (4 of 4). Keep the wording."""
+    root = tmp_path / "hello-agent"
+    lifecycle.init(root, name="Hello Agent", layer0="none", verify=False)
+    text = (root / "agents/AGENT_BOOTSTRAP.md").read_text(encoding="utf-8")
+    who = text.index("## Who you are")
+    step0 = text.index("## Step 0")
+    assert who < step0, "identity comes before the resume step"
+    assert "**Hello Agent** (instance `hello-agent`)" in text[who:step0]
+    after = " ".join(text[step0:].split())  # line breaks are not part of the wording
+    assert "before you reply to the first message (a greeting included)" in after
+    assert "Your first reply has three parts" in after
+    # every generated rule file carries it
+    for rule in ("AGENTS.md", "CLAUDE.md", ".cursor/rules/agentloom-bootstrap.mdc"):
+        body = " ".join((root / rule).read_text(encoding="utf-8").split())
+        assert "## Who you are" in body and "(a greeting included)" in body, rule
+
+
 def test_init_creates_a_valid_instance(tmp_path):
     root = tmp_path / "hello-agent"
     report = lifecycle.init(root, name="Hello Agent", domain="hydrology", layer0="none")
