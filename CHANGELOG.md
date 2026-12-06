@@ -6,6 +6,15 @@ cadences.
 
 ## Unreleased
 
+### Changed
+- **The bootstrap `agentloom init` writes now says who the agent is, and that `resume` comes before the first
+  reply.** A fresh agent answered a bare "hi" without running `agentloom-session resume` when the rule only said
+  "run it first"; with "before you reply to the first message, a greeting included", it resumed every time in our
+  runs. The new `Who you are` section names the instance and asks the owner to write the agent's purpose; the first
+  reply is asked to give who the agent is, where the last session stopped, and anything needing attention.
+  Existing instances get the new text from `agentloom upgrade` while their bootstrap is unedited (an edited one
+  gets it beside the file as `AGENT_BOOTSTRAP.md.agentloom-new`).
+
 ## 3.7.0 — 2026-12-04
 
 How to cite what you use: `agentloom cite` and a Cite section in the workbench.
