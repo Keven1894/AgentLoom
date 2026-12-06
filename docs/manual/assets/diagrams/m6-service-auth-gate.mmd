@@ -1,0 +1,10 @@
+flowchart TD
+    Req["HTTP POST /mcp (Bearer als_... or anonymous)"] --> Auth["service.auth: SHA-256 token lookup"]
+    Auth -->|"Invalid token"| R401["HTTP 401 (reason in audit only)"]
+    Auth -->|"Valid / Anonymous"| Pol["service.policy: Caller Class x Tool Effect + per_person"]
+    Pol -->|"Denied in observe"| Obs["Log would_deny -> continue to EffectGate"]
+    Pol -->|"Denied in enforce"| R403["Refuse before handler runs"]
+    Pol -->|"Allowed"| Gate["execution.EffectGate: Master vs Follower"]
+    Obs --> Gate
+    Gate -->|"Follower + write/external"| RGate["Refused (enforced in both modes)"]
+    Gate -->|"Master or read-only"| Run["Execute tool handler + record audit row"]

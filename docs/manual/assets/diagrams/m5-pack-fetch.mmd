@@ -1,0 +1,10 @@
+flowchart LR
+    Req["agentloom init --pack X"] --> Local{"--co-agenticos or env set?"}
+    Local -->|"Yes"| Use["Use local checkout"]
+    Local -->|"No"| Cache{"Valid tag in cache?"}
+    Cache -->|"Yes (re-hashed)"| Use
+    Cache -->|"No (online)"| DL["HTTPS fetch co-agenticOS tag tarball"]
+    DL --> Guard["Allow-list domains/, size/member caps, no symlinks"]
+    Guard --> Hash["Verify sorted tree SHA-256 against PACK_HASHES"]
+    Hash --> Atom["Atomic rename into cache"] --> Use
+    Use --> Inst["Write docs/governance/ + mapped domain skills + manifest"]

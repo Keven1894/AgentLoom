@@ -40,13 +40,7 @@ agentloom-session tree        # inspect ASCII session fork lineage
 
 When you run `agentloom-session resume`, two distinct banners can appear — they mean **opposite** things:
 
-```mermaid
-flowchart TD
-    R["Run agentloom-session resume"] --> B{"Banner shown?"}
-    B -->|"None (same host)"| C1["Continue working on this lane"]
-    B -->|"HOST SWITCH (other host quiet)"| C2["Handoff: continue thread OR open --fork-from ID"]
-    B -->|"ANOTHER MACHINE IS WORKING HERE"| C3["Contention: open separate --lane NAME (never displace)"]
-```
+![Layer 0 cross-machine session resume and contention branching workflow](assets/diagrams/m4-session-resume.png)
 
 | Banner | What It Means | What to Do |
 |---|---|---|
@@ -122,18 +116,7 @@ python -m agentloom_runtime.kg.sync.validate             # exit 1 on any drift
 
 Instead of routing a multi-layer question to a single store (and missing answers that live elsewhere), `agentloom_runtime.retrieval` runs **federated retrieval**:
 
-```mermaid
-flowchart LR
-    Q["Query + Caller Class"] --> Cat["StoreCatalog & legal_set (fail closed)"]
-    Cat -->|"Parallel map_stores (bounded deadline)"| S1["Tier 1: KG & Docs"]
-    Cat -->|"Parallel map_stores"| S2["Tier 2: Scoped Messages"]
-    Cat -->|"Parallel map_stores"| S3["Tier 3: Plans"]
-    S1 --> Fuse["RRF merge_items + missing_layers"]
-    S2 --> Fuse
-    S3 --> Fuse
-    Fuse --> RR["Optional Cross-Encoder Rerank (fallback reported)"]
-    RR --> Deep["Optional deep: Full-Doc Expansion & Verified Citations"]
-```
+![Federated memory retrieval flow across Layers 0 through 3](assets/diagrams/m4-federated-retrieval.png)
 
 1. **Store Catalog & Legal Set (`catalog.py`, `policy.py`):** Every store declares `{id, tier, authority, allowed_callers, scoped, partitioned}`. An invalid catalog or unauthorized store request **fails closed** before any query executes.
 2. **Bounded Parallel Map (`federate.py`):** Searches every store in the caller's legal set concurrently under a strict per-call deadline. Any store that times out or fails is explicitly listed in `missing_layers` — a partial answer never looks complete.

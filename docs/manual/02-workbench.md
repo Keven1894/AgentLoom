@@ -31,13 +31,7 @@ Files are read fresh on every panel load, so edits made in your editor or termin
 
 The workbench adapts to what your instance has configured, so it works immediately after `git clone` with zero database setup:
 
-```mermaid
-flowchart LR
-    Browser["Local Browser (Offline vendored JS, CSP 'self')"] -->|"GET + X-AgentLoom-Workbench"| WB["agentloom ui (127.0.0.1:8760)"]
-    WB -->|"Mode A: PathGuard (Zero DB)"| Files["Repo Files: KG, Proposals, Skills, Plans, Docs"]
-    WB -->|"Mode B: Read-Only Runtime"| L0["Layer 0: SQLite / MySQL / Session Service"]
-    WB -->|"Mode C: Bearer Token (Server-Side, readOnlyHint=true)"| MCP["Instance MCP Service (Messages, Tasks, Projects, Team)"]
-```
+![AgentLoom Workbench two operating modes: local workspace and service daemon](assets/diagrams/m2-workbench-modes.png)
 
 | Mode | Requirement | Panels Enabled |
 |---|---|---|

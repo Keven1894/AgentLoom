@@ -1,0 +1,10 @@
+flowchart LR
+    Q["Query + Caller Class"] --> Cat["StoreCatalog & legal_set (fail closed)"]
+    Cat -->|"Parallel map_stores (bounded deadline)"| S1["Tier 1: KG & Docs"]
+    Cat -->|"Parallel map_stores"| S2["Tier 2: Scoped Messages"]
+    Cat -->|"Parallel map_stores"| S3["Tier 3: Plans"]
+    S1 --> Fuse["RRF merge_items + missing_layers"]
+    S2 --> Fuse
+    S3 --> Fuse
+    Fuse --> RR["Optional Cross-Encoder Rerank (fallback reported)"]
+    RR --> Deep["Optional deep: Full-Doc Expansion & Verified Citations"]

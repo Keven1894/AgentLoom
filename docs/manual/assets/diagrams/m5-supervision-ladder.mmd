@@ -1,0 +1,4 @@
+flowchart LR
+    L4["Forbidden (Outside permitted actions)"]
+    L3["HITL (Prior human approval required)"] -->|"Recorded E2/E3 evidence"| L2["Oversight (Post-hoc human audit)"]
+    L2 -->|"Proven bounds & safe stop"| L1["Automated (Routine deterministic tasks)"]
