@@ -29,6 +29,19 @@ Install `agentloom-runtime` (via `agentloom[runtime]` or directly from its GitHu
 
 Before exposing agent tools over a network, every call needs three checks: **who is calling**, **what effect the tool has**, and **an audit record**.
 
+```mermaid
+flowchart TD
+    Req["HTTP POST /mcp (Bearer als_... or anonymous)"] --> Auth["service.auth: SHA-256 token lookup"]
+    Auth -->|"Invalid token"| R401["HTTP 401 (reason in audit only)"]
+    Auth -->|"Valid / Anonymous"| Pol["service.policy: Caller Class x Tool Effect + per_person"]
+    Pol -->|"Denied in observe"| Obs["Log would_deny -> continue to EffectGate"]
+    Pol -->|"Denied in enforce"| R403["Refuse before handler runs"]
+    Pol -->|"Allowed"| Gate["execution.EffectGate: Master vs Follower"]
+    Obs --> Gate
+    Gate -->|"Follower + write/external"| RGate["Refused (enforced in both modes)"]
+    Gate -->|"Master or read-only"| Run["Execute tool handler + record audit row"]
+```
+
 1. Declare each tool with its effect (`read` | `write` | `external`) and whether it returns per-person data (`per_person=True`):
    ```python
    from agentloom_runtime.service import Tool

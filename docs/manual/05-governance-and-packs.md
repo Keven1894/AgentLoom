@@ -22,6 +22,13 @@ Every domain pack in [`co-agenticOS`](https://github.com/Keven1894/co-agenticOS)
 | **M1: Fail Direction Follows Recoverability** | Security, authorization, and destructive boundaries **fail closed**; advisory components (slow search store, optional reranker) **fail open** with explicit reporting. | Which domain checks must halt execution vs. warn and continue. |
 | **G-6: Source Authority** | Live structured state overrides message history for current status; curated docs/KG override old plans for canonical design. | Authoritative data sources and conflict-resolution rules for the field. |
 
+```mermaid
+flowchart LR
+    L4["Forbidden (Outside permitted actions)"]
+    L3["HITL (Prior human approval required)"] -->|"Recorded E2/E3 evidence"| L2["Oversight (Post-hoc human audit)"]
+    L2 -->|"Proven bounds & safe stop"| L1["Automated (Routine deterministic tasks)"]
+```
+
 Deep dive: [Dual-Helix Clarification](../dual-helix-clarification.md) · [co-agenticOS Core Governance](https://github.com/Keven1894/co-agenticOS/blob/main/core/governance/README.md).
 
 ---
@@ -76,6 +83,19 @@ agentloom doctor
 ```
 
 Every downloaded pack is fetched over HTTPS from GitHub only, bounded in size and member count, stripped of symlinks or traversal paths, and verified against a SHA-256 hash of its extracted file tree (`PACK_HASHES` in `AgentLoom`, or recorded in `.agentloom/instance.json` when using `--trust-new-pack-release`).
+
+```mermaid
+flowchart LR
+    Req["agentloom init --pack X"] --> Local{"--co-agenticos or env set?"}
+    Local -->|"Yes"| Use["Use local checkout"]
+    Local -->|"No"| Cache{"Valid tag in cache?"}
+    Cache -->|"Yes (re-hashed)"| Use
+    Cache -->|"No (online)"| DL["HTTPS fetch co-agenticOS tag tarball"]
+    DL --> Guard["Allow-list domains/, size/member caps, no symlinks"]
+    Guard --> Hash["Verify sorted tree SHA-256 against PACK_HASHES"]
+    Hash --> Atom["Atomic rename into cache"] --> Use
+    Use --> Inst["Write docs/governance/ + mapped domain skills + manifest"]
+```
 
 Deep dive: [Domain Packs Guide](../guides/packs.md).
 

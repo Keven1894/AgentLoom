@@ -113,12 +113,17 @@ Deep dive: [Skill Contract Specification](../builder/concepts/skill-contract.md)
 
 Copying skill files over chat or git causes silent drift. `agentloom-skills` turns skill transfer into an audited, verified package flow:
 
-```text
-Sharing instance                                   Receiving instance
-────────────────                                   ──────────────────
-quiz check ──► export ──► package folder ──► install --accepted-by "Name"
-                                             quiz questions → agent answers via retrieval
-ledger record ◄────────── receipt ◄───────── receipt --answers FILE --answered-by AGENT
+```mermaid
+sequenceDiagram
+    participant S as Sharing Instance
+    participant H as Human Acceptor
+    participant R as Receiving Instance
+    S->>S: Write quiz & run "agentloom-skills quiz check"
+    S->>H: "agentloom-skills export" (scans leaks, hashes quiz facts)
+    H->>R: "agentloom-skills install --accepted-by Name"
+    R->>R: "quiz questions" -> Agent answers via its own retrieval
+    R->>S: "agentloom-skills receipt" (deterministic exact grading)
+    S->>S: "agentloom-skills ledger record" (share complete)
 ```
 
 ### On the sharing instance
@@ -183,6 +188,18 @@ Deep dive: [Sharing a Skill Between Agents](../guides/skill-sharing.md) · [Know
    ```
 
 **How local edits stay safe (3-way hash rule):**
+
+```mermaid
+flowchart TD
+    F["Managed file during agentloom upgrade"] --> Q1{"Matches recorded base hash?"}
+    Q1 -->|"Yes (unedited)"| Q2{"Upstream version changed?"}
+    Q2 -->|"No"| OK1["Unchanged"]
+    Q2 -->|"Yes"| UPD["Updated cleanly & hash refreshed"]
+    Q1 -->|"No (locally edited)"| Q3{"Upstream version changed?"}
+    Q3 -->|"No"| OK2["Kept untouched (local edit preserved)"]
+    Q3 -->|"Yes"| CONF["Conflict: keep local file + write file.agentloom-new"]
+```
+
 - Unedited managed file + upstream changed → **updated cleanly**.
 - Edited managed file + upstream unchanged → **kept untouched**.
 - Edited managed file + upstream also changed → **never overwritten**; the new framework version is written beside it as `<file>.agentloom-new` so you can diff and merge at your own pace.

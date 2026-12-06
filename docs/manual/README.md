@@ -27,7 +27,16 @@ Welcome to the **AgentLoom User Manual** — the single entry point for using, b
 
 ## 2. Role Navigator — Start Where You Are
 
-You do **not** need to read this manual cover to cover. Pick the row that matches your role and follow its reading path:
+You do **not** need to read this manual cover to cover. Pick your role below and follow its reading path:
+
+```mermaid
+flowchart LR
+    U1["End User / Practitioner"] --> M1["M1: Quickstart"] --> M2["M2: Workbench UI"] --> M4["M4: Sessions & Memory"]
+    U2["PI / Team Lead / Reviewer"] --> M2 --> M5["M5: Governance & Packs"] --> M7["M7: Cite & Reference"]
+    U3["Agent Builder / Steward"] --> M1 --> M3["M3: Build & Govern"] --> M5
+    U4["Developer / DevOps"] --> M4 --> M6["M6: Dev API & Ops"] --> M7
+    U5["Pack Author / Evaluator"] --> M5 --> M7
+```
 
 | Role | Typical User | Your Goal | Reading Path |
 |---|---|---|---|

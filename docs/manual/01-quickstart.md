@@ -7,6 +7,19 @@ Choose one of two paths:
 - **Path A (Fastest tour):** Clone the pre-built [agentloom-reference-instance](https://github.com/Keven1894/agentloom-reference-instance) and reach your first checkpoint in ~15 minutes.
 - **Path B (Your own new agent):** Create a fresh instance from scratch in one command with `agentloom init`.
 
+```mermaid
+flowchart TD
+    Start["Choose Your Starting Path"] --> PA["Path A: Clone reference-instance"]
+    Start --> PB["Path B: Empty folder + pip install agentloom[runtime]"]
+    PA --> PA2["Install requirements.txt + .env + session init"]
+    PB --> PB2["agentloom init --name '...' --pack gis"]
+    PA2 --> Doc["agentloom doctor (verify 0 violations)"]
+    PB2 --> Doc
+    Doc --> Ckpt["agentloom-session resume -> checkpoint -> resume"]
+    Ckpt --> UI["agentloom ui (http://127.0.0.1:8760)"]
+    UI --> IDE["Open in Cursor / Claude Code / Antigravity"]
+```
+
 ---
 
 ## Path A — Clone the Reference Instance (~15 Minutes)
