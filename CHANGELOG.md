@@ -6,6 +6,10 @@ cadences.
 
 ## Unreleased
 
+## 3.8.0 — 2026-12-06
+
+A new instance's agent resumes before it replies, and says who it is.
+
 ### Changed
 - **The bootstrap `agentloom init` writes now says who the agent is, and that `resume` comes before the first
   reply.** A fresh agent answered a bare "hi" without running `agentloom-session resume` when the rule only said
