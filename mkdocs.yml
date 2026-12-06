@@ -74,6 +74,7 @@ nav:
       - Local Workbench Details: guides/workbench.md
       - Domain Packs: guides/packs.md
       - Skill Sharing: guides/skill-sharing.md
+      - Which Editors Load the Bootstrap Rule: guides/editor-compatibility.md
       - co-agenticOS Integration: guides/co-agenticOS-integration-guide.md
       - Workshop Snapshot: guides/workshop-snapshot.md
   - Architecture & Protocols:

@@ -59,7 +59,7 @@ agentloom init --name "My Agent" --domain hydrology
 - the knowledge graphs (builder and domain; skills, knowledge, behaviors; root nodes only);
 - the general skill set (`agents/skills/builder/`);
 - the bootstrap source `agents/AGENT_BOOTSTRAP.md`, and its generated rule file for each editor
-  (`--hosts`; default `AGENTS.md`, `CLAUDE.md` and Cursor);
+  (`--hosts`; default `AGENTS.md`, `CLAUDE.md` and Cursor; [which editors load which file](editor-compatibility.md));
 - `.env.example` and the instance manifest `.agentloom/instance.json`;
 - with agentloom-runtime: a local session store (`.agentloom/local.db`, no server) and a first
   checkpoint, so `agentloom-session resume` works immediately.
