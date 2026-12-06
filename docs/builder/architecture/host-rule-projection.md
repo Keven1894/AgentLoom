@@ -15,6 +15,8 @@ skill and bootstrap lives in a **host-neutral location**. Everything a host load
 **generated projection** of that text: it helps when the host is present and is not needed when it
 is absent.
 
+Which editor reads which of these files, and how to check that yours does: [editor compatibility](../../guides/editor-compatibility.md).
+
 ## The pattern: generated projection with drift check
 
 One canonical source → optionally narrowed to a section → rendered into each target with a

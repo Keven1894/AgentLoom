@@ -140,10 +140,10 @@ In one step, `agentloom init` creates:
 
 ## Your First Session with a Coding Agent (IDE)
 
-Once your folder is initialized, open it in **Cursor**, **Claude Code**, **Antigravity**, **Cline**, or **VS Code Copilot**:
+Once your folder is initialized, open it in your editor. The default init writes three rule files, which between them cover **Claude Code** (`CLAUDE.md`), **Cursor** (`.cursor/rules/agentloom-bootstrap.mdc`), and **Antigravity**, **Codex** and most other current editors (`AGENTS.md`). **Cline**, **Copilot** and **Windsurf** need their own file (`--hosts`), and **Gemini CLI** needs one setting: see [Which editors load the bootstrap rule](../guides/editor-compatibility.md).
 
-1. Your editor automatically picks up its generated bootstrap rule (`AGENTS.md`, `CLAUDE.md`, or `.cursor/rules/agentloom-bootstrap.mdc`).
-2. Start by saying:
+1. Your editor loads its rule file, and the rule tells the agent to run `agentloom-session resume` first. To check that on your machine, open a fresh session and type only `hi`: the agent should run `agentloom-session resume` before it answers ([the one-minute test](../guides/editor-compatibility.md#3-check-it-in-a-minute)).
+2. If it did not, or to be sure, start by saying:
    > *"Follow the bootstrap instructions in `AGENTS.md`: resume our session, check the instance with `agentloom doctor`, and tell me what our next action is."*
 3. Ask the agent to propose your first domain knowledge node (for example, a unit convention or data rule for your project):
    > *"Propose a domain knowledge node documenting our project's coordinate reference system using `python -m agentloom.kg.propose_node`."*

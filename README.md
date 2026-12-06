@@ -99,6 +99,7 @@ Two consumption modes:
 **New instance in one command:** `agentloom init --name "My Agent"` creates the graphs, the
 general skill set, the bootstrap and its editor rule files, the manifest and (with
 `agentloom[runtime]`) a local session store with a first checkpoint, then runs the validators.
+Which editors load the bootstrap rule (Claude Code, Cursor, Antigravity, Codex, Copilot, Windsurf, Cline, Gemini CLI, and how to check it in a minute): [editor compatibility](docs/guides/editor-compatibility.md).
 `--pack gis` also installs a field's domain pack: its governance and its skills, mapped to the skill
 contract. The pack is downloaded and verified for you; no clone is needed ([packs](docs/guides/packs.md)).
 `agentloom upgrade` keeps framework-managed files current without overwriting edited ones;
@@ -160,7 +161,8 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
 - **Host rule files** are generated from one canonical source by `agentloom-hostrules` in
   [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime): one manifest
   (`.agentloom/hostrules.json`), any number of editor targets, optional sections of a source, rebased
-  links, and `check --diff` for CI ([host rule projection](docs/builder/architecture/host-rule-projection.md)).
+  links, and `check --diff` for CI ([host rule projection](docs/builder/architecture/host-rule-projection.md);
+  which editor reads which file: [editor compatibility](docs/guides/editor-compatibility.md)).
   This repository's own `.clinerules/01-builder-agent-prompt.md` is one manifest row (the `PROMPT`
   section of the builder system prompt); `agentloom-sync-clinerules` is a deprecated wrapper, removed in
   the next minor release.
