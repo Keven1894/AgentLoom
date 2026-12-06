@@ -1,0 +1,5 @@
+flowchart TD
+    R["Run agentloom-session resume"] --> B{"Banner shown?"}
+    B -->|"None (same host)"| C1["Continue working on this lane"]
+    B -->|"HOST SWITCH (other host quiet)"| C2["Handoff: continue thread OR open --fork-from ID"]
+    B -->|"ANOTHER MACHINE IS WORKING HERE"| C3["Contention: open separate --lane NAME (never displace)"]

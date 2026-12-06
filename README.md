@@ -8,7 +8,7 @@ checked skill contract, and execution boundaries that keep a running agent's eff
 ![Code: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)
 ![Docs: CC BY-NC 4.0](https://img.shields.io/badge/Docs-CC%20BY--NC%204.0-lightgrey.svg)
 
-**Documentation:** https://keven1894.github.io/AgentLoom/
+**Documentation:** https://keven1894.github.io/AgentLoom/ · [**User Manual**](docs/manual/README.md)
 
 **Author:** Dr. Boyuan (Keven) Guan ([@Keven1894](https://github.com/Keven1894))  
 **Version:** 3.7.0 (December 2026: `agentloom cite` and a Cite section in the workbench give the exact citation of what an instance uses). 3.6.0: `init --pack` downloads and verifies the co-agenticOS release, no second clone. 3.5.3: the `runtime` extra installs agentloom-runtime 0.7.1. 3.5.2: `agentloom ui` works again on a fresh install, by capping opentelemetry-api below 1.46. 3.5.1: a fix for sharing skills between instances that name skills differently. 3.5.0 (skill sharing with receipts and a ledger, `agentloom-skills export` / `install`; December 2026). 3.4.0 (December 2026): operational panels in `agentloom ui`. 3.3.0 (December 2026): the local workbench, `agentloom ui`. 3.2.0 (December 2026): the first mile, `agentloom init`, `upgrade`, `doctor`, domain packs. 3.1.0 (November 2026): memory and retrieval, execution boundaries, skill contract.

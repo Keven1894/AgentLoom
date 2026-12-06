@@ -1,5 +1,7 @@
 # Getting Started with Agentic-AI Framework
 
+> **Looking for the current v3.6+ Quickstart?** Follow [**Module 1: 15-Minute Quickstart**](../manual/01-quickstart.md) in the [**AgentLoom User Manual**](../manual/README.md). This page is preserved as a conceptual walkthrough of the five-stage learning loop.
+
 This guide will help you understand and apply the Agentic-AI Engineering Framework to your projects.
 
 ## Overview

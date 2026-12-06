@@ -1,0 +1,8 @@
+flowchart TD
+    F["Managed file during agentloom upgrade"] --> Q1{"Matches recorded base hash?"}
+    Q1 -->|"Yes (unedited)"| Q2{"Upstream version changed?"}
+    Q2 -->|"No"| OK1["Unchanged"]
+    Q2 -->|"Yes"| UPD["Updated cleanly & hash refreshed"]
+    Q1 -->|"No (locally edited)"| Q3{"Upstream version changed?"}
+    Q3 -->|"No"| OK2["Kept untouched (local edit preserved)"]
+    Q3 -->|"Yes"| CONF["Conflict: keep local file + write file.agentloom-new"]

@@ -12,6 +12,7 @@ private/
 .idea/
 dist/
 build/
+site/
 *.egg-info/
 data/snapshots/*.tmp
 

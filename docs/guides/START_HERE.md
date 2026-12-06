@@ -1,5 +1,7 @@
 # Start Here
 
+> **Looking for the full User Manual?** Start with the role-routed [**AgentLoom User Manual**](../manual/README.md) (Quickstart, Local Workbench, Troubleshooting, Citation & CLI Reference). This page remains as a concise orientation card.
+
 **AgentLoom** is a framework for building governed AI agents. It covers:
 - memory and retrieval;
 - knowledge graphs grown through propose → review → accept;

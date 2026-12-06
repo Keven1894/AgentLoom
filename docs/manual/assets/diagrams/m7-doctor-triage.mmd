@@ -1,0 +1,7 @@
+flowchart TD
+    D["Run agentloom doctor & agentloom-session doctor"] --> S{"What failed?"}
+    S -->|"no such table: agent_sessions"| F1["Copy .env.example -> .env, then run agentloom-session init"]
+    S -->|"framework versions warn"| F2["Run agentloom upgrade --check, then agentloom upgrade"]
+    S -->|"packs not checked"| F3["Run doctor online (auto-fetches) or pass --co-agenticos PATH"]
+    S -->|"workspace key local:"| F4["Add git remote origin so sessions match across machines"]
+    S -->|"Wrong package / missing flags"| F5["Uninstall PyPI agentloom; reinstall from GitHub release archive"]

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant S as Sharing Instance
+    participant H as Human Acceptor
+    participant R as Receiving Instance
+    S->>S: Write quiz & run "agentloom-skills quiz check"
+    S->>H: "agentloom-skills export" (scans leaks, hashes quiz facts)
+    H->>R: "agentloom-skills install --accepted-by Name"
+    R->>R: "quiz questions" -> Agent answers via its own retrieval
+    R->>S: "agentloom-skills receipt" (deterministic exact grading)
+    S->>S: "agentloom-skills ledger record" (share complete)
