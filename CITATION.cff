@@ -23,7 +23,7 @@ abstract: >
   academic library (EnviStor); public releases are framework-only and domain-neutral.
 version: "3.9.0"
 date-released: 2026-12-07
-doi: 10.5281/zenodo.17561540
+doi: 10.5281/zenodo.24920775
 license: MIT
 repository-code: "https://github.com/Keven1894/AgentLoom"
 url: "https://keven1894.github.io/AgentLoom/"
