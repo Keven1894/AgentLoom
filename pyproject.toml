@@ -74,6 +74,8 @@ agentloom = [
     "kg/lib/schemas/*.json",
     "schemas/*.json",
     "templates/instance/*",
+    "templates/instance/docs/*.md",
+    "templates/instance/scripts/*.py",
     "templates/instance/skills/builder/*.md",
     "workbench/static/*",
     "workbench/static/js/*",

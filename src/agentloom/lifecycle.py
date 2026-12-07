@@ -58,6 +58,9 @@ from agentloom.instance import (
 TEMPLATES = Path(__file__).resolve().parent / "templates" / "instance"
 BOOTSTRAP_PATH = "agents/AGENT_BOOTSTRAP.md"
 HOSTRULES_PATH = ".agentloom/hostrules.json"
+#: The new-computer preflight (stdlib only, so it runs before `.venv` exists) and the guide it points to.
+SETUP_CHECK_SCRIPT = "scripts/check_setup.py"
+SETUP_CHECK_DOC = "docs/setup-check.md"
 CONFLICT_SUFFIX = ".agentloom-new"
 
 #: The general skill set every instance is trained in (no references into this repo).
@@ -139,6 +142,7 @@ def _template(name: str, manifest: dict[str, Any]) -> str:
     text = _TEAM_BLOCK.sub(lambda m: m.group(1) if team else "", text)
     if team:
         text = text.replace("{owner}", team["owner"]).replace("{service_url}", team.get("service_url") or "https://...")
+    text = text.replace("{agentloom_version}", __version__)
     return text.replace("{name}", inst.get("name") or inst["id"]).replace("{id}", inst["id"])
 
 
@@ -158,6 +162,11 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
         out.append(Expected(BOOTSTRAP_PATH, _template("AGENT_BOOTSTRAP.md", manifest), "agentloom:bootstrap"))
     if want(".env.example"):
         out.append(Expected(".env.example", _template("env.example", manifest), "agentloom:env-example"))
+    if want(SETUP_CHECK_SCRIPT):  # verbatim: a Python file is not a template (its braces are code)
+        out.append(Expected(SETUP_CHECK_SCRIPT, (TEMPLATES / "scripts" / "check_setup.py").read_text(encoding="utf-8"),
+                            "agentloom:check-setup"))
+    if want(SETUP_CHECK_DOC):
+        out.append(Expected(SETUP_CHECK_DOC, _template("docs/setup-check.md", manifest), "agentloom:setup-check"))
     skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
     for name in GENERAL_SKILLS:
         rel = f"{skills_dir}/builder/{name}"

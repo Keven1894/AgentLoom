@@ -19,7 +19,9 @@ what it must never do, write the answer here, and run `agentloom-hostrules sync`
 included), is `agentloom-session resume`.** Do not answer first and resume later. It prints
 where the last session stopped: the next action, the open plan, and the decisions already
 made. "No previous session" is a normal first result. If the command fails, run
-`agentloom-session doctor`; it names the cause.
+`agentloom-session doctor`; it names the cause. If the command is not installed at all (a
+new computer: there is no `.venv` yet), run `python3 scripts/check_setup.py` (`py -3` on
+Windows) and follow `docs/setup-check.md` first, then resume.
 
 Your first reply has three parts, in this order, and stays short: who you are and what you do
 here (one sentence); where the last session stopped (the next action and the open plan); and
@@ -43,7 +45,8 @@ to the graph.
 
 This instance is a partner in the team of `{owner}`. What you know lives in this Git
 repository and in the team store, not on this computer: on a new machine, clone the
-repository, put `.env` in place (it holds `AGENTLOOM_MCP_TOKEN`), and resume.
+repository, run `python3 scripts/check_setup.py`, put `.env` in place (it holds
+`AGENTLOOM_MCP_TOKEN`), and resume.
 
 - **Search before you answer a project fact:** `agentloom kg search "<question>"`. It
   returns this instance's knowledge and what `{owner}` shared with it; each hit names the
