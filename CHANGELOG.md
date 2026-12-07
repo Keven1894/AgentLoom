@@ -6,6 +6,20 @@ cadences.
 
 ## Unreleased
 
+### Added
+- **A new-computer preflight, `scripts/check_setup.py`, and its guide, `docs/setup-check.md`** (both framework-managed,
+  written by `agentloom init`). On a computer with no `.venv` yet there was no tool to run: `agentloom doctor` needs the
+  install this step is about. The script uses only the standard library and runs on any Python 3.8+, then checks
+  Python (the `.venv` interpreter when there is one, >= 3.11), `agentloom[runtime]` in `.venv` against the versions the
+  manifest records, `.env` (the agent id matches the instance; a session store is actually named, because the runtime
+  assumes MySQL when none is and `resume` then fails; the session token has the `als_` prefix; a partner has its team
+  token), shell variables that shadow `.env`, and the git remote that keys the session. It names what to do next and
+  never prints a value. Exit 0 means ready, 1 means action needed. The guide gives the install commands from the
+  release archive for macOS, Linux and Windows, with pip and with uv. The bootstrap's Step 0 points a new computer
+  there, after the unchanged resume rule. Existing instances receive the two files on `init` only; `upgrade` updates
+  them once recorded.
+- `{agentloom_version}` is a template placeholder.
+
 ## 3.9.0 — 2026-12-07
 
 A team of instances, partner side (#51; the service is agentloom-runtime 0.8.0).
