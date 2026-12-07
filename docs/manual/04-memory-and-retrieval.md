@@ -110,6 +110,18 @@ python -m agentloom_runtime.kg.sync.validate             # exit 1 on any drift
 
 `agentloom_runtime.memory` also provides generic chunking and embedding sync writers for Tier 2 messages (`message_sync`) and Tier 3 plans (`plan_sync`), backed by `embedding_sync` and `chunking`, plus automatic cross-host cache invalidation via database watermarks (`COUNT(*), MAX(updated_at)`).
 
+### Tier 1 across a team of instances (`agentloom-runtime v0.8.0+`)
+
+A partner instance publishes its curated knowledge to an owner's service and searches the team's knowledge there, with one token and no database credential:
+
+```bash
+agentloom init alice --team-of lab-owner --service-url https://lab.example.org/mcp   # or: agentloom kg join
+git push && agentloom kg sync          # refused for uncommitted/unpushed work and for a clone behind the last sync
+agentloom kg search "how are the tide gauges calibrated"
+```
+
+The owner's own `kg.sync.rebuild` claims its table, so a partner's checkout pointed at the owner's database cannot erase it. Guide: [A team of instances](../guides/team-of-instances.md).
+
 ---
 
 ## 5. Federated & Deep Retrieval (`agentloom_runtime.retrieval`)

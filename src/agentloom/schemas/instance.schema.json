@@ -40,6 +40,16 @@
       }
     },
     "hosts": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "team": {
+      "type": "object",
+      "description": "This instance is a partner in a team of instances: it syncs its curated knowledge to the owner's service and searches the team's knowledge there (agentloom kg sync / search). The token is in .env (AGENTLOOM_MCP_TOKEN), never here.",
+      "required": ["owner"],
+      "additionalProperties": false,
+      "properties": {
+        "owner": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Instance id of the owner that runs the service"},
+        "service_url": {"type": "string", "pattern": "^https?://", "description": "The owner's MCP endpoint (AGENTLOOM_MCP_URL overrides it on one machine)"}
+      }
+    },
     "kg": {
       "type": "object",
       "additionalProperties": false,

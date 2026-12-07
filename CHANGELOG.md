@@ -6,6 +6,25 @@ cadences.
 
 ## Unreleased
 
+A team of instances, partner side (#51; the service is agentloom-runtime 0.8.0).
+
+### Added
+- **`agentloom kg sync`**: publishes this instance's knowledge at `HEAD` to the owner's team store through its
+  service, with `AGENTLOOM_MCP_TOKEN` from `.env` and no database credential. Framework-managed files (the general
+  skill set, pack skills) and graph root nodes are left out. Refused (exit 3) for uncommitted changes under
+  `agents/`, an unpushed `HEAD`, and a clone behind the last sync (the store's last commit is missing here or not an
+  ancestor of `HEAD`); the service checks the last case again. `--dry-run`, `--force` (recorded by the service),
+  `--allow-empty`. Prints insert / update / unchanged / delete.
+- **`agentloom kg search "<query>"`**: this instance's knowledge plus the owner's nodes shared with it; each hit names
+  its instance. `--json`, `--top-k`.
+- **`agentloom init --team-of OWNER --service-url URL`** and **`agentloom kg join`** for an existing instance: the
+  manifest's new `team` block, a **Team knowledge** section in the bootstrap (when to search, when to sync, what the
+  owner can see), the team keys in `.env.example`, and `AGENTLOOM_MCP_TOKEN=` in `.env`. An instance outside a team
+  renders exactly as before.
+- **`agentloom doctor`**: `team service` (reachable, token accepted for `kg:sync`) and `team sync` (`agents/` changed
+  since the last sync, never synced, or the last commit not pulled). The token and URL are never printed.
+- Guide: `docs/guides/team-of-instances.md`; manual M4 and M7.
+
 ## 3.8.0 — 2026-12-06
 
 A new instance's agent resumes before it replies, and says who it is.
