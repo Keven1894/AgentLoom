@@ -74,8 +74,9 @@ which has not pulled, you sync: its set lacks the new skill, and a plain replace
 from the store. The check catches exactly this: the store names the commit it was last synced
 from, the laptop does not have that commit, so the sync is refused until you pull.
 
-On a new computer: clone, put `.env` in place, run `agentloom doctor`. Nothing else lives on the
-old machine.
+On a new computer: clone, run `python3 scripts/check_setup.py` (`py -3` on Windows) for what is
+missing, follow `docs/setup-check.md`, put `.env` in place, run `agentloom doctor`. Nothing else
+lives on the old machine.
 
 ## Search: `agentloom kg search`
 
