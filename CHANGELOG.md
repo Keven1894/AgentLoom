@@ -6,6 +6,8 @@ cadences.
 
 ## Unreleased
 
+## 3.9.0 — 2026-12-07
+
 A team of instances, partner side (#51; the service is agentloom-runtime 0.8.0).
 
 ### Added
