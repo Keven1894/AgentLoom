@@ -80,6 +80,8 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | `workspace key` warns `local:` in `agentloom-session doctor` | Repository has no `git remote origin`, so sessions cannot match across machines | Add a git remote (`git remote add origin <url>`). |
 | Archive search returns plausible but lower-quality results | `OPENAI_API_KEY` is missing at query time, silently downgrading hybrid search to lexical-only | Put `OPENAI_API_KEY` in the runtime environment or `.env` and verify with `agentloom-session doctor`. |
 | PowerShell refuses `.venv\Scripts\Activate.ps1` | Windows default script execution policy | Run `Set-ExecutionPolicy -Scope Process Bypass`, or call `.venv\Scripts\agentloom` directly without activating. |
+| `agentloom kg sync` refused `(stale)` | Another machine synced newer work that this clone has not pulled | `git pull`, then sync again. Use `--force` only when you know the store should go back to this clone's knowledge. |
+| `[FAIL] team service ... token refused` | `AGENTLOOM_MCP_TOKEN` in `.env` is missing, revoked or for another service | Ask the owner for a new token; put it in `.env`. |
 | Multiple instances interfere with each other | `AGENTLOOM_REPO_ROOT`, `AGENTLOOM_AGENT_ID`, or `DATABASE_URL` is set in global OS environment variables | Remove those variables from your global shell/system profile so each instance reads its own `.env`. |
 
 ---
@@ -97,6 +99,9 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | `agentloom upgrade [--check] [--co-agenticos-version vX.Y.Z]` | Update framework-managed files non-destructively (`--check` exits 1 on drift for CI) |
 | `agentloom ui [--port 8760] [--no-browser]` | Launch the local, read-only browser workbench on `127.0.0.1` |
 | `agentloom cite [--format bibtex\|apa\|methods]` | Output citations for AgentLoom, runtime, and installed domain packs |
+| `agentloom init ... --team-of OWNER [--service-url URL]` / `agentloom kg join --owner OWNER` | Make the instance a partner in a team of instances ([guide](../guides/team-of-instances.md)) |
+| `agentloom kg sync [--dry-run] [--force]` | Publish `agents/` at `HEAD` to the team store (exit 3 when refused: dirty, unpushed, stale) |
+| `agentloom kg search "<query>" [--top-k N] [--json]` | Search this instance's knowledge plus what the owner shared |
 
 ### `agentloom-skills` (Skill Contract & Sharing)
 

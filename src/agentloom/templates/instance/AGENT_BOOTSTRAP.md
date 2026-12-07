@@ -38,6 +38,24 @@ a person reviews it, then it is accepted (`python -m agentloom.kg.accept_proposa
 A new skill is a Markdown file under `agents/skills/`; `agentloom-skills sync` adds it
 to the graph.
 
+<!-- agentloom:team:begin -->
+## Team knowledge
+
+This instance is a partner in the team of `{owner}`. What you know lives in this Git
+repository and in the team store, not on this computer: on a new machine, clone the
+repository, put `.env` in place (it holds `AGENTLOOM_MCP_TOKEN`), and resume.
+
+- **Search before you answer a project fact:** `agentloom kg search "<question>"`. It
+  returns this instance's knowledge and what `{owner}` shared with it; each hit names the
+  instance it came from.
+- **Publish after `agents/` changes** (an accepted proposal, a new skill): commit, push,
+  then `agentloom kg sync`. It refuses uncommitted or unpushed work, and a clone that is
+  behind the last sync. Pull and sync again; `--force` is the person's decision, not yours.
+- **Before a checkpoint**, if `agents/` changed in this session, push and sync first.
+- `{owner}` can read everything this instance syncs. Credentials and personal matters stay
+  out of `agents/`; the service also refuses text that looks like a credential.
+
+<!-- agentloom:team:end -->
 ## Step 3 — Checkpoint before you stop
 
 ```bash

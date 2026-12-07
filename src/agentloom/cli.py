@@ -27,6 +27,18 @@
         prints one entry each; apa prints references; methods prints one sentence for a Methods
         section. Works anywhere, with or without an instance. Notes go to stderr.
 
+    agentloom init ... --team-of OWNER [--service-url URL]
+    agentloom kg join --owner OWNER [--service-url URL]
+        A team of instances: this instance becomes a partner in OWNER's team (the manifest's
+        ``team`` block, the bootstrap's team section, the .env keys). Guide: docs/guides/team-of-instances.md.
+
+    agentloom kg sync [--dry-run] [--force] [--allow-empty]
+        Publish agents/ at HEAD to the owner's team store, with the token in .env. Refused for
+        uncommitted or unpushed work and for a clone behind the last sync (exit 3).
+
+    agentloom kg search "<query>" [--top-k N] [--json]
+        This instance's knowledge plus what the owner shared with it; each hit names its instance.
+
     agentloom ui [--root DIR] [--port 8760] [--no-browser]
         The workbench: a local, read-only page for the instance (overview, knowledge
         graph and table, proposals, timeline, skills, plans, evaluations, docs,
@@ -260,7 +272,7 @@ def cmd_init(args: argparse.Namespace) -> int:
     report = init(Path(args.dir), name=args.name, instance_id=args.id, domain=args.domain,
                   hosts=hosts, layer0=args.layer0, packs=packs, co_agenticos=args.co_agenticos,
                   co_agenticos_version=args.co_agenticos_version, offline=args.offline,
-                  trust_new=args.trust_new_pack_release)
+                  trust_new=args.trust_new_pack_release, team_of=args.team_of, service_url=args.service_url)
     print(f"[agentloom init] {report.root}")
     for path in report.created:
         print(f"  created  {path}")
@@ -268,6 +280,8 @@ def cmd_init(args: argparse.Namespace) -> int:
         print(f"  {a.action:8} {a.path}  (framework-managed)")
     for line in report.layer0:
         print(f"  layer 0  {line}")
+    for line in report.team:
+        print(f"  team     {line}")
     print()
     return _print_checks(report.checks)
 
@@ -319,6 +333,71 @@ def cmd_cite(args: argparse.Namespace) -> int:
     return 0
 
 
+def _team_root(args: argparse.Namespace) -> tuple[Path, Optional[dict[str, Any]]]:
+    root = _root(args)
+    return root, load_manifest(root)
+
+
+def cmd_kg_sync(args: argparse.Namespace) -> int:
+    from agentloom import team
+
+    root, manifest = _team_root(args)
+    try:
+        out = team.sync(root, manifest, dry_run=args.dry_run, force=args.force, allow_empty=args.allow_empty)
+    except team.TeamError as exc:
+        print(f"[agentloom kg sync] refused ({exc.code}): {exc.message}", file=sys.stderr)
+        return 3 if exc.code in ("stale", "dirty", "unpushed") else 2
+    s = out.summary
+    verb = "would write" if not out.committed else "wrote"
+    print(f"[agentloom kg sync] {out.instance_id} @ {out.commit[:12]}: {out.chunks} chunk(s); {verb} "
+          f"insert {s.get('insert', 0)}, update {s.get('update', 0)}, unchanged {s.get('unchanged', 0)}, "
+          f"delete {s.get('delete', 0)}" + ("  (forced)" if out.forced else ""))
+    if out.previous and out.previous != out.commit:
+        print(f"  previous sync: {out.previous[:12]}")
+    return 0
+
+
+def cmd_kg_search(args: argparse.Namespace) -> int:
+    from agentloom import team
+
+    root, manifest = _team_root(args)
+    try:
+        reply = team.search(root, manifest, args.query, top_k=args.top_k)
+    except team.TeamError as exc:
+        print(f"[agentloom kg search] {exc.code}: {exc.message}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(reply, indent=2, ensure_ascii=False))
+        return 0
+    results = reply.get("results") or []
+    print(f"[agentloom kg search] {len(results)} result(s) ({reply.get('view', '?')} view)")
+    for r in results:
+        score = r.get("score")
+        print(f"\n[{r.get('instance_id')}] {r.get('topic') or r.get('node_id')}"
+              + (f"  ({score:.2f})" if isinstance(score, (int, float)) else ""))
+        excerpt = " ".join(str(r.get("excerpt") or "").split())
+        if excerpt:
+            print(f"  {excerpt[:400]}")
+    return 0
+
+
+def cmd_kg_join(args: argparse.Namespace) -> int:
+    from agentloom.lifecycle import join_team
+    from agentloom.team import TOKEN_ENV
+
+    root = _root(args)
+    report, added = join_team(root, args.owner, args.service_url)
+    for a in report.actions:
+        if a.action != "unchanged":
+            print(f"  {a.action:9} {a.path}")
+    if added:
+        print(f"  .env      added {', '.join(added)}")
+    print(f"[agentloom kg join] {root}: partner in the team of {args.owner}; "
+          f"{len(report.conflicts)} conflict(s)")
+    print(f"  next: put {TOKEN_ENV} from {args.owner} in .env, commit and push, then `agentloom kg sync`")
+    return 1 if report.conflicts else 0
+
+
 def cmd_ui(args: argparse.Namespace) -> int:
     from agentloom.workbench import serve
 
@@ -361,6 +440,9 @@ def main(argv: Optional[list[str]] = None) -> int:
                      help="the co-agenticOS release to fetch when there is no checkout (default: the one this AgentLoom shipped with)")
     p_init.add_argument("--trust-new-pack-release", action="store_true",
                      help="accept a release this AgentLoom has no hash for; its hash is recorded in the manifest")
+    p_init.add_argument("--team-of", metavar="OWNER",
+                        help="make the instance a partner in OWNER's team (agentloom kg sync / search)")
+    p_init.add_argument("--service-url", metavar="URL", help="the owner's MCP endpoint, with --team-of")
     p_init.set_defaults(func=cmd_init)
 
     p_up = sub.add_parser("upgrade", help="update framework-managed files; never overwrites edited ones")
@@ -388,6 +470,28 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="bibtex entries (default), APA references, or one Methods sentence")
     p_cite.add_argument("--root", help="instance root (default: as the tools resolve it)")
     p_cite.set_defaults(func=cmd_cite)
+
+    p_kg = sub.add_parser("kg", help="a team of instances: sync this instance's knowledge, search the team's")
+    kg_sub = p_kg.add_subparsers(dest="kg_command", required=True)
+    p_sync = kg_sub.add_parser("sync", help="publish agents/ at HEAD to the team store (commit and push first)")
+    p_sync.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_sync.add_argument("--dry-run", action="store_true", help="show the diff; write nothing")
+    p_sync.add_argument("--force", action="store_true",
+                        help="skip the commit, push and stale-clone checks (the service records a forced sync)")
+    p_sync.add_argument("--allow-empty", action="store_true",
+                        help="mean it when the set is empty: removes this instance's knowledge from the store")
+    p_sync.set_defaults(func=cmd_kg_sync)
+    p_search = kg_sub.add_parser("search", help="search this instance's and the shared team knowledge")
+    p_search.add_argument("query")
+    p_search.add_argument("--top-k", type=int, default=5)
+    p_search.add_argument("--json", action="store_true", help="print the service's reply as JSON")
+    p_search.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_search.set_defaults(func=cmd_kg_search)
+    p_join = kg_sub.add_parser("join", help="make an existing instance a partner in a team")
+    p_join.add_argument("--owner", required=True, help="instance id of the owner that runs the service")
+    p_join.add_argument("--service-url", help="the owner's MCP endpoint")
+    p_join.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_join.set_defaults(func=cmd_kg_join)
 
     p_ui = sub.add_parser("ui", help="open the workbench (local, read-only) in a browser")
     p_ui.add_argument("--root", help="instance root (default: as the tools resolve it)")

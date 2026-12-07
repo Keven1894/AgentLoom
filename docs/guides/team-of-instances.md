@@ -1,0 +1,110 @@
+# A team of instances
+
+One instance, the **owner**, runs a service and the store behind it. Other instances, the
+**partners** (a student's agent, a collaborator's agent), publish their curated knowledge to it
+and search the team's knowledge through it. A partner holds one token and no database
+credential.
+
+| Role | Has | Does |
+|---|---|---|
+| owner | the store, the service (agentloom-runtime ≥ 0.8, `service.team_tools`), the admin token | issues partner tokens, shares or revokes its own nodes, removes a partner |
+| partner | its repository, `AGENTLOOM_MCP_TOKEN` in `.env` | `agentloom kg sync`, `agentloom kg search` |
+
+The service side (tables, tools, sharing rules) is described in agentloom-runtime's
+[`docs/memory/team-of-instances.md`](https://github.com/Keven1894/agentloom-runtime/blob/main/docs/memory/team-of-instances.md).
+This page is the partner's side.
+
+## Become a partner
+
+A new instance:
+
+```bash
+agentloom init alice --team-of lab-owner --service-url https://lab.example.org/mcp
+```
+
+An existing one:
+
+```bash
+agentloom kg join --owner lab-owner --service-url https://lab.example.org/mcp
+```
+
+Both write `"team": {"owner": ..., "service_url": ...}` into `.agentloom/instance.json`, add a
+**Team knowledge** section to `agents/AGENT_BOOTSTRAP.md` (and so to every editor's rule file),
+add the team keys to `.env.example`, and add `AGENTLOOM_MCP_TOKEN=` to `.env`. If you edited the
+bootstrap, it is left alone and the new version is written beside it as
+`AGENT_BOOTSTRAP.md.agentloom-new` for you to merge.
+
+Put the token the owner gave you after `AGENTLOOM_MCP_TOKEN=` in `.env`, then:
+
+```bash
+agentloom doctor        # [ok] team service  lab-owner: reachable, token accepted for kg:sync (as alice)
+```
+
+The token goes only into `.env` (which `agentloom init` git-ignores) and is sent only as
+`Authorization: Bearer`. No command prints it.
+
+## Publish: `agentloom kg sync`
+
+```bash
+git add agents && git commit -m "..." && git push
+agentloom kg sync                  # agentloom kg sync --dry-run shows the diff first
+```
+
+A sync sends this instance's knowledge at `HEAD`, built by the same extractors as the owner's own
+sync, and leaves out two kinds of content that are not this instance's knowledge: files the
+framework manages (the general skill set and installed pack skills, identical in every instance)
+and graph root nodes. It prints what the store did: insert, update, unchanged, delete.
+
+It is refused, before anything is sent, when:
+
+| Refusal | Why | Do |
+|---|---|---|
+| `dirty` | `agents/` has uncommitted changes | commit |
+| `unpushed` | `HEAD` is not on its upstream branch | push |
+| `stale` | the store was last synced from a commit this clone does not have, or that `HEAD` does not contain | pull (and merge), sync again |
+
+The service checks the stale case again on its side, so an older AgentLoom or a script cannot
+skip it. `--force` skips the three checks; the service records the sync as forced. A refused
+sync exits 3.
+
+### Why the stale check matters: switching computers
+
+You work on a desktop and a laptop. On the desktop you add a skill, push, and sync. On the laptop,
+which has not pulled, you sync: its set lacks the new skill, and a plain replace would delete it
+from the store. The check catches exactly this: the store names the commit it was last synced
+from, the laptop does not have that commit, so the sync is refused until you pull.
+
+On a new computer: clone, put `.env` in place, run `agentloom doctor`. Nothing else lives on the
+old machine.
+
+## Search: `agentloom kg search`
+
+```bash
+agentloom kg search "how are the tide gauges calibrated"
+```
+
+The results are this instance's own knowledge plus the owner's nodes shared with it. Each hit
+names the instance it came from. Other partners' knowledge is not visible, and neither is anything
+the owner has not shared or has classified above what partners may see. `--json` prints the
+service's reply as it is.
+
+## What the owner can see
+
+Everything a partner syncs. Keep credentials and personal matters out of `agents/`; the service
+also refuses text that looks like a credential (API keys, tokens, private keys) and names the
+chunk without echoing the match.
+
+## Doctor
+
+`agentloom doctor` adds two rows for a partner:
+
+- **team service**: the endpoint answers and the token is accepted for `kg:sync`, or what is
+  wrong (no token, no URL, token refused, token without the scope). Neither the token nor the URL
+  is printed.
+- **team sync**: whether `agents/` changed since the commit of the last sync, never synced, or the
+  last sync's commit is not in this clone (pull).
+
+## Leaving
+
+The owner removes a partner in one step (`kg/team_remove`): its knowledge, its sync state and its
+tokens. To leave on your side, delete the `team` block from the manifest and run `agentloom upgrade`.

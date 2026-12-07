@@ -128,9 +128,17 @@ class Expected:
     generator: str
 
 
+#: Template lines between these markers are kept only for an instance in a team (``manifest.team``).
+_TEAM_BLOCK = re.compile(r"^[^\n]*agentloom:team:begin[^\n]*\n(.*?)^[^\n]*agentloom:team:end[^\n]*\n", re.S | re.M)
+
+
 def _template(name: str, manifest: dict[str, Any]) -> str:
     inst = manifest["instance"]
+    team = manifest.get("team") or {}
     text = (TEMPLATES / name).read_text(encoding="utf-8")
+    text = _TEAM_BLOCK.sub(lambda m: m.group(1) if team else "", text)
+    if team:
+        text = text.replace("{owner}", team["owner"]).replace("{service_url}", team.get("service_url") or "https://...")
     return text.replace("{name}", inst.get("name") or inst["id"]).replace("{id}", inst["id"])
 
 
@@ -416,6 +424,7 @@ class InitReport:
     created: list[str] = field(default_factory=list)
     upgrade: Optional[UpgradeReport] = None
     layer0: list[str] = field(default_factory=list)
+    team: list[str] = field(default_factory=list)
     checks: list[tuple[str, str, str]] = field(default_factory=list)
 
 
@@ -427,8 +436,19 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
          domain: Optional[str] = None, hosts: tuple[str, ...] = DEFAULT_HOSTS,
          layer0: str = "local", verify: bool = True, packs: tuple[str, ...] = (),
          co_agenticos: Optional[str | Path] = None, co_agenticos_version: Optional[str] = None,
-         offline: bool = False, trust_new: bool = False) -> InitReport:
+         offline: bool = False, trust_new: bool = False, team_of: Optional[str] = None,
+         service_url: Optional[str] = None) -> InitReport:
     root = root.resolve()
+    team_block = None
+    if team_of:
+        from agentloom.team import team_block as make_team_block
+
+        try:
+            team_block = make_team_block(team_of, service_url)
+        except Exception as exc:  # noqa: BLE001 - a manifest error, reported before anything is written
+            raise SystemExit(f"[agentloom init] --team-of/--service-url: {str(exc).splitlines()[0]}") from None
+    elif service_url:
+        raise SystemExit("[agentloom init] --service-url needs --team-of <owner instance>")
     if (root / MANIFEST_RELPATH).exists():
         raise SystemExit(f"[agentloom init] {root} already has {MANIFEST_RELPATH}; use `agentloom upgrade`")
     if (root / DEFAULT_KG_DIR).exists():
@@ -501,6 +521,8 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
             {"id": p, "source": "co-agenticOS", "version": pack_version(co_root),
              **({"tree_sha256": pack_resolution.tree_sha256} if pack_resolution and pack_resolution.tree_sha256 else {})}
             for p in packs]
+    if team_block:
+        manifest["team"] = team_block
     write_manifest(root, manifest)
     report.created.append(str(MANIFEST_RELPATH).replace("\\", "/"))
 
@@ -528,6 +550,15 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
             done = _run_module(root, "agentloom_runtime.session.cli", *args, capture=True)
             report.layer0.append(f"agentloom-session {args[0]}: " + ("ok" if done.returncode == 0
                                  else f"FAILED ({(done.stderr or done.stdout).strip()[-200:]})"))
+
+    if team_block:
+        from agentloom.team import TOKEN_ENV, add_env_keys
+
+        added = add_env_keys(root, team_block.get("service_url"))
+        report.team.append(f"partner in the team of {team_block['owner']}"
+                           + (f"; .env: added {', '.join(added)}" if added else ""))
+        report.team.append(f"next: put {TOKEN_ENV} from {team_block['owner']} in .env, commit and push, "
+                           "then `agentloom kg sync`")
 
     if verify:
         report.checks = run_checks(root)
@@ -589,5 +620,22 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
     if report.migrations:
         checks.append(("session store", "warn" if "pending" in report.migrations else "ok", report.migrations))
 
+    from agentloom.team import doctor_checks as team_checks
+
+    checks.extend(team_checks(root, manifest))
     checks.extend(run_checks(root))
     return checks
+
+
+def join_team(root: Path, owner: str, service_url: Optional[str] = None) -> tuple[UpgradeReport, list[str]]:
+    """Make an existing instance a partner: the manifest's ``team`` block, the ``.env`` keys, and
+    the framework files that render it (the bootstrap, ``.env.example``, the editor rule files)."""
+    from agentloom.team import add_env_keys, team_block
+
+    manifest = load_manifest(root)
+    if manifest is None:
+        raise SystemExit(f"[agentloom kg join] no {MANIFEST_RELPATH} under {root}; run `agentloom adopt` first")
+    manifest["team"] = team_block(owner, service_url)
+    write_manifest(root, manifest)
+    added = add_env_keys(root, service_url)
+    return upgrade(root), added
