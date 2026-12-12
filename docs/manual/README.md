@@ -20,7 +20,7 @@ Welcome to the **AgentLoom User Manual** — the single entry point for using, b
 |---|---|---|
 | [**co-agenticOS**](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs (`general`, `gis`, `digital-libraries`, `scientific-visualization`) | `v1.2.0` |
 | [**AgentLoom**](https://github.com/Keven1894/AgentLoom) | Authoring-time framework: `agentloom init / upgrade / doctor / cite / ui`, KG governance, validators, `agentloom-skills` | `v3.7.0` |
-| [**agentloom-runtime**](https://github.com/Keven1894/agentloom-runtime) | Run-time library: Layer 0 sessions (SQLite / MySQL / Session Service), KG & Tier 2/3 sync, federated & deep retrieval, `EffectGate`, `agentloom-server` | `v0.8.0` |
+| [**agentloom-runtime**](https://github.com/Keven1894/agentloom-runtime) | Run-time library: Layer 0 sessions (SQLite / MySQL / Session Service), KG & Tier 2/3 sync, federated & deep retrieval, `EffectGate`, `agentloom-server` | `v0.8.1` |
 | [**agentloom-reference-instance**](https://github.com/Keven1894/agentloom-reference-instance) | Minimal working instance built with `agentloom init` — clone to first checkpoint in ~15 minutes | `main` (CI on 3 OSes) |
 
 ---

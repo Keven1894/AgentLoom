@@ -6,6 +6,12 @@ cadences.
 
 ## Unreleased
 
+### Changed
+- **`agentloom[runtime]` pins agentloom-runtime v0.8.1.** v0.8.1 serialises `kg/sync` per instance (a MySQL named lock;
+  `BEGIN IMMEDIATE` on SQLite), so two concurrent syncs from one partner can no longer both pass the
+  `expected_last_commit` check: the second is refused as `busy` and retried after a pull
+  ([agentloom-runtime#37](https://github.com/Keven1894/agentloom-runtime/issues/37)). Nothing changes on the client.
+
 ### Added
 - **A new-computer preflight, `scripts/check_setup.py`, and its guide, `docs/setup-check.md`** (both framework-managed,
   written by `agentloom init`). On a computer with no `.venv` yet there was no tool to run: `agentloom doctor` needs the
