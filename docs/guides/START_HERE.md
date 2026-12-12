@@ -72,6 +72,7 @@ Then:
 - **Keep the framework current** with `agentloom upgrade`. Files the framework generated are
   replaced only while you have not edited them. An edited file is kept, and when the framework's
   version of it changes too, the new version is written beside it as `<file>.agentloom-new`.
+  After you merge it, `agentloom resolve <file>` records that, so `doctor` and `upgrade` stop reporting it.
   `agentloom upgrade --check` is the CI drift check.
 - **Check everything** with `agentloom doctor`.
 - **Share a skill with another agent** as a recorded package: `agentloom-skills export` on one side,

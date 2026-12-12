@@ -6,6 +6,17 @@ cadences.
 
 ## Unreleased
 
+### Added
+- **`agentloom resolve <file>` records that an upgrade conflict was merged**
+  ([#58](https://github.com/Keven1894/AgentLoom/issues/58)). After an owner merged what they wanted from
+  `<file>.agentloom-new` and deleted it, the manifest still held the old base hash: `doctor` warned for ever and every
+  `upgrade` wrote the side file again; the only way out was editing `.agentloom/instance.json` by hand. `resolve` moves
+  the recorded base to the current framework version, so the file is `kept` (as edited) until the framework changes it
+  again. It acts only on a managed file that is in conflict (anything else reports "nothing" and changes nothing), and
+  while the side file is still there it refuses unless `--yes` (the side file is then removed). `doctor` and `upgrade`
+  name the command. The upgrade rule itself is unchanged; `upgrade` and `resolve` now share one classification
+  (`lifecycle._classify`).
+
 ## 3.9.1 — 2026-12-12
 
 A new-computer preflight (#55) and agentloom-runtime 0.8.1 (#56).

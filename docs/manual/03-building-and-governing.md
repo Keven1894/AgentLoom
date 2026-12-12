@@ -182,7 +182,7 @@ Deep dive: [Sharing a Skill Between Agents](../guides/skill-sharing.md) · [Know
 
 - Unedited managed file + upstream changed → **updated cleanly**.
 - Edited managed file + upstream unchanged → **kept untouched**.
-- Edited managed file + upstream also changed → **never overwritten**; the new framework version is written beside it as `<file>.agentloom-new` so you can diff and merge at your own pace.
+- Edited managed file + upstream also changed → **never overwritten**; the new framework version is written beside it as `<file>.agentloom-new` so you can diff and merge at your own pace. Once you have merged what you want (or decided nothing needs merging), run `agentloom resolve <file>`: it records the conflict as dealt with, so `agentloom doctor` stops warning and `agentloom upgrade` stops rewriting the side file. The file stays as you edited it until the framework changes it again. While `<file>.agentloom-new` still exists, `resolve` asks for `--yes` and then removes it.
 
 ### Keeping editor rule files in sync (`agentloom-hostrules`)
 
