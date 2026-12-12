@@ -12,7 +12,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="AgentLoom — Governance for Agentic AI in Research Data Lifecycle">
-  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.9.0 · Zenodo DOI · 5-minute reproduce.">
+  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.9.1 · Zenodo DOI · 5-minute reproduce.">
   <meta property="og:url" content="https://keven1894.github.io/AgentLoom/">
   <meta property="og:image" content="https://keven1894.github.io/AgentLoom/assets/figures/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -48,7 +48,7 @@
 
       <div class="badges">
         <a class="badge" href="https://doi.org/10.5281/zenodo.24743155">DOI 10.5281/zenodo.24743155</a>
-        <span class="badge">v3.9.0</span>
+        <span class="badge">v3.9.1</span>
         <span class="badge">MIT (code)</span>
         <span class="badge">CC BY-NC 4.0 (docs)</span>
       </div>
@@ -75,7 +75,7 @@
 
       <section id="reproduce">
         <h2>Reproduce in 5 minutes</h2>
-        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.9.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
+        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.9.1</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
 
         <div class="code-block">
           <button class="copy-btn" type="button" data-copy="reproduce-cmd">Copy</button>
@@ -145,7 +145,7 @@ python -m agentloom.validators.run_all
               <td><a href="https://github.com/Keven1894/AgentLoom">AgentLoom</a></td>
               <td>Build framework — KG governance, validators, propose-review-accept, the skill contract, a general skill set, and the specification of the execution mechanisms</td>
               <td><strong>authoring time</strong></td>
-              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.9.0">v3.9.0</a></td>
+              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.9.1">v3.9.1</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/agentloom-runtime">agentloom-runtime</a></td>
@@ -166,6 +166,7 @@ python -m agentloom.validators.run_all
 
     <section id="whats-new" class="wrap prose">
       <h2>What's new in v3.9 (December 2026)</h2>
+      <p>v3.9.1: a new-computer preflight. <code>agentloom init</code> now writes <code>scripts/check_setup.py</code> (standard library only, any Python 3.8+) and <code>docs/setup-check.md</code>, so a fresh clone can check Python, the <code>.venv</code> install, <code>.env</code> and the team keys before anything is installed. It needs agentloom-runtime 0.8.1, which lets only one <code>kg/sync</code> per instance run at a time.</p>
       <p>v3.9.0: a team of instances. A partner instance (a student's agent, a collaborator's agent) publishes its curated knowledge to an owner's service with <code>agentloom kg sync</code> and searches the team's knowledge with <code>agentloom kg search</code>, holding one token and no database credential. A sync is refused for uncommitted or unpushed work, and for a clone that is behind the last sync, so switching computers cannot erase newer knowledge. <code>agentloom init --team-of</code> and <code>agentloom kg join</code> set it up; <code>agentloom doctor</code> checks it. The service is agentloom-runtime 0.8.0.</p>
       <h3>v3.8 (December 2026)</h3>
       <p>v3.8.0: the bootstrap that <code>agentloom init</code> writes now says who the agent is and that <code>agentloom-session resume</code> comes before its first reply, even to a greeting. In our runs a fresh agent answered a bare "hi" without resuming under the old wording, and resumed every time under the new. A new guide says which editors load which rule file (Claude Code, Cursor, Antigravity, Gemini CLI, Codex, Copilot, Windsurf, Cline) and how to check it in a minute.</p>
@@ -285,7 +286,7 @@ python -m agentloom.validators.run_all
       <h3>Software availability (papers)</h3>
       <div class="code-block">
         <button class="copy-btn" type="button" data-copy="availability-text">Copy</button>
-        <pre id="availability-text">AgentLoom v3.9.0 is archived at https://doi.org/10.5281/zenodo.17561540.
+        <pre id="availability-text">AgentLoom v3.9.1 is archived at https://doi.org/10.5281/zenodo.17561540.
 Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom/</pre>
       </div>
 
@@ -296,7 +297,7 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
   author       = {Guan, Boyuan (Keven)},
   title        = {AgentLoom: Executable Governance Framework for Builder Agents},
   year         = {2026},
-  version      = {3.9.0},
+  version      = {3.9.1},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.17561540},
   url          = {https://github.com/Keven1894/AgentLoom}
@@ -304,7 +305,8 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
       </div>
 
       <p class="prose" style="font-size:0.92rem;">
-        Version-pinned cite: v3.9.0: <a href="https://doi.org/10.5281/zenodo.24920775">10.5281/zenodo.24920775</a>;
+        Version-pinned cite: v3.9.1: concept DOI above until its version DOI is minted;
+        v3.9.0: <a href="https://doi.org/10.5281/zenodo.24920775">10.5281/zenodo.24920775</a>;
         v3.8.0: <a href="https://doi.org/10.5281/zenodo.24888858">10.5281/zenodo.24888858</a>;
         v3.7.0: <a href="https://doi.org/10.5281/zenodo.24853417">10.5281/zenodo.24853417</a>;
         v3.6.0: <a href="https://doi.org/10.5281/zenodo.24848494">10.5281/zenodo.24848494</a>;
