@@ -6,6 +6,10 @@ cadences.
 
 ## Unreleased
 
+## 3.9.1 — 2026-12-12
+
+A new-computer preflight (#55) and agentloom-runtime 0.8.1 (#56).
+
 ### Changed
 - **`agentloom[runtime]` pins agentloom-runtime v0.8.1.** v0.8.1 serialises `kg/sync` per instance (a MySQL named lock;
   `BEGIN IMMEDIATE` on SQLite), so two concurrent syncs from one partner can no longer both pass the
