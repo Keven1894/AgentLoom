@@ -6,6 +6,16 @@ cadences.
 
 ## Unreleased
 
+### Fixed
+- **A team service URL without `/mcp` no longer fails with a 404 that blames the token**
+  ([#57](https://github.com/Keven1894/AgentLoom/issues/57)). The runtime service answers only `POST /mcp`, but
+  `AGENTLOOM_MCP_URL` (or the manifest's `team.service_url`) was posted to exactly as written, and `.env` files written by
+  earlier team scripts often hold the base URL. An empty path (or `/`) is now completed with `/mcp`; a URL that names a path
+  is used as written. When the service still answers 404 or 405, `agentloom kg sync`, `kg search` and `doctor` say what was
+  tried and where the service usually answers ("no MCP endpoint at <url>; the service usually answers at <origin>/mcp").
+  `doctor` names `AGENTLOOM_MCP_TOKEN` only for HTTP 401 and 403 (it used to for every 4xx), and neither the token nor
+  the path for a 5xx. `OpError` and `TeamError` carry the HTTP `status`.
+
 ### Added
 - **`agentloom resolve <file>` records that an upgrade conflict was merged**
   ([#58](https://github.com/Keven1894/AgentLoom/issues/58)). After an owner merged what they wanted from
@@ -16,6 +26,9 @@ cadences.
   while the side file is still there it refuses unless `--yes` (the side file is then removed). `doctor` and `upgrade`
   name the command. The upgrade rule itself is unchanged; `upgrade` and `resolve` now share one classification
   (`lifecycle._classify`).
+- **`agentloom kg join` warns when `.env` overrides `--service-url`.** `.env` wins over the manifest on one machine, so a join
+  whose `--service-url` disagrees with an existing `AGENTLOOM_MCP_URL` would silently not take effect there. The two are
+  compared as endpoints (`https://x` and `https://x/mcp` agree).
 
 ## 3.9.1 — 2026-12-12
 
@@ -65,6 +78,10 @@ A team of instances, partner side (#51; the service is agentloom-runtime 0.8.0).
 ## 3.8.0 — 2026-12-06
 
 A new instance's agent resumes before it replies, and says who it is.
+
+### Added
+- **User manual (`docs/manual/`) and MkDocs Material site**: role-navigated, from quickstart through building and
+  governing agents to developer and operations reference, with pre-rendered workflow diagrams.
 
 ### Changed
 - **The bootstrap `agentloom init` writes now says who the agent is, and that `resume` comes before the first

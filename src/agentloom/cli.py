@@ -399,10 +399,14 @@ def cmd_kg_search(args: argparse.Namespace) -> int:
 
 def cmd_kg_join(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import join_team
-    from agentloom.team import TOKEN_ENV
+    from agentloom.team import TOKEN_ENV, URL_ENV, env_url_conflict
 
     root = _root(args)
     report, added = join_team(root, args.owner, args.service_url)
+    overriding = env_url_conflict(root, args.service_url)
+    if overriding:
+        print(f"  warning   .env sets {URL_ENV}={overriding}, which overrides --service-url {args.service_url} "
+              "on this machine; edit or remove it in .env")
     for a in report.actions:
         if a.action != "unchanged":
             print(f"  {a.action:9} {a.path}")

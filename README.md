@@ -149,7 +149,7 @@ Memory and retrieval: [`docs/builder/architecture/memory-and-retrieval.md`](docs
 | Graph | Nodes | Purpose |
 |-------|-------|---------|
 | builder-knowledge | 21 | Architecture (memory and retrieval, host rule projection, service descriptor), execution boundaries, protocols, skill contract, validator guide |
-| builder-skills | 9 | KG maintenance and validation, multi-platform emit, and the general skill set (software engineering, model benchmarking) |
+| builder-skills | 10 | KG maintenance and validation, multi-platform emit, skill sharing, and the general skill set (software engineering, model benchmarking) |
 | builder-behaviors | 7 | Tier-A governance rules, each with an executable validator |
 
 Domain graphs ship as **empty roots**: you populate them for your project via propose-review.
@@ -172,26 +172,28 @@ Domain graphs ship as **empty roots**: you populate them for your project via pr
   starter~~ (done: `agentloom init [--pack]`, `upgrade`, `doctor`; runtime local store),
   ~~retrieval extraction into the runtime, a service shell with authentication~~ (done: agentloom-runtime
   0.5.0 and 0.6.0), ~~one local workbench (`agentloom ui`) with operational panels~~ (done: 3.3.0 and 3.4.0),
-  an evaluation toolkit and a 15-minute reference instance. See the
+  ~~a 15-minute reference instance~~ (done: [agentloom-reference-instance](https://github.com/Keven1894/agentloom-reference-instance)),
+  and an evaluation toolkit. See the
   [EnviStor / Envita case study](docs/case-studies/envistor.md) for the limits each item closes.
 
 ---
 
 ## Ecosystem
 
-Four repos, four roles — split by *what they are* and by *agent lifecycle phase*:
+Four roles across the AgentLoom family — split by *what they are* and by *agent lifecycle phase*:
 
 | Repo | Role | Lifecycle phase | Current release |
 |------|------|-----------------|-----------------|
 | [**co-agenticOS**](https://github.com/Keven1894/co-agenticOS) | Governance **spec** — culture, five governance principles every field inherits, and per-field domain packs | sets the rules | [v1.2.0](https://github.com/Keven1894/co-agenticOS/releases/tag/v1.2.0) |
-| **AgentLoom** (this repo) | Build **framework** — knowledge-graph governance, validators, propose-review-accept, the skill contract (`agentloom-skills`), a general skill set, and the specification of the execution mechanisms that enforce the principles | **authoring time** (build & govern the agent) | [v3.9.0](https://github.com/Keven1894/AgentLoom/releases/tag/v3.9.0) |
-| [**AgentLoom Runtime**](https://github.com/Keven1894/agentloom-runtime) | Runtime **library** — four-tier memory including cross-machine working-session memory, federated and deep retrieval, file→DB sync, effect gating, and authenticated callers | **run time** (the deployed agent remembers, retrieves and acts within its boundaries) | [v0.8.0](https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.8.0) |
-| [**ucgis-agentloom-2026-workshop**](https://github.com/Keven1894/ucgis-agentloom-2026-workshop) | A concrete **instance** — a worked, forkable example built on the framework | a use of all of the above | — |
+| **AgentLoom** (this repo) | Build **framework** — knowledge-graph governance, validators, propose-review-accept, the skill contract (`agentloom-skills`), a general skill set, and the specification of the execution mechanisms that enforce the principles | **authoring time** (build & govern the agent) | [v3.9.1](https://github.com/Keven1894/AgentLoom/releases/tag/v3.9.1) |
+| [**AgentLoom Runtime**](https://github.com/Keven1894/agentloom-runtime) | Runtime **library** — four-tier memory including cross-machine working-session memory, federated and deep retrieval, file→DB sync, effect gating, and authenticated callers | **run time** (the deployed agent remembers, retrieves and acts within its boundaries) | [v0.8.1](https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.8.1) |
+| [**agentloom-reference-instance**](https://github.com/Keven1894/agentloom-reference-instance) | A minimal, working **instance** made by `agentloom init`, with a 15-minute quick start that CI runs on three operating systems | start here: from clone to the first checkpoint | — |
+| [**ucgis-agentloom-2026-workshop**](https://github.com/Keven1894/ucgis-agentloom-2026-workshop) | A frozen teaching **instance** — a worked, forkable example from the UCGIS 2026 workshop | a snapshot of an earlier release | — |
 
 > co-agenticOS sets the rules → AgentLoom is the framework you build and govern
 > an agent with (authoring time) → AgentLoom Runtime is the library the deployed
-> agent uses to remember, retrieve and act within its boundaries (run time) → the workshop repo is one
-> concrete instance that puts all of them to work.
+> agent uses to remember, retrieve and act within its boundaries (run time) →
+> `agentloom-reference-instance` (and the UCGIS workshop snapshot) put all of them to work.
 
 Historical protocol manuals (v1–v3 design docs) live in
 [`archive/protocol/`](archive/protocol/). New readers start at

@@ -32,6 +32,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
@@ -48,12 +49,36 @@ SYNC_TIMEOUT_S = 300.0
 class TeamError(Exception):
     """A team command cannot go ahead. ``code`` names the reason; the message says what to do."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, status: Optional[int] = None):
         super().__init__(message)
         self.code, self.message = code, message
+        #: The HTTP status the service answered, if any (see ``OpError.status``).
+        self.status = status
 
 
 # --- configuration -----------------------------------------------------------------------------
+
+
+def endpoint_url(url: str) -> str:
+    """The MCP endpoint behind a configured service URL.
+
+    The runtime service answers only ``POST /mcp``. A URL with an empty path (``https://team.example.org``,
+    as earlier team scripts wrote it in ``.env`` because they appended ``/mcp`` themselves) is completed
+    with ``/mcp``; a URL that names a path is used as written.
+    """
+    parts = urllib.parse.urlsplit(url.strip())
+    if parts.path in ("", "/"):
+        parts = parts._replace(path="/mcp")
+    return urllib.parse.urlunsplit(parts)
+
+
+def no_endpoint_hint(url: str) -> str:
+    """What to tell the person when the service answers 404/405: the address that was tried and the usual one."""
+    parts = urllib.parse.urlsplit(url)
+    usual = f"{parts.scheme}://{parts.netloc}/mcp"
+    if url.rstrip("/") == usual:
+        return f"no MCP endpoint at {url}; check the host and port in {URL_ENV} or team.service_url"
+    return f"no MCP endpoint at {url}; the service usually answers at {usual}"
 
 
 def read_env_file(root: Path) -> dict[str, str]:
@@ -101,7 +126,8 @@ class TeamConfig:
             raise TeamError("no_url", f"the service URL must be http(s); check {URL_ENV} or team.service_url")
         if not self.has_token():
             raise TeamError("no_token", f"no token: put {TOKEN_ENV}=<token from {self.owner}> in .env")
-        return OperationalClient(OperationalConfig(self.url, TOKEN_ENV, None, {}, timeout_s), environ=self.env)
+        return OperationalClient(OperationalConfig(endpoint_url(self.url), TOKEN_ENV, None, {}, timeout_s),
+                                 environ=self.env)
 
 
 def require(root: Path, manifest: Optional[Mapping[str, Any]],
@@ -118,7 +144,10 @@ def call(client: OperationalClient, tool: str, arguments: dict) -> dict:
     try:
         result = client.call(tool, arguments)
     except OpError as exc:
-        raise TeamError(exc.state, str(scrub(f"{tool}: {exc.message}", client.token()))) from None
+        message = f"{tool}: {exc.message}"
+        if exc.status in (404, 405):  # the token is not the problem: say what was tried
+            message += f" ({no_endpoint_hint(client.config.url)})"
+        raise TeamError(exc.state, str(scrub(message, client.token())), status=exc.status) from None
     return result if isinstance(result, dict) else {"result": result}
 
 
@@ -253,6 +282,16 @@ def search(root: Path, manifest: Optional[Mapping[str, Any]], query: str, *, top
 # --- doctor ------------------------------------------------------------------------------------
 
 
+def _token_hint(exc: TeamError) -> str:
+    """Blame the token only when the evidence points at it: HTTP 401/403, or a service-level refusal.
+
+    Any other HTTP status (404: wrong path, 5xx: service down) says nothing about the token.
+    """
+    if exc.status is not None:
+        return f" (is {TOKEN_ENV} current?)" if exc.status in (401, 403) else ""
+    return {"refused": f" (is {TOKEN_ENV} current?)", "error": " (does the token have scope kg:sync?)"}.get(exc.code, "")
+
+
 def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
                   environ: Optional[Mapping[str, str]] = None) -> list[tuple[str, str, str]]:
     """Team endpoint, token and sync freshness. Empty for an instance that is not in a team."""
@@ -266,8 +305,7 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
     try:
         status = call(client, "kg/sync_status", {})
     except TeamError as exc:
-        hint = {"refused": f" (is {TOKEN_ENV} current?)", "error": " (does the token have scope kg:sync?)"}
-        return [("team service", "fail", f"{config.owner}: {exc.message}{hint.get(exc.code, '')}")]
+        return [("team service", "fail", f"{config.owner}: {exc.message}{_token_hint(exc)}")]
     checks = [("team service", "ok", f"{config.owner}: reachable, token accepted for kg:sync "
                                      f"(as {status.get('instance_id')})")]
     last = (status.get("state") or {}).get("last_commit")
@@ -298,6 +336,21 @@ def team_block(owner: str, service_url: Optional[str]) -> dict[str, str]:
     block = {"owner": owner, **({"service_url": service_url} if service_url else {})}
     validate_manifest({"schema_version": 1, "instance": {"id": "x"}, "team": block}, "team block")
     return block
+
+
+def env_url_conflict(root: Path, service_url: Optional[str]) -> Optional[str]:
+    """The ``.env`` value of ``AGENTLOOM_MCP_URL`` when it points somewhere other than ``service_url``.
+
+    ``.env`` overrides the manifest on one machine, so a join with ``--service-url`` that disagrees with an
+    existing ``.env`` value would not take effect there. Compared as endpoints, so ``https://x`` and
+    ``https://x/mcp`` agree.
+    """
+    if not service_url:
+        return None
+    current = read_env_file(root).get(URL_ENV)
+    if current and endpoint_url(current) != endpoint_url(service_url):
+        return current
+    return None
 
 
 def add_env_keys(root: Path, service_url: Optional[str]) -> list[str]:
