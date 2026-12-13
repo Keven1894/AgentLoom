@@ -55,6 +55,10 @@ A team of instances, partner side (#51; the service is agentloom-runtime 0.8.0).
 
 A new instance's agent resumes before it replies, and says who it is.
 
+### Added
+- **User manual (`docs/manual/`) and MkDocs Material site**: role-navigated, from quickstart through building and
+  governing agents to developer and operations reference, with pre-rendered workflow diagrams.
+
 ### Changed
 - **The bootstrap `agentloom init` writes now says who the agent is, and that `resume` comes before the first
   reply.** A fresh agent answered a bare "hi" without running `agentloom-session resume` when the rule only said
