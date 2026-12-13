@@ -340,3 +340,145 @@ def test_an_instance_outside_a_team_has_no_team_checks(tmp_path):
     root = tmp_path / "solo"
     lifecycle.init(root, layer0="none", verify=False)
     assert team.doctor_checks(root, load_manifest(root)) == []
+
+
+# --- the service URL (issue #57) ----------------------------------------------------------------------
+
+
+class _McpService:
+    """A service that, like agentloom-runtime's, answers only ``POST /mcp`` and wants one token."""
+
+    def __init__(self, token="good", status=None):
+        import json as _json
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        self.paths: list[str] = []
+        service = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                return
+
+            def do_POST(self):  # noqa: N802
+                self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                service.paths.append(self.path)
+                if self.path != "/mcp":
+                    code, body = 404, b"not found"
+                elif status:
+                    code, body = status, b"down"
+                elif self.headers.get("Authorization") != f"Bearer {token}":
+                    code, body = 401, b"unauthorized"
+                else:
+                    code = 200
+                    text = _json.dumps({"success": True, "instance_id": "alice", "state": {}, "results": []})
+                    body = _json.dumps({"jsonrpc": "2.0", "id": 1, "error": None,
+                                        "result": {"content": [{"type": "text", "text": text}]}}).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@pytest.fixture
+def mcp_service():
+    made = []
+
+    def make(**kw):
+        made.append(_McpService(**kw))
+        return made[-1]
+
+    yield make
+    for service in made:
+        service.close()
+
+
+def _team_root(tmp_path, url, token="good"):
+    root = tmp_path / "partner"
+    root.mkdir()
+    (root / ".env").write_text(f"{team.URL_ENV}={url}\n{team.TOKEN_ENV}={token}\n", encoding="utf-8")
+    return root, _manifest(team={"owner": OWNER})
+
+
+@pytest.mark.parametrize("given,expected", [
+    ("https://team.example.org", "https://team.example.org/mcp"),
+    ("https://team.example.org/", "https://team.example.org/mcp"),
+    ("  http://127.0.0.1:8765  ", "http://127.0.0.1:8765/mcp"),
+    ("https://team.example.org:8443", "https://team.example.org:8443/mcp"),
+    ("https://team.example.org?x=1", "https://team.example.org/mcp?x=1"),
+    ("https://team.example.org/mcp", "https://team.example.org/mcp"),
+    ("https://team.example.org/api/v1/mcp", "https://team.example.org/api/v1/mcp"),
+    ("https://team.example.org/other", "https://team.example.org/other"),
+])
+def test_endpoint_url_completes_only_an_empty_path(given, expected):
+    assert team.endpoint_url(given) == expected
+
+
+def test_a_base_url_without_mcp_reaches_the_service(tmp_path, mcp_service):
+    """#57: `.env` often holds the base URL; the service answers only POST /mcp."""
+    service = mcp_service()
+    root, manifest = _team_root(tmp_path, service.base)
+    checks = team.doctor_checks(root, manifest, environ={})
+    assert checks[0][:2] == ("team service", "ok"), checks[0]
+    assert service.paths and set(service.paths) == {"/mcp"}
+
+
+def test_a_wrong_path_says_what_was_tried_and_does_not_blame_the_token(tmp_path, mcp_service):
+    service = mcp_service()
+    root, manifest = _team_root(tmp_path, f"{service.base}/wrong")
+    name, state, detail = team.doctor_checks(root, manifest, environ={})[0]
+    assert (name, state) == ("team service", "fail")
+    assert f"no MCP endpoint at {service.base}/wrong" in detail
+    assert f"usually answers at {service.base}/mcp" in detail
+    assert "HTTP 404" in detail and team.TOKEN_ENV not in detail
+    with pytest.raises(team.TeamError) as exc:  # `kg sync` / `kg search` fail with the same words
+        team.search(root, manifest, "tides", environ={})
+    assert exc.value.status == 404 and "no MCP endpoint" in exc.value.message
+
+
+def test_a_wrong_token_still_names_the_token(tmp_path, mcp_service):
+    service = mcp_service(token="good")
+    root, manifest = _team_root(tmp_path, f"{service.base}/mcp", token="als_wrong_token_value")
+    detail = team.doctor_checks(root, manifest, environ={})[0][2]
+    assert "HTTP 401" in detail and f"is {team.TOKEN_ENV} current?" in detail
+    assert "no MCP endpoint" not in detail and "als_wrong_token_value" not in detail
+
+
+def test_a_server_error_blames_neither_the_token_nor_the_path(tmp_path, mcp_service):
+    service = mcp_service(status=502)
+    root, manifest = _team_root(tmp_path, service.base)
+    detail = team.doctor_checks(root, manifest, environ={})[0][2]
+    assert "HTTP 502" in detail and team.TOKEN_ENV not in detail and "no MCP endpoint" not in detail
+
+
+def test_the_hint_for_a_url_that_already_ends_in_mcp_asks_for_host_and_port():
+    hint = team.no_endpoint_hint("https://team.example.org/mcp")
+    assert "check the host and port" in hint and "usually answers" not in hint
+
+
+def test_join_warns_when_dotenv_overrides_the_service_url(tmp_path, capsys):
+    root = tmp_path / "alice"
+    lifecycle.init(root, name="alice", layer0="none", verify=False)
+    (root / ".env").write_text(f"{team.URL_ENV}=https://old.example.org/mcp\n", encoding="utf-8")
+    code, out = _run(capsys, "kg", "join", "--owner", OWNER, "--service-url", "https://lab.example.org/mcp",
+                     "--root", str(root))
+    assert code == 0
+    assert "warning" in out and "https://old.example.org/mcp" in out and "overrides --service-url" in out
+
+
+def test_join_does_not_warn_when_dotenv_agrees_up_to_the_mcp_suffix(tmp_path, capsys):
+    root = tmp_path / "alice"
+    lifecycle.init(root, name="alice", layer0="none", verify=False)
+    (root / ".env").write_text(f"{team.URL_ENV}=https://lab.example.org\n", encoding="utf-8")
+    code, out = _run(capsys, "kg", "join", "--owner", OWNER, "--service-url", "https://lab.example.org/mcp",
+                     "--root", str(root))
+    assert code == 0 and "warning" not in out
+    assert team.env_url_conflict(root, None) is None

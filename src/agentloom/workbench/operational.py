@@ -53,9 +53,11 @@ MAX_TEXT = 20000
 class OpError(Exception):
     """A panel cannot be served. ``state``: unconfigured | no_token | unavailable | refused | error."""
 
-    def __init__(self, state: str, message: str):
+    def __init__(self, state: str, message: str, status: Optional[int] = None):
         super().__init__(message)
         self.state, self.message = state, message
+        #: The HTTP status, when the service answered one: 401/403 mean the token, 404 the path.
+        self.status = status
 
 
 @dataclass(frozen=True)
@@ -125,7 +127,7 @@ class OperationalClient:
                 reply = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise OpError("unavailable" if exc.code >= 500 else "refused",
-                          f"the service answered HTTP {exc.code}") from None
+                          f"the service answered HTTP {exc.code}", status=exc.code) from None
         except (urllib.error.URLError, OSError, ValueError):
             raise OpError("unavailable", "the service did not answer") from None
         if reply.get("error"):
