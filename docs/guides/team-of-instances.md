@@ -32,7 +32,8 @@ Both write `"team": {"owner": ..., "service_url": ...}` into `.agentloom/instanc
 **Team knowledge** section to `agents/AGENT_BOOTSTRAP.md` (and so to every editor's rule file),
 add the team keys to `.env.example`, and add `AGENTLOOM_MCP_TOKEN=` to `.env`. If you edited the
 bootstrap, it is left alone and the new version is written beside it as
-`AGENT_BOOTSTRAP.md.agentloom-new` for you to merge.
+`AGENT_BOOTSTRAP.md.agentloom-new` for you to merge; when you have, run
+`agentloom resolve agents/AGENT_BOOTSTRAP.md` so `doctor` stops reporting it.
 
 Put the token the owner gave you after `AGENTLOOM_MCP_TOKEN=` in `.env`, then:
 

@@ -199,3 +199,121 @@ def test_a_legacy_raw_byte_hash_still_counts_as_unedited(instance, templates):
     assert env.read_text(encoding="utf-8").startswith("# newer")
     assert load_manifest(root)["managed_files"][".env.example"]["sha256"] == \
         lifecycle.content_sha256(env.read_text(encoding="utf-8")), "re-recorded in the normalized form"
+
+
+# --- agentloom resolve (issue #58) --------------------------------------------------------------------
+
+BOOT = "agents/AGENT_BOOTSTRAP.md"
+
+
+def _conflicted(root, templates, text="# {name}\nNew framework bootstrap.\n"):
+    """An edited bootstrap plus a framework change: an upgrade conflict with its side file written."""
+    boot = root / BOOT
+    boot.write_text(boot.read_text(encoding="utf-8") + "\n## Our team's own step\n", encoding="utf-8")
+    lifecycle.upgrade(root)  # kept
+    (templates / "AGENT_BOOTSTRAP.md").write_text(text, encoding="utf-8")
+    assert _actions(lifecycle.upgrade(root))[BOOT] == "conflict"
+    return boot, root / f"{BOOT}.agentloom-new"
+
+
+def _managed_state(root):
+    return next((state, detail) for name, state, detail in lifecycle.doctor(root, offline=True)
+                if name == "managed files")
+
+
+def test_without_resolve_a_merged_conflict_never_goes_away(instance, templates):
+    """The bug in #58: merge, delete the side file, and doctor and upgrade still report the conflict."""
+    root, _ = instance
+    boot, side = _conflicted(root, templates)
+    side.unlink()
+    assert _managed_state(root)[0] == "warn"
+    assert _actions(lifecycle.upgrade(root))[BOOT] == "conflict" and side.is_file()
+
+
+def test_resolve_ends_a_conflict_once_the_side_file_is_gone(instance, templates):
+    root, _ = instance
+    boot, side = _conflicted(root, templates)
+    edited = boot.read_text(encoding="utf-8")
+    side.unlink()
+    assert "agentloom resolve" in _managed_state(root)[1]
+    result = lifecycle.resolve(root, BOOT)
+    assert (result.path, result.action) == (BOOT, "resolved")
+    assert boot.read_text(encoding="utf-8") == edited, "the instance's file is not touched"
+    assert _actions(lifecycle.upgrade(root, check=True))[BOOT] == "kept"
+    assert _managed_state(root)[0] == "ok"
+    lifecycle.upgrade(root)
+    assert not side.exists(), "upgrade no longer recreates the side file"
+    record = load_manifest(root)["managed_files"][BOOT]
+    assert record["version"] == agentloom.__version__ and record["owner"] == "framework"
+
+
+def test_resolve_refuses_while_the_side_file_is_there_unless_confirmed(instance, templates):
+    root, _ = instance
+    _, side = _conflicted(root, templates)
+    before = json.dumps(load_manifest(root)["managed_files"][BOOT])
+    result = lifecycle.resolve(root, BOOT)
+    assert result.action == "refused" and side.name in result.note and "--yes" in result.note
+    assert side.is_file() and json.dumps(load_manifest(root)["managed_files"][BOOT]) == before
+    assert lifecycle.resolve(root, BOOT, confirm=True).action == "resolved"
+    assert not side.exists()
+    assert _actions(lifecycle.upgrade(root, check=True))[BOOT] == "kept"
+
+
+def test_a_later_framework_change_conflicts_again_after_resolve(instance, templates):
+    root, _ = instance
+    _, side = _conflicted(root, templates)
+    lifecycle.resolve(root, BOOT, confirm=True)
+    (templates / "AGENT_BOOTSTRAP.md").write_text("# {name}\nA second framework change.\n", encoding="utf-8")
+    assert _actions(lifecycle.upgrade(root))[BOOT] == "conflict"
+    assert side.read_text(encoding="utf-8") == "# Hello Agent\nA second framework change.\n"
+
+
+def test_resolve_does_nothing_for_a_file_that_is_not_in_conflict(instance, templates):
+    root, _ = instance
+    unedited = lifecycle.resolve(root, BOOT)
+    assert unedited.action == "nothing" and "not in conflict" in unedited.note
+    boot = root / BOOT
+    boot.write_text(boot.read_text(encoding="utf-8") + "\nOur own rule.\n", encoding="utf-8")
+    assert lifecycle.resolve(root, BOOT).action == "nothing", "edited, but nothing new upstream: already kept"
+    (templates / "AGENT_BOOTSTRAP.md").write_text("# {name}\nChanged.\n", encoding="utf-8")
+    boot.write_text("# Hello Agent\nChanged.\n", encoding="utf-8")
+    assert lifecycle.resolve(root, BOOT).action == "nothing", "edited to exactly the new version"
+
+
+def test_resolve_names_the_file_the_way_the_person_typed_it(instance, templates):
+    root, _ = instance
+    for spelling in ("agents\\AGENT_BOOTSTRAP.md", "./agents/AGENT_BOOTSTRAP.md", str(root / BOOT)):
+        _, side = _conflicted(root, templates, text=f"# {{name}}\n{spelling}\n")
+        assert lifecycle.resolve(root, spelling, confirm=True).action == "resolved", spelling
+        assert not side.exists()
+
+
+@pytest.mark.parametrize("path,fragment", [("README.md", "not a framework-managed file"),
+                                           (".agentloom/instance.json", "not a framework-managed file")])
+def test_resolve_refuses_a_file_the_framework_does_not_manage(instance, path, fragment):
+    root, _ = instance
+    with pytest.raises(SystemExit) as exc:
+        lifecycle.resolve(root, path)
+    assert fragment in str(exc.value)
+
+
+def test_resolve_refuses_a_path_outside_the_instance(instance, tmp_path):
+    root, _ = instance
+    with pytest.raises(SystemExit) as exc:
+        lifecycle.resolve(root, str(tmp_path / "elsewhere.md"))
+    assert "outside" in str(exc.value)
+
+
+def test_the_cli_resolve_and_its_hint(instance, templates, capsys):
+    from agentloom import cli
+
+    root, _ = instance
+    boot, side = _conflicted(root, templates)
+    assert cli.main(["upgrade", "--root", str(root)]) == 1
+    assert "agentloom resolve <file>" in capsys.readouterr().out
+    assert cli.main(["resolve", BOOT, "--root", str(root)]) == 1  # side file still there
+    refused = capsys.readouterr().out
+    assert "refused" in refused and "--yes" in refused
+    assert cli.main(["resolve", BOOT, "--root", str(root), "--yes"]) == 0
+    assert "resolved" in capsys.readouterr().out and not side.exists()
+    assert cli.main(["upgrade", "--root", str(root), "--check"]) == 0

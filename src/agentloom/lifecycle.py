@@ -231,6 +231,29 @@ class UpgradeReport:
         return [a for a in self.actions if a.action == "conflict"]
 
 
+def _classify(path: Path, current: Optional[str], record: Optional[dict[str, Any]], exp: Expected) -> str:
+    """What the upgrade rule does with one managed file (see the module docstring).
+
+    Three versions: the base (what the framework last wrote; its hash is recorded), the current
+    file, and the framework's new version. ``resolve`` asks the same question, so the two agree
+    on what counts as a conflict.
+    """
+    base = (record or {}).get("sha256")
+    if current is None:
+        return "restored" if record else "created"
+    if record is None:
+        return "adopted" if _same(current, exp.content) else "conflict"
+    if base in (content_sha256(current), _raw_sha256(path)):  # unedited
+        # A manifest written by the first `agentloom adopt` hashed raw bytes; a
+        # CRLF checkout of an unedited file still matches that way.
+        return "unchanged" if _same(current, exp.content) else "updated"
+    if content_sha256(exp.content) == base:  # edited; nothing new upstream
+        return "kept"
+    if _same(current, exp.content):  # edited to exactly the new version
+        return "unchanged"
+    return "conflict"  # edited, and the framework changed too
+
+
 def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, check: bool,
            report: UpgradeReport) -> None:
     managed = manifest.setdefault("managed_files", {})
@@ -241,23 +264,7 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
         record = managed.get(exp.path)
         new_record = {"owner": "framework", "generator": exp.generator,
                       "sha256": content_sha256(exp.content), "version": version}
-        # Three versions: the base (what the framework last wrote; its hash is
-        # recorded), the current file, and the framework's new version.
-        base = (record or {}).get("sha256")
-        if current is None:
-            action = "restored" if record else "created"
-        elif record is None:
-            action = "adopted" if _same(current, exp.content) else "conflict"
-        elif base in (content_sha256(current), _raw_sha256(path)):  # unedited
-            # A manifest written by the first `agentloom adopt` hashed raw bytes; a
-            # CRLF checkout of an unedited file still matches that way.
-            action = "unchanged" if _same(current, exp.content) else "updated"
-        elif new_record["sha256"] == base:  # edited; nothing new upstream
-            action = "kept"
-        elif _same(current, exp.content):  # edited to exactly the new version
-            action = "unchanged"
-        else:  # edited, and the framework changed too
-            action = "conflict"
+        action = _classify(path, current, record, exp)
 
         report.actions.append(FileAction(exp.path, action))
         if check:
@@ -273,6 +280,61 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
             side = path.with_name(path.name + CONFLICT_SUFFIX)
             side.write_text(exp.content, encoding="utf-8")
             report.actions[-1].note = f"new version written to {side.name}"
+
+
+@dataclass
+class ResolveResult:
+    path: str
+    action: str  # resolved | nothing | refused
+    note: str
+
+
+def resolve(root: Path, path: str, *, confirm: bool = False) -> ResolveResult:
+    """Record that an upgrade conflict on ``path`` has been dealt with (issue #58).
+
+    After the owner merges what they want from ``<file>.agentloom-new`` and deletes it, the manifest still
+    holds the old base hash, so ``doctor`` warned and ``upgrade`` rewrote the side file for ever. This moves
+    the recorded base to the framework's current version: the file stays as edited (``kept``) until the
+    framework changes it again. Only a file that is in conflict can be resolved. While the side file is
+    still there the owner must confirm (``confirm=True``), and it is then removed.
+    """
+    manifest = load_manifest(root)
+    if manifest is None:
+        raise SystemExit(f"[agentloom resolve] no {MANIFEST_RELPATH} under {root}; run `agentloom adopt` first")
+    candidate = Path(path.replace("\\", "/"))
+    if candidate.is_absolute():
+        try:
+            candidate = candidate.resolve().relative_to(root.resolve())
+        except ValueError:
+            raise SystemExit(f"[agentloom resolve] {path} is outside {root}") from None
+    rel = candidate.as_posix()  # Path drops a leading "./"; a leading "." in ".agentloom/..." is kept
+    managed = manifest.setdefault("managed_files", {})
+    if rel not in managed:
+        raise SystemExit(f"[agentloom resolve] {rel} is not a framework-managed file in this instance "
+                         "(`agentloom doctor` lists the managed files)")
+    expected = {e.path: e for e in (*expected_files(root, manifest, include_unmanaged=False),
+                                    *expected_host_files(root, manifest, include_unmanaged=False))}
+    exp = expected.get(rel)
+    if exp is None:
+        raise SystemExit(f"[agentloom resolve] {rel} is checked against a pack release, not the framework; "
+                         "resolve it by running `agentloom upgrade` with the pack available")
+    target = root / rel
+    action = _classify(target, _read(target), managed.get(rel), exp)
+    if action != "conflict":
+        hint = " (run `agentloom upgrade`)" if action in ("updated", "restored", "created") else ""
+        return ResolveResult(rel, "nothing", f"not in conflict: {action}{hint}")
+    side = target.with_name(target.name + CONFLICT_SUFFIX)
+    if side.is_file():
+        if not confirm:
+            return ResolveResult(rel, "refused",
+                                 f"{side.name} is still there: merge what you want from it and delete it, "
+                                 "or pass --yes to record it as reviewed (it is then removed)")
+        side.unlink()
+    managed[rel] = {"owner": "framework", "generator": exp.generator,
+                    "sha256": content_sha256(exp.content), "version": __version__}
+    write_manifest(root, manifest)
+    return ResolveResult(rel, "resolved", f"recorded against AgentLoom {__version__}; the file stays as you "
+                                          "edited it until the framework changes it again")
 
 
 def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
@@ -620,7 +682,8 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
         checks.append(("packs", state, report.packs))
     if report.conflicts:
         checks.append(("managed files", "warn", "edited by the instance and changed upstream: "
-                       + ", ".join(a.path for a in report.conflicts)))
+                       + ", ".join(a.path for a in report.conflicts)
+                       + " (merge the .agentloom-new file, then `agentloom resolve <file>`)"))
     elif report.stale:
         checks.append(("managed files", "warn", f"{len(report.stale)} to update: "
                        + ", ".join(f"{a.path} ({a.action})" for a in report.stale) + " (run `agentloom upgrade`)"))

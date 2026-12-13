@@ -34,7 +34,7 @@ You do not need to write code or open an IDE to govern an AgentLoom team. Follow
 
 1. **Weekly health check (`agentloom ui` → Overview):**
    - Click **Run checks**; confirm KG schemas, Tier-A validators, and skill contracts report `0 violations`.
-   - Check **Managed files** for unmerged `.agentloom-new` conflicts.
+   - Check **Managed files** for unmerged `.agentloom-new` conflicts (after merging one, `agentloom resolve <file>` clears it).
 2. **Approve durable knowledge (`agentloom ui` → Proposals & Timeline):**
    - Read each pending proposal's justification and `UPDATE_LOG`.
    - Verify the change belongs in canonical knowledge (not a temporary plan or raw task note).

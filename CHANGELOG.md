@@ -17,6 +17,15 @@ cadences.
   the path for a 5xx. `OpError` and `TeamError` carry the HTTP `status`.
 
 ### Added
+- **`agentloom resolve <file>` records that an upgrade conflict was merged**
+  ([#58](https://github.com/Keven1894/AgentLoom/issues/58)). After an owner merged what they wanted from
+  `<file>.agentloom-new` and deleted it, the manifest still held the old base hash: `doctor` warned for ever and every
+  `upgrade` wrote the side file again; the only way out was editing `.agentloom/instance.json` by hand. `resolve` moves
+  the recorded base to the current framework version, so the file is `kept` (as edited) until the framework changes it
+  again. It acts only on a managed file that is in conflict (anything else reports "nothing" and changes nothing), and
+  while the side file is still there it refuses unless `--yes` (the side file is then removed). `doctor` and `upgrade`
+  name the command. The upgrade rule itself is unchanged; `upgrade` and `resolve` now share one classification
+  (`lifecycle._classify`).
 - **`agentloom kg join` warns when `.env` overrides `--service-url`.** `.env` wins over the manifest on one machine, so a join
   whose `--service-url` disagrees with an existing `AGENTLOOM_MCP_URL` would silently not take effect there. The two are
   compared as endpoints (`https://x` and `https://x/mcp` agree).

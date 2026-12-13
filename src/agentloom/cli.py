@@ -18,6 +18,10 @@
         (an edited file gets the new version beside it as <file>.agentloom-new).
         --check writes nothing and exits 1 if anything would change (CI drift check).
 
+    agentloom resolve <file> [--yes]
+        Record that an upgrade conflict on <file> was merged, so doctor and upgrade stop reporting it.
+        Refuses while <file>.agentloom-new is still there unless --yes (it is then removed).
+
     agentloom doctor [--root DIR]
         Manifest, framework versions, graphs, managed files, session store, validators.
 
@@ -305,11 +309,23 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
     changed = report.stale
     print(f"[agentloom upgrade] {root}: {len(changed)} file(s) {verb} change, "
           f"{len(report.conflicts)} conflict(s)")
+    if report.conflicts:
+        print("  next: merge what you want from each <file>.agentloom-new, then `agentloom resolve <file>` "
+              "so the conflict is recorded as dealt with")
     if report.pack_error:
         return 1
     if args.check and changed:
         return 1
     return 1 if report.conflicts else 0
+
+
+def cmd_resolve(args: argparse.Namespace) -> int:
+    from agentloom.lifecycle import resolve
+
+    root = _root(args)
+    result = resolve(root, args.path, confirm=args.yes)
+    print(f"[agentloom resolve] {result.path}: {result.action}; {result.note}")
+    return 1 if result.action == "refused" else 0
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
@@ -461,6 +477,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_up.add_argument("--trust-new-pack-release", action="store_true",
                      help="accept a release this AgentLoom has no hash for; its hash is recorded in the manifest")
     p_up.set_defaults(func=cmd_upgrade)
+
+    p_res = sub.add_parser("resolve", help="record that an upgrade conflict on a managed file has been merged")
+    p_res.add_argument("path", help="the managed file, relative to the instance root (e.g. agents/AGENT_BOOTSTRAP.md)")
+    p_res.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_res.add_argument("--yes", action="store_true",
+                       help="record it as reviewed even though <file>.agentloom-new is still there (it is removed)")
+    p_res.set_defaults(func=cmd_resolve)
 
     p_doc = sub.add_parser("doctor", help="check the instance")
     p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")
