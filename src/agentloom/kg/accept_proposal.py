@@ -37,7 +37,7 @@ SCRIPTS_KG = Path(__file__).resolve().parent
 SCRIPTS_VALIDATORS = Path(__file__).resolve().parent.parent / "validators"
 
 
-def derive_target(node: dict) -> tuple[Path, str]:
+def derive_target(node: dict, workspace: Path | None = None) -> tuple[Path, str]:
     """From node id like 'knowledge:domain:foo', return (target file, array key)."""
     nid = node.get("id", "")
     parts = nid.split(":")
@@ -51,7 +51,14 @@ def derive_target(node: dict) -> tuple[Path, str]:
     if ntype not in kinds:
         raise SystemExit(f"[ERROR] unknown node type {ntype!r}")
     kind, array_key = kinds[ntype]
-    target = kg_path(f"{role}-{kind}")
+    if workspace is not None:
+        from agentloom.instance import kg_dir_for, kg_files_for, load_manifest
+
+        manifest = load_manifest(workspace)
+        fname = kg_files_for(manifest).get(f"{role}-{kind}")
+        target = (kg_dir_for(workspace, manifest) / fname) if fname else None
+    else:
+        target = kg_path(f"{role}-{kind}")
     if target is None:
         raise SystemExit(f"[ERROR] this instance has no {role}-{kind} graph (instance manifest kg.files)")
     return target, array_key
@@ -79,15 +86,19 @@ def insert_node(target: Path, array_key: str, node: dict) -> None:
                       encoding="utf-8")
 
 
-def run_validators() -> tuple[bool, str]:
+def run_validators(workspace: Path | None = None) -> tuple[bool, str]:
     """Run KG schema+integrity then Tier-A behavior validators. Return (ok, log)."""
+    import os
+
     out_lines = []
+    env = {**os.environ, "AGENTLOOM_REPO_ROOT": str(workspace.resolve())} if workspace else None
+    cwd = str(workspace.resolve()) if workspace else None
     for label, cmd in [
         ("KG validators", [sys.executable, str(SCRIPTS_KG / "validate_all.py")]),
         ("Behavior validators", [sys.executable, str(SCRIPTS_VALIDATORS / "run_all.py")]),
     ]:
         out_lines.append(f"--- {label} ---")
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=cwd)
         out_lines.append(result.stdout[-800:] if result.stdout else "(no stdout)")
         if result.returncode != 0:
             out_lines.append(f"[FAIL] {label} exit={result.returncode}")
@@ -97,19 +108,60 @@ def run_validators() -> tuple[bool, str]:
     return True, "\n".join(out_lines)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    p.add_argument("--root", type=Path, default=None,
+                   help="Override instance root directory (default: current AgentLoom instance)")
     p.add_argument("--proposal", required=True,
                    help="Filename inside agents/knowledge-graphs/proposals/")
     p.add_argument("--dry-run", action="store_true",
                    help="Show what would happen, do not modify canonical KG")
     p.add_argument("--reject", help="Reject reason (deletes proposal JSON, keeps UPDATE_LOG)")
-    args = p.parse_args()
+    p.add_argument("--binding", type=Path, action="append", default=[],
+                   help="Optional source binding JSON for live re-verification of revision proposals")
+    p.add_argument("--resolve-conflict", action="store_true",
+                   help="Explicitly confirm accepting a revision proposal after human conflict adjudication")
+    args = p.parse_args(argv)
 
-    proposal_path = PROPOSALS_DIR / args.proposal
+    workspace = args.root.resolve() if args.root else WORKSPACE
+    if args.root is not None:
+        from agentloom.instance import kg_dir_for, load_manifest
+
+        proposals_dir = kg_dir_for(workspace, load_manifest(workspace)) / "proposals"
+    else:
+        proposals_dir = PROPOSALS_DIR
+
+    proposal_path = proposals_dir / args.proposal
     if not proposal_path.exists():
-        print(f"[ERROR] proposal not found: {proposal_path.relative_to(WORKSPACE)}")
+        print(f"[ERROR] proposal not found: {proposal_path.relative_to(workspace)}")
         return 1
+
+    payload = json.loads(proposal_path.read_text(encoding="utf-8"))
+    if isinstance(payload, dict) and payload.get("proposal_kind") == "revision":
+        from agentloom.kg import revisions
+
+        try:
+            if args.reject:
+                res = revisions.reject_revision(workspace, args.proposal, reason=args.reject, dry_run=args.dry_run)
+                print(json.dumps(res, indent=2, ensure_ascii=False))
+                return 0
+            bindings = (
+                {b.source_id: b for b in (revisions.load_binding_file(x) for x in args.binding)}
+                if args.binding
+                else None
+            )
+            res = revisions.accept_revision(
+                workspace,
+                args.proposal,
+                bindings=bindings,
+                dry_run=args.dry_run,
+                resolve_conflict=args.resolve_conflict,
+            )
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+            return 0
+        except revisions.RevisionError as exc:
+            print(f"[ERROR] {exc.code}: {exc.message}")
+            return 1
 
     if args.reject:
         print(f"REJECT: {proposal_path.name}")
@@ -118,18 +170,18 @@ def main() -> int:
             proposal_path.unlink()
             print(f"[OK] Removed proposal JSON. UPDATE_LOG kept (audit trail).")
             print(f"     Recommend writing UPDATE_LOG_<date>_reject_<slug>.md "
-                  f"in {PROPOSALS_DIR.relative_to(WORKSPACE)}/.")
+                  f"in {proposals_dir.relative_to(workspace)}/.")
         return 0
 
-    node = json.loads(proposal_path.read_text(encoding="utf-8"))
-    target, array_key = derive_target(node)
+    node = payload
+    target, array_key = derive_target(node, workspace=args.root.resolve() if args.root else None)
     if not target.exists():
-        print(f"[ERROR] target KG missing: {target.relative_to(WORKSPACE)}")
+        print(f"[ERROR] target KG missing: {target.relative_to(workspace)}")
         return 1
 
     print(f"ACCEPT: {proposal_path.name}")
     print(f"  node id     : {node['id']}")
-    print(f"  target file : {target.relative_to(WORKSPACE)}")
+    print(f"  target file : {target.relative_to(workspace)}")
     print(f"  array key   : {array_key}")
     if args.dry_run:
         print("[DRY-RUN] No files modified.")
@@ -150,7 +202,7 @@ def main() -> int:
     print(f"  inserted    : OK (backup at {backup.name})")
     print()
     print("Running validators...")
-    ok, log = run_validators()
+    ok, log = run_validators(workspace=args.root.resolve() if args.root else None)
     print(log)
 
     if not ok:

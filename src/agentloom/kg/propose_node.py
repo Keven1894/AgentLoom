@@ -113,16 +113,20 @@ def build_update_log(args: argparse.Namespace, node: dict, ts: str) -> str:
 """
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    p.add_argument("--type", required=True, choices=sorted(VALID_TYPES))
-    p.add_argument("--slug", required=True,
+    p.add_argument("--root", type=Path, default=None,
+                   help="Override instance root directory (default: current AgentLoom instance)")
+    p.add_argument("--revision-binding", type=Path, default=None,
+                   help="Stage a deterministic controlled-field revision from a binding JSON instead of a new node")
+    p.add_argument("--type", choices=sorted(VALID_TYPES))
+    p.add_argument("--slug",
                    help="kebab-case identifier; the node id becomes <type>:<role>:<slug>")
     p.add_argument("--target-role", default="domain", choices=sorted(VALID_ROLES))
     p.add_argument("--title", help="Human-readable title (defaults to slug-titlecased)")
-    p.add_argument("--justification", required=True,
+    p.add_argument("--justification",
                    help="2-4 sentence rationale: what triggered this, what gap it fills")
-    p.add_argument("--source-context", required=True,
+    p.add_argument("--source-context",
                    help="Where this came from: task / file / line / conversation")
     p.add_argument("--parent", help="Override parent id (default: <type>:<role>:root)")
     p.add_argument("--node-subtype",
@@ -139,9 +143,47 @@ def main() -> int:
                    help="Agent name (or 'human-<who>' for human-filed proposals)")
     p.add_argument("--reviewer-notes", default="",
                    help="Optional notes for the human reviewer")
-    args = p.parse_args()
+    args = p.parse_args(argv)
 
-    PROPOSALS_DIR.mkdir(parents=True, exist_ok=True)
+    workspace = args.root.resolve() if args.root else WORKSPACE
+
+    if args.revision_binding is not None:
+        from agentloom.kg import revisions
+
+        try:
+            binding = revisions.load_binding_file(args.revision_binding)
+            result = revisions.stage_revision(
+                workspace,
+                binding,
+                author=args.author,
+                reviewer_notes=args.reviewer_notes,
+            )
+        except revisions.RevisionError as exc:
+            print(f"[ERROR] {exc.code}: {exc.message}")
+            return 1
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+
+    missing = [
+        flag for flag, val in (
+            ("--type", args.type),
+            ("--slug", args.slug),
+            ("--justification", args.justification),
+            ("--source-context", args.source_context),
+        )
+        if not val
+    ]
+    if missing:
+        p.error(f"the following arguments are required: {', '.join(missing)}")
+
+    if args.root is not None:
+        from agentloom.instance import kg_dir_for, load_manifest
+
+        proposals_dir = kg_dir_for(workspace, load_manifest(workspace)) / "proposals"
+    else:
+        proposals_dir = PROPOSALS_DIR
+
+    proposals_dir.mkdir(parents=True, exist_ok=True)
 
     now = datetime.now()
     ts_compact = now.strftime("%Y%m%d-%H%M%S")
@@ -150,8 +192,8 @@ def main() -> int:
     node = build_node_payload(args)
     log = build_update_log(args, node, ts_iso)
 
-    json_path = PROPOSALS_DIR / f"{ts_compact}-{args.slug}.json"
-    log_path = PROPOSALS_DIR / f"UPDATE_LOG_{ts_iso.replace('-', '')}_proposal_{args.slug}.md"
+    json_path = proposals_dir / f"{ts_compact}-{args.slug}.json"
+    log_path = proposals_dir / f"UPDATE_LOG_{ts_iso.replace('-', '')}_proposal_{args.slug}.md"
 
     if json_path.exists():
         print(f"[ERROR] Proposal already exists: {json_path.name}")
@@ -162,8 +204,8 @@ def main() -> int:
     log_path.write_text(log, encoding="utf-8")
 
     print(f"[OK] Proposal filed:")
-    print(f"  payload : {json_path.relative_to(WORKSPACE)}")
-    print(f"  log     : {log_path.relative_to(WORKSPACE)}")
+    print(f"  payload : {json_path.relative_to(workspace)}")
+    print(f"  log     : {log_path.relative_to(workspace)}")
     print()
     print(f"Proposed id: {node['id']}")
     print(f"Target graph: agents/knowledge-graphs/{args.target_role}-"
