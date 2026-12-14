@@ -405,28 +405,75 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     return report
 
 
+def _runtime_readiness(root: Path) -> dict[str, Any]:
+    if not runtime_available():
+        return {}
+    probe = _run_module(root, "agentloom.runtime_readiness", capture=True)
+    if probe.returncode == 0:
+        try:
+            data = json.loads(probe.stdout)
+            if isinstance(data, dict):
+                return data
+        except ValueError:
+            pass
+    return {"backend": "unknown", "features": {}, "groups": {}}
+
+
 def _layer0_migrations(root: Path, *, check: bool) -> str:
     """Pending session-store migrations. Applied automatically only for a local SQLite store."""
-    if not runtime_available():
+    readiness = _runtime_readiness(root)
+    if not readiness:
         return ""
-    probe = _run_module(root, "agentloom_runtime.session.cli", "init", "--status", capture=True)
-    if probe.returncode != 0:
-        return ""  # no store configured here; nothing to say
-    pending = [line.strip() for line in probe.stdout.splitlines() if "PENDING" in line]
-    if not pending:
+    backend = readiness["backend"]
+    if backend != "sqlite":
+        return "session store: shared or unverified target; inspect it on the service host before applying migrations"
+    state = readiness["groups"].get("session")
+    if state == "ready":
         return "session store: up to date"
-    driver = _session_driver(root)
-    if check or driver != "sqlite":
-        return (f"session store: {len(pending)} pending migration(s); run `agentloom-session init` "
-                + ("(a shared database: apply it when every host is ready)" if driver != "sqlite" else ""))
+    if state == "review":
+        return "session store: migration history needs review before applying updates"
+    if state is None:
+        if check or readiness.get("inspection"):
+            return "session store: this Runtime cannot inspect the local ledger safely; upgrade the Runtime"
+        # An explicit local upgrade has always been allowed to use the old
+        # session status command, which may create the local migration ledger.
+        legacy = _run_module(root, "agentloom_runtime.session.cli", "init", "--status", capture=True)
+        if legacy.returncode != 0:
+            return "session store: unable to verify the local migration state"
+        if "PENDING" not in legacy.stdout:
+            return "session store: up to date"
+    if check:
+        return "session store: pending session migrations; run `agentloom-session init --group session` locally"
     applied = _run_module(root, "agentloom_runtime.session.cli", "init", capture=True)
     return "session store (local SQLite): " + ("migrated" if applied.returncode == 0 else "migration FAILED")
 
 
-def _session_driver(root: Path) -> str:
-    probe = _run_module(root, "-c", "from agentloom_runtime.db import get_database_settings as g; print(g().driver)",
-                        capture=True, raw=True)
-    return probe.stdout.strip().splitlines()[-1] if probe.returncode == 0 and probe.stdout.strip() else ""
+def _runtime_feature_checks(readiness: dict[str, Any]) -> list[tuple[str, str, str]]:
+    if not readiness:
+        return []
+    checks = []
+    backend = readiness["backend"]
+    features = readiness["features"]
+    groups = readiness["groups"]
+    for feature, group in (("guarded checkpoints", "session"), ("explicit archives", "events"),
+                           ("catalog releases", "owner")):
+        if not features.get(feature):
+            state, detail = "warn", "install a Runtime with this capability before using it"
+        elif feature == "explicit archives" and backend == "sqlite":
+            state, detail = "warn", "archives need a MySQL-backed session service"
+        elif feature == "guarded checkpoints":
+            if groups.get("session") == "ready":
+                state, detail = "ok", "local checkpoint schema and client are ready"
+            else:
+                state, detail = "warn", "client supports guarded writes; verify the configured store or service"
+        elif groups.get(group) == "ready":
+            state, detail = "ok", "local schema is ready; verify deployment configuration before enabling publishing"
+        elif groups.get(group) == "pending":
+            state, detail = "warn", f"local schema pending; inspect and explicitly install the {group} group"
+        else:
+            state, detail = "warn", "client capability found; the target migration or service is unverified"
+        checks.append((feature, state, detail))
+    return checks
 
 
 def write_manifest(root: Path, manifest: dict[str, Any]) -> None:
@@ -676,7 +723,7 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
     checks.append(("graphs", "fail" if missing else "ok",
                    "missing: " + ", ".join(missing) if missing else f"{kg_dir}"))
 
-    report = upgrade(root, check=True, co_agenticos=co_agenticos, offline=offline)
+    report = upgrade(root, check=True, co_agenticos=co_agenticos, offline=offline, session_store=False)
     if report.packs:
         state = "fail" if report.pack_error else ("warn" if "not checked" in report.packs else "ok")
         checks.append(("packs", state, report.packs))
@@ -689,8 +736,14 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
                        + ", ".join(f"{a.path} ({a.action})" for a in report.stale) + " (run `agentloom upgrade`)"))
     else:
         checks.append(("managed files", "ok", f"{len(report.actions)} current"))
-    if report.migrations:
-        checks.append(("session store", "warn" if "pending" in report.migrations else "ok", report.migrations))
+    readiness = _runtime_readiness(root)
+    if readiness:
+        state = readiness["groups"].get("session")
+        detail = "local session schema is ready" if state == "ready" else "session schema is pending or unverified"
+        checks.append(("session store", "ok" if state == "ready" else "warn", detail))
+        checks.extend(_runtime_feature_checks(readiness))
+    else:
+        checks.append(("session store", "warn", "install agentloom[runtime] to use session memory"))
 
     from agentloom.team import doctor_checks as team_checks
 

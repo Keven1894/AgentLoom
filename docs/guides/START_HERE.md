@@ -74,7 +74,8 @@ Then:
   version of it changes too, the new version is written beside it as `<file>.agentloom-new`.
   After you merge it, `agentloom resolve <file>` records that, so `doctor` and `upgrade` stop reporting it.
   `agentloom upgrade --check` is the CI drift check.
-- **Check everything** with `agentloom doctor`.
+- **Check everything** with `agentloom doctor`. Before enabling session archives or catalog publishing,
+  follow the [Runtime readiness and rehearsal guide](runtime-readiness.md).
 - **Share a skill with another agent** as a recorded package: `agentloom-skills export` on one side,
   `install --accepted-by "<person>"`, a short quiz and a `receipt` on the other, and a ledger row back
   home ([guide](skill-sharing.md)).
