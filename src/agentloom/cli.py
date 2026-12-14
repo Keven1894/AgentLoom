@@ -48,6 +48,10 @@
         graph and table, proposals, timeline, skills, plans, evaluations, docs,
         sessions, transcripts).
         Listens on 127.0.0.1 only. Guide: docs/guides/workbench.md.
+
+    agentloom route status [PATH ...] [--registry FILE] [--session-mode MODE] [--json]
+        Explain which governed instance, domain, and session mode apply to one or more
+        directories without loading instance tools or modifying any repository.
 """
 
 from __future__ import annotations
@@ -424,6 +428,23 @@ def cmd_ui(args: argparse.Namespace) -> int:
     return serve(_root(args), host=args.host, port=args.port, open_browser=not args.no_browser)
 
 
+def cmd_route_status(args: argparse.Namespace) -> int:
+    from agentloom import routing
+
+    try:
+        reg = routing.load_registry(args.registry)
+        paths = args.paths or [str(Path.cwd())]
+        payload = routing.explain(paths, reg, session_mode=args.session_mode)
+    except (routing.RegistryError, FileNotFoundError, ValueError) as exc:
+        print(f"[agentloom route] {exc}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(payload, indent=2))
+    else:
+        print(routing.format_explanation(payload))
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="agentloom", description="AgentLoom instance commands")
     sub = ap.add_subparsers(dest="command", required=True)
@@ -527,6 +548,16 @@ def main(argv: Optional[list[str]] = None) -> int:
                       help="loopback only: 127.0.0.1 (default), localhost or ::1; anything else is refused")
     p_ui.add_argument("--no-browser", action="store_true", help="do not open a browser")
     p_ui.set_defaults(func=cmd_ui)
+
+    p_route = sub.add_parser("route", help="resolve which governed instance and mode cover a workspace (read-only)")
+    route_sub = p_route.add_subparsers(dest="route_command", required=True)
+    p_rstat = route_sub.add_parser("status", help="explain routing for one or more directories without changing anything")
+    p_rstat.add_argument("paths", nargs="*", help="workspace directories to resolve (default: current directory)")
+    p_rstat.add_argument("--registry", help="routing registry TOML (default: $AGENTLOOM_ROUTING_REGISTRY or ~/.agentloom/instances.toml)")
+    p_rstat.add_argument("--session-mode", choices=["active", "incognito", "dormant"],
+                         help="monotonic session-mode restriction to apply")
+    p_rstat.add_argument("--json", action="store_true", help="emit JSON explanation")
+    p_rstat.set_defaults(func=cmd_route_status)
 
     args = ap.parse_args(argv)
     from agentloom.packs import PackError
