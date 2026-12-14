@@ -67,9 +67,28 @@ configured in its `.env` exactly as for `agentloom-session`:
 | None configured | The panel explains how to set one up | — |
 
 They show only this instance's agent (`AGENTLOOM_AGENT_ID`) in this checkout's
-workspace, even on a database shared by many agents. Opening them never creates a
-store, never records a machine as active, and never calls an embedding service:
-search is word-based.
+workspace (or the workspace pinned by `AGENTLOOM_WORKSPACE`), even on a database
+shared by many agents. Opening them never creates a store, never records a machine
+as active, and never calls an embedding service: search is word-based.
+
+### Participation modes, routing status, and cropped views
+
+- **Session modes (`active` / `incognito` / `dormant`)**: the workbench enforces
+  `AGENTLOOM_SESSION_MODE` and `AGENTLOOM_SWITCH_FILE` before opening any store
+  or calling a remote session service. Unknown or malformed settings fail closed
+  to `dormant`, in which case `/api/sessions`, `/api/transcripts`,
+  `/api/archive/search`, and `/api/session-status` make zero store or service
+  requests.
+- **Read-only status (`/api/session-status`)**: reports the effective session
+  mode, cropped workspace-routing explanation for the current instance root only
+  (when a routing registry is present), store availability, and cropped
+  checkpoint capabilities without exposing other registered instances.
+- **Cropped read-only view (`?view=cropped` or the Full / Cropped toggle)**:
+  reuses the same read-only session payloads with private host/IDE hints, live
+  machine lists, `dev/<id>` device lane identifiers, operator IDs, internal
+  token IDs, working-tree summaries, and free-text resume/checkpoint/decision
+  notes removed. Hosted portals, login channels, and domain allowlists stay
+  outside the local workbench core.
 
 ## Operations (mode C)
 
