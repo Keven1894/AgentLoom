@@ -487,3 +487,251 @@ def test_e2_cli_accept_proposal_preserves_new_node_duplicate_refusal_and_runs_re
     assert node["data"]["title"] == "Stream Gauge Calibration"  # untouched field preserved
     assert not (proposals_dir / prop_name).exists()
     assert list(proposals_dir.glob("UPDATE_LOG_*_proposal_rev-station-metadata-*.md"))
+
+
+# --- E3 + E4: B2 release bridge, readback-only completion, and three-layer status ---
+
+def test_e3_reviewed_release_bridge_readback_completion_rollback_and_revocation(tmp_path, monkeypatch):
+    """E3: accept -> policy hash update -> B2 publish_release -> readback-only completion -> rollback/revoke."""
+    pytest.importorskip("agentloom_runtime")
+    from agentloom_runtime.db import connect, migrate
+    from agentloom_runtime.memory.release_publisher import publish_release
+    from agentloom_runtime.memory.release_store import ReleaseStore
+
+    root, kg_path = _make_instance(tmp_path, name="e3-instance")
+    plan_rel = "docs/plan/todo/e3-plan.md"
+    (root / plan_rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / plan_rel).write_text("# E3 Plan\n\nBaseline plan item.\n", encoding="utf-8")
+
+    # Initialize the instance itself as a Git repo (reviewed instance repository).
+    _git(root, "init", "-b", "main")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-m", "instance v1")
+    commit_v1 = _git(root, "rev-parse", "HEAD")
+
+    kg_rel = "agents/knowledge-graphs/domain-knowledge-graph.json"
+    hydro_doc_rel = "docs/domain/station-metadata.md"
+    clin_doc_rel = "docs/domain/trial-protocol.md"
+
+    def sha(rel: str) -> str:
+        return _file_sha256(root / rel)
+
+    policy_v1 = {
+        "instance": "e3-instance",
+        "repository": "example.invalid/e3-instance",
+        "branch": "main",
+        "permission_scope": "e3-readers",
+        "embedding_model": "fake-local-model",
+        "embedding_dimensions": 2,
+        "graphs": {
+            "domain-knowledge": kg_rel,
+        },
+        "plans": [plan_rel],
+        "approved_source_hashes": {
+            kg_rel: sha(kg_rel),
+            hydro_doc_rel: sha(hydro_doc_rel),
+            clin_doc_rel: sha(clin_doc_rel),
+            plan_rel: sha(plan_rel),
+        },
+        "embedding_approved_paths": [kg_rel, hydro_doc_rel, clin_doc_rel, plan_rel],
+    }
+
+    # Isolated SQLite release DB (disabling revision detection does NOT affect publish_release).
+    for key in list(os.environ):
+        if key.startswith("AGENTLOOM_") or key == "DATABASE_URL":
+            monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("AGENTLOOM_ENV_FILE", "/dev/null")
+    monkeypatch.setenv("AGENTLOOM_DB_DRIVER", "sqlite")
+    monkeypatch.setenv("AGENTLOOM_DB_PATH", str(tmp_path / "e3-release.db"))
+    migrate.apply_migrations("owner")
+    rel_store = ReleaseStore(connect)
+
+    def fake_embed(texts, *, model):
+        return [[1.0, 2.0] for _ in list(texts)]
+
+    # Publish baseline v1 with zero revision ledger present (publisher works independently).
+    pub_v1 = publish_release(
+        rel_store,
+        root,
+        policy_v1,
+        trusted_head=lambda _src: commit_v1,
+        mode="scoped",
+        embed=fake_embed,
+    )
+    assert pub_v1.active_release is not None
+
+    # Separate confirmation gates on prepare_release_policy_update:
+    with pytest.raises(revisions.RevisionError) as exc_skill:
+        revisions.prepare_release_policy_update(root, policy_v1, "skill:domain:some-skill")
+    assert exc_skill.value.code == "privileged_node_requires_confirmation"
+
+    policy_missing_path = {
+        **policy_v1,
+        "approved_source_hashes": {k: v for k, v in policy_v1["approved_source_hashes"].items() if k != kg_rel},
+    }
+    with pytest.raises(revisions.RevisionError) as exc_new_path:
+        revisions.prepare_release_policy_update(root, policy_missing_path, "knowledge:domain:station-metadata")
+    assert exc_new_path.value.code == "new_path_requires_confirmation"
+
+    # Now stage & accept a governed hydrology revision.
+    hydro_repo = tmp_path / "source-hydro"
+    _init_git_repo(
+        hydro_repo,
+        {
+            "config/station.toml": '[calibration]\nversion = "5.0.0"\n',
+            "docs/status.md": "---\nstatus: published\n---\n",
+        },
+    )
+    binding = _hydro_binding(hydro_repo)
+    staged = revisions.stage_revision(root, binding)
+    acc = revisions.accept_revision(
+        root,
+        staged["proposal"],
+        bindings={"hydro-primary": binding},
+        run_validators_fn=lambda _: (True, "ok"),
+    )
+    fp = acc["evidence_fingerprint"]
+    assert acc["state"] == "accepted_pending_release"
+
+    # Before publishing v2, readback against v1 must NOT mark completed.
+    pre_check = revisions.verify_revision_published(root, fp, rel_store, "e3-instance")
+    assert pre_check["completed"] is False
+    assert pre_check["blocking_reason"] == "readback_mismatch"
+
+    # Commit the reviewed KG change to the instance repo and compute precision hash update.
+    _git(root, "add", kg_rel)
+    _git(root, "commit", "-m", "KG: accept station-metadata 5.0.0")
+    commit_v2 = _git(root, "rev-parse", "HEAD")
+
+    pol_patch = revisions.prepare_release_policy_update(root, policy_v1, "knowledge:domain:station-metadata")
+    assert pol_patch["changed_path"] == kg_rel
+    assert pol_patch["embedding_scope_unchanged"] is True
+    assert pol_patch["permission_scope_unchanged"] is True
+    policy_v2 = pol_patch["updated_policy"]
+    assert policy_v2["embedding_approved_paths"] == policy_v1["embedding_approved_paths"]
+    assert policy_v2["permission_scope"] == policy_v1["permission_scope"]
+
+    # Publish v2 through the existing B2 release publisher (no new embedding write path).
+    pub_v2 = publish_release(
+        rel_store,
+        root,
+        policy_v2,
+        trusted_head=lambda _src: commit_v2,
+        mode="scoped",
+        embed=fake_embed,
+    )
+    assert pub_v2.active_release != pub_v1.active_release
+
+    # Readback against activated v2 proves the revised target fields are live -> completed!
+    post_check = revisions.verify_revision_published(root, fp, rel_store, "e3-instance")
+    assert post_check["completed"] is True
+    assert post_check["state"] == "completed"
+    assert post_check["active_release"] == pub_v2.active_release
+    assert post_check["published_commit"] == commit_v2
+
+    # Rolling back v2 -> v1 immediately surfaces readback_mismatch in read-only verification.
+    rel_store.rollback(pub_v2)
+    after_rb = revisions.verify_revision_published(root, fp, rel_store, "e3-instance", mark_completed=False)
+    assert after_rb["completed"] is False
+    assert after_rb["blocking_reason"] == "readback_mismatch"
+
+    # Revoking permission_scope immediately surfaces release_scope_revoked.
+    perm_fp = rel_store.pin("e3-instance").manifest()["permission_fingerprint"]
+    rel_store.revoke_scope("e3-instance", perm_fp)
+    after_rev = revisions.verify_revision_published(root, fp, rel_store, "e3-instance", mark_completed=False)
+    assert after_rev["completed"] is False
+    assert after_rev["blocking_reason"] == "release_scope_revoked"
+
+
+def test_e4_three_layer_status_separation_cli_and_workbench(tmp_path, monkeypatch, capsys):
+    """E4: device last report, trusted sources, and published release + blocking reasons stay distinct."""
+    pytest.importorskip("agentloom_runtime")
+    from fastapi.testclient import TestClient
+
+    from agentloom.workbench import app as wb
+    from agentloom_runtime.db import connect, migrate
+    from agentloom_runtime.memory.release_store import ReleaseStore
+
+    root, _ = _make_instance(tmp_path, name="e4-instance")
+    hydro_repo = tmp_path / "e4-hydro"
+    _init_git_repo(
+        hydro_repo,
+        {
+            "config/station.toml": '[calibration]\nversion = "6.0.0"\n',
+            "docs/status.md": "---\nstatus: review\n---\n",
+        },
+    )
+    clin_repo = tmp_path / "e4-clinical"
+    _init_git_repo(
+        clin_repo,
+        {
+            "protocol/meta.json": json.dumps({"protocol": {"version": "1.0"}}),
+            "protocol/milestone.txt": "milestone: phase-1\n",
+        },
+    )
+    b_hydro = _hydro_binding(hydro_repo)
+    b_clin = _clinical_binding(clin_repo)
+
+    # Stage a pending hydrology revision while clinical is already in_sync.
+    revisions.stage_revision(root, b_hydro)
+
+    for key in list(os.environ):
+        if key.startswith("AGENTLOOM_") or key == "DATABASE_URL":
+            monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("AGENTLOOM_ENV_FILE", "/dev/null")
+    monkeypatch.setenv("AGENTLOOM_SWITCH_FILE", str(tmp_path / "no-switch.json"))
+    monkeypatch.setenv("AGENTLOOM_ROUTING_REGISTRY", str(tmp_path / "no-routing.toml"))
+    monkeypatch.setenv("AGENTLOOM_DB_DRIVER", "sqlite")
+    monkeypatch.setenv("AGENTLOOM_DB_PATH", str(tmp_path / "e4-release.db"))
+    migrate.apply_migrations("owner")
+    rel_store = ReleaseStore(connect)
+
+    report = revisions.memory_status_report(
+        root,
+        bindings=[b_hydro, b_clin],
+        release_store=rel_store,
+        instance_id="e4-instance",
+        session_overview={
+            "available": True,
+            "mode": {"mode": "active"},
+            "identity": {"agent_id": "e4-instance", "workspace_key": "ws", "lane": "dev/laptop-9"},
+            "resume": {
+                "session": {"session_id": "sess-1"},
+                "checkpoint": {"created_at": "2026-12-15T00:00:00Z", "vcs_branch": "feat/local", "vcs_head": "abc12345"},
+            },
+        },
+        cropped=True,
+    )
+
+    # Three strictly distinct layers, never collapsed into one boolean.
+    assert report["device_last_report"]["state"] == "reported"
+    assert report["device_last_report"]["lane"] == "device-lane"  # dev/* masked in cropped status
+    assert report["device_last_report"]["vcs_branch"] == "feat/local"
+
+    assert report["trusted_sources"]["pending_count"] == 1
+    by_domain = {c["domain"]: c["status"] for c in report["trusted_sources"]["source_checks"]}
+    assert by_domain == {"hydrology": "change_detected", "clinical": "in_sync"}
+
+    assert report["published_release"]["state"] == "none"
+    blocking_codes = {b["code"] for b in report["blocking_reasons"]}
+    assert {"pending_human_review", "no_active_release"} <= blocking_codes
+
+    # CLI `revisions status` returns JSON cleanly without writing anything.
+    assert revisions.main(["--root", str(root), "status"]) == 0
+    cli_out = json.loads(capsys.readouterr().out)
+    assert cli_out["device_last_report"]["state"] == "unknown"
+    assert cli_out["trusted_sources"]["pending_count"] == 1
+
+    # Workbench read-only endpoint GET /api/revisions/status respects dormant mode and view param.
+    c = TestClient(wb.create_app(root, port=8760), base_url="http://127.0.0.1:8760")
+    hdr = {wb.API_HEADER: "1"}
+    assert c.get("/api/revisions/status?view=bad", headers=hdr).status_code == 400
+
+    monkeypatch.setenv("AGENTLOOM_SESSION_MODE", "dormant")
+    wb_res = c.get("/api/revisions/status", headers=hdr)
+    assert wb_res.status_code == 200
+    wb_data = wb_res.json()
+    assert wb_data["device_last_report"]["state"] == "dormant"
+    assert wb_data["trusted_sources"]["pending_count"] == 1
+    assert any(b["code"] == "session_mode_dormant" for b in wb_data["blocking_reasons"])
+

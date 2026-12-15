@@ -50,4 +50,28 @@ python -m agentloom.kg.accept_proposal --root . --proposal <file>.json --binding
 
 # Or reject (deletes proposal JSON, records fingerprint, keeps UPDATE_LOG audit trail)
 python -m agentloom.kg.accept_proposal --root . --proposal <file>.json --reject "Out of scope"
+
+# 5. Inspect separated status (device last report / trusted sources / published release)
+python -m agentloom.kg.revisions --root . status --binding binding.json
 ```
+
+## Release Integration & Three-Layer Status (E3 / E4)
+
+- **No new embedding write path**: accepted revisions are committed into the
+  reviewed instance repository and published through the existing B2
+  `agentloom_runtime.memory.release_publisher.publish_release` workflow.
+  `prepare_release_policy_update(...)` updates only the single reviewed graph
+  hash in `approved_source_hashes` and refuses new unlisted paths, skill/behavior
+  changes without separate confirmation, or permission/embedding-scope changes.
+- **Readback-only completion**: accepting a revision marks its ledger state
+  `accepted_pending_release`. It transitions to `completed` only after
+  `verify_revision_published(...)` pins an active non-revoked release manifest
+  and verifies via graph readback that every revised controlled field is live.
+  Rollbacks and revocations immediately report mismatch/revoked status.
+- **Separated status layers**: `memory_status_report(...)`, `revisions status`,
+  and Workbench `GET /api/revisions/status` report `device_last_report`,
+  `trusted_sources`, `published_release`, and `blocking_reasons` separately so
+  device drafts, reviewed source evidence, and active published releases are
+  never conflated. Disabling revision detection leaves the existing release
+  publisher unaffected.
+
