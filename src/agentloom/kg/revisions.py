@@ -908,10 +908,20 @@ def accept_revision(
     proposal_path = proposals_dir_for(instance_root) / proposal_name
     fp = audit["candidate"]["evidence_fingerprint"]
     ledger = _load_ledger(instance_root)
+    try:
+        target_rel = target_file.resolve().relative_to(instance_root.resolve()).as_posix()
+    except ValueError:
+        target_rel = target_file.name
     ledger["accepted"][fp] = {
         "target_node_id": audit["target_node_id"],
+        "target_graph": target_rel,
+        "domain": audit["candidate"].get("domain"),
         "source_id": audit["candidate"]["source_id"],
         "verified_commit": audit["verified_commit"],
+        "diffs": list(audit["candidate"].get("diffs") or []),
+        "state": "accepted_pending_release",
+        "published_release": None,
+        "published_commit": None,
         "accepted_at": datetime.now(timezone.utc).isoformat(),
         "proposal": proposal_name,
     }
@@ -920,11 +930,389 @@ def accept_revision(
 
     return {
         "status": "accepted",
+        "state": "accepted_pending_release",
         "proposal": proposal_name,
         "target_node_id": audit["target_node_id"],
         "target_graph": target_file.name,
         "evidence_fingerprint": fp,
         "verified_commit": audit["verified_commit"],
+    }
+
+
+# --- E3: reviewed release-policy bridge and readback proof of activation ------------------
+
+
+def prepare_release_policy_update(
+    instance_root: Path,
+    policy: dict[str, Any],
+    target_node_id: str,
+    *,
+    confirm_skill_or_behavior: bool = False,
+) -> dict[str, Any]:
+    """Compute a minimal ``approved_source_hashes`` update for one reviewed KG graph file.
+
+    Never widens ``approved_source_hashes`` with new paths, never alters
+    ``embedding_approved_paths``, ``permission_scope``, or ``approved_deletions``,
+    and requires separate confirmation for ``skill:*`` or ``behavior:*`` targets.
+    """
+    if target_node_id.startswith(("skill:", "behavior:")) and not confirm_skill_or_behavior:
+        raise RevisionError(
+            "privileged_node_requires_confirmation",
+            f"revising {target_node_id!r} changes skill/behavior governance and requires separate confirmation",
+        )
+
+    target_file, _ = target_graph_for_node_id(instance_root, target_node_id)
+    if not target_file.is_file():
+        raise RevisionError("missing_graph", f"target graph not found: {target_file}")
+    try:
+        rel_path = target_file.resolve().relative_to(instance_root.resolve()).as_posix()
+    except ValueError as exc:
+        raise RevisionError("path_not_allowed", f"target graph is outside instance root: {target_file}") from exc
+
+    approved = dict(policy.get("approved_source_hashes") or {})
+    if rel_path not in approved:
+        raise RevisionError(
+            "new_path_requires_confirmation",
+            f"{rel_path!r} is not in policy.approved_source_hashes; adding a new source path requires separate confirmation",
+        )
+
+    old_hash = approved[rel_path]
+    new_hash = _sha256_bytes(target_file.read_bytes())
+    updated_policy = copy.deepcopy(policy)
+    updated_policy["approved_source_hashes"][rel_path] = new_hash
+    return {
+        "updated_policy": updated_policy,
+        "changed_path": rel_path,
+        "old_sha256": old_hash,
+        "new_sha256": new_hash,
+        "embedding_scope_unchanged": True,
+        "permission_scope_unchanged": True,
+        "deletions_unchanged": True,
+    }
+
+
+def _find_node_in_release_graphs(graph_rows: Sequence[Any], target_node_id: str) -> Optional[dict[str, Any]]:
+    for row in graph_rows:
+        payload = getattr(row, "payload", None)
+        if not isinstance(payload, dict):
+            continue
+        for key in ("nodes", "skills", "behaviors", "documents"):
+            items = payload.get(key)
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if isinstance(item, dict) and item.get("id") == target_node_id:
+                    return item
+    return None
+
+
+def _check_entry_against_release(
+    entry: dict[str, Any],
+    release_store: Any,
+    instance_id: str,
+) -> dict[str, Any]:
+    """Read-only readback check of one accepted ledger entry against an activated B2 release."""
+    read = release_store.pin(instance_id)
+    state = read.state
+    if state.active_release is None:
+        return {
+            "completed": False,
+            "state": "accepted_pending_release",
+            "blocking_reason": "no_active_release",
+            "active_release": None,
+            "published_commit": None,
+            "mismatches": [],
+        }
+
+    manifest = read.manifest()
+    if manifest is None:
+        return {
+            "completed": False,
+            "state": "blocked",
+            "blocking_reason": "release_scope_revoked",
+            "active_release": state.active_release,
+            "published_commit": state.last_checked_commit,
+            "mismatches": [],
+        }
+
+    graph_rows = read.rows("graph")
+    readback_node = _find_node_in_release_graphs(graph_rows, entry["target_node_id"])
+    if readback_node is None:
+        return {
+            "completed": False,
+            "state": "accepted_pending_release",
+            "blocking_reason": "target_missing_in_active_release",
+            "active_release": state.active_release,
+            "published_commit": manifest.get("source_commit") or state.last_checked_commit,
+            "mismatches": [],
+        }
+
+    mismatches: list[dict[str, Any]] = []
+    for diff in entry.get("diffs") or []:
+        actual = _get_dotted(readback_node, diff["field"])
+        actual_plain = None if actual is _UNSET else actual
+        if actual_plain != diff["new_value"]:
+            mismatches.append({
+                "field": diff["field"],
+                "expected": diff["new_value"],
+                "actual": actual_plain,
+            })
+
+    published_commit = manifest.get("source_commit") or state.last_checked_commit
+    if mismatches:
+        return {
+            "completed": False,
+            "state": "accepted_pending_release",
+            "blocking_reason": "readback_mismatch",
+            "active_release": state.active_release,
+            "published_commit": published_commit,
+            "mismatches": mismatches,
+        }
+
+    return {
+        "completed": True,
+        "state": "completed",
+        "blocking_reason": None,
+        "active_release": state.active_release,
+        "published_commit": published_commit,
+        "readback_node_hash": node_baseline_hash(readback_node),
+        "mismatches": [],
+    }
+
+
+def verify_revision_published(
+    instance_root: Path,
+    evidence_fingerprint: str,
+    release_store: Any,
+    instance_id: str,
+    *,
+    mark_completed: bool = True,
+) -> dict[str, Any]:
+    """Verify an accepted revision is live in the activated B2 release via manifest + graph readback.
+
+    Only marks the ledger entry ``completed`` when both an active non-revoked release
+    manifest exists and the readback graph row proves every revised controlled field
+    matches. Never opens a new embedding write path.
+    """
+    ledger = _load_ledger(instance_root)
+    entry = ledger["accepted"].get(evidence_fingerprint)
+    if entry is None:
+        raise RevisionError("accepted_revision_not_found", f"no accepted revision for {evidence_fingerprint!r}")
+
+    check = _check_entry_against_release(entry, release_store, instance_id)
+    if check["completed"] and mark_completed:
+        entry = dict(entry)
+        entry["state"] = "completed"
+        entry["published_release"] = check["active_release"]
+        entry["published_commit"] = check["published_commit"]
+        entry["readback_node_hash"] = check["readback_node_hash"]
+        entry["readback_verified_at"] = datetime.now(timezone.utc).isoformat()
+        ledger["accepted"][evidence_fingerprint] = entry
+        _save_ledger(instance_root, ledger)
+
+    return {
+        "evidence_fingerprint": evidence_fingerprint,
+        "target_node_id": entry["target_node_id"],
+        **check,
+    }
+
+
+# --- E4: three-layer read-only status (device / trusted source / published release) -------
+
+
+def _summarize_device_report(session_overview: Optional[dict[str, Any]], *, cropped: bool) -> dict[str, Any]:
+    if session_overview is None:
+        return {
+            "state": "unknown",
+            "note": "No session report was queried; offline or unreported device state is unknown (not assumed clean).",
+        }
+    if not session_overview.get("available"):
+        kind = session_overview.get("kind") or "unavailable"
+        return {
+            "state": "dormant" if kind == "dormant" else "unavailable",
+            "reason": session_overview.get("reason"),
+            "note": "Session store was not read.",
+        }
+    resume = session_overview.get("resume") or {}
+    cp = resume.get("checkpoint") if isinstance(resume, dict) else None
+    sess = resume.get("session") if isinstance(resume, dict) else None
+    ident = session_overview.get("identity") or {}
+    lane = ident.get("lane")
+    if cropped and isinstance(lane, str) and lane.startswith("dev/"):
+        lane = "device-lane"
+    return {
+        "state": "reported" if sess else "no_session",
+        "agent_id": ident.get("agent_id"),
+        "workspace_key": ident.get("workspace_key"),
+        "lane": lane,
+        "mode": (session_overview.get("mode") or {}).get("mode"),
+        "session_id": sess.get("session_id") if isinstance(sess, dict) else None,
+        "last_checkpoint_at": cp.get("created_at") if isinstance(cp, dict) else None,
+        "vcs_branch": cp.get("vcs_branch") if isinstance(cp, dict) else None,
+        "vcs_head": cp.get("vcs_head") if isinstance(cp, dict) else None,
+        "open_plan_path": cp.get("open_plan_path") if isinstance(cp, dict) else None,
+        "cropped": cropped,
+    }
+
+
+def memory_status_report(
+    instance_root: Path,
+    *,
+    bindings: Optional[Sequence[SourceBinding]] = None,
+    release_store: Any = None,
+    instance_id: Optional[str] = None,
+    session_overview: Optional[dict[str, Any]] = None,
+    cropped: bool = True,
+) -> dict[str, Any]:
+    """Read-only status separating device last report, trusted sources, and published release.
+
+    Never writes to the ledger, canonical graphs, session store, or release store.
+    """
+    device_report = _summarize_device_report(session_overview, cropped=cropped)
+    blocking: list[dict[str, Any]] = []
+
+    if device_report.get("state") == "dormant":
+        blocking.append({"code": "session_mode_dormant", "detail": device_report.get("reason") or "session mode is dormant"})
+
+    pending_entries = list_pending_revisions(instance_root)
+    pending_list: list[dict[str, Any]] = []
+    conflict_count = 0
+    for path, cand in pending_entries:
+        conflicts = find_cross_source_conflicts(instance_root, cand, exclude_filename=path.name)
+        has_conflict = bool(conflicts)
+        if has_conflict:
+            conflict_count += 1
+        pending_list.append({
+            "proposal": path.name,
+            "target_node_id": cand.get("target_node_id"),
+            "domain": cand.get("domain"),
+            "source_id": cand.get("source_id"),
+            "trusted_ref": cand.get("trusted_ref"),
+            "source_commit": cand.get("source_commit"),
+            "evidence_fingerprint": cand.get("evidence_fingerprint"),
+            "has_conflict": has_conflict,
+            "conflicts": conflicts,
+        })
+
+    if pending_list:
+        blocking.append({
+            "code": "pending_human_review",
+            "detail": f"{len(pending_list)} pending revision proposal(s) awaiting review",
+        })
+    if conflict_count:
+        blocking.append({
+            "code": "cross_source_conflict",
+            "detail": f"{conflict_count} pending revision proposal(s) have cross-source field conflicts",
+        })
+
+    ledger = _load_ledger(instance_root)
+    accepted_entries = [
+        {"evidence_fingerprint": fp, **rec}
+        for fp, rec in sorted(ledger["accepted"].items())
+    ]
+
+    source_checks: list[dict[str, Any]] = []
+    for binding in bindings or ():
+        try:
+            prev = preview_revision(instance_root, binding)
+            source_checks.append({
+                "source_id": binding.source_id,
+                "domain": binding.domain,
+                "target_node_id": binding.target_node_id,
+                "trusted_ref": binding.trusted_ref,
+                "live_commit": prev["source_commit"],
+                "status": "in_sync" if prev["status"] == "no_change" else "change_detected",
+                "diff_count": len(prev["diffs"]),
+            })
+        except RevisionError as exc:
+            source_checks.append({
+                "source_id": binding.source_id,
+                "domain": binding.domain,
+                "target_node_id": binding.target_node_id,
+                "trusted_ref": binding.trusted_ref,
+                "live_commit": None,
+                "status": "unreadable",
+                "error": exc.message,
+            })
+            blocking.append({
+                "code": "source_unreadable",
+                "detail": f"{binding.source_id}: {exc.message}",
+            })
+
+    trusted_sources = {
+        "pending_count": len(pending_list),
+        "conflict_count": conflict_count,
+        "accepted_count": len(accepted_entries),
+        "rejected_count": len(ledger["rejected"]),
+        "pending": pending_list,
+        "accepted": accepted_entries,
+        "source_checks": source_checks,
+    }
+
+    if release_store is None or not instance_id:
+        published_release: dict[str, Any] = {
+            "state": "unconfigured",
+            "active_release": None,
+            "previous_release": None,
+            "generation": 0,
+            "last_checked_commit": None,
+            "verified_revisions": [],
+            "pending_publish_revisions": [
+                e["evidence_fingerprint"]
+                for e in accepted_entries
+                if e.get("state") != "completed"
+            ],
+        }
+    else:
+        read = release_store.pin(instance_id)
+        st = read.state
+        manifest = read.manifest() if st.active_release is not None else None
+        if st.active_release is None:
+            rel_state = "none"
+            blocking.append({"code": "no_active_release", "detail": f"no active release for instance {instance_id!r}"})
+        elif manifest is None:
+            rel_state = "revoked"
+            blocking.append({"code": "release_scope_revoked", "detail": f"active release {st.active_release!r} scope is revoked"})
+        else:
+            rel_state = "active"
+
+        verified_revs: list[dict[str, Any]] = []
+        pending_pub_revs: list[dict[str, Any]] = []
+        for entry in accepted_entries:
+            chk = _check_entry_against_release(entry, release_store, instance_id)
+            summary = {
+                "evidence_fingerprint": entry["evidence_fingerprint"],
+                "target_node_id": entry["target_node_id"],
+                "domain": entry.get("domain"),
+                "state": chk["state"],
+                "blocking_reason": chk["blocking_reason"],
+            }
+            if chk["completed"]:
+                verified_revs.append(summary)
+            else:
+                pending_pub_revs.append(summary)
+
+        if pending_pub_revs and rel_state == "active":
+            blocking.append({
+                "code": "accepted_not_yet_published",
+                "detail": f"{len(pending_pub_revs)} accepted revision(s) not yet verified in active release {st.active_release}",
+            })
+
+        published_release = {
+            "state": rel_state,
+            "active_release": st.active_release,
+            "previous_release": st.previous_release,
+            "generation": st.generation,
+            "last_checked_commit": (manifest or {}).get("source_commit") or st.last_checked_commit,
+            "verified_revisions": verified_revs,
+            "pending_publish_revisions": pending_pub_revs,
+        }
+
+    return {
+        "device_last_report": device_report,
+        "trusted_sources": trusted_sources,
+        "published_release": published_release,
+        "blocking_reasons": blocking,
     }
 
 
@@ -980,6 +1368,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p_rej.add_argument("--reason", required=True)
     p_rej.add_argument("--dry-run", action="store_true")
 
+    p_st = sub.add_parser("status", help="Show separated device, trusted-source, and release status (read-only)")
+    p_st.add_argument("--binding", type=Path, action="append", default=[])
+
     args = p.parse_args(argv)
     root = args.root.resolve()
     try:
@@ -1004,6 +1395,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 dry_run=args.dry_run,
                 resolve_conflict=args.resolve_conflict,
             )
+        elif args.cmd == "status":
+            binding_objs = [load_binding_file(x) for x in args.binding]
+            result = memory_status_report(root, bindings=binding_objs)
         else:
             result = reject_revision(root, args.proposal, reason=args.reason, dry_run=args.dry_run)
     except RevisionError as exc:

@@ -397,6 +397,23 @@ def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
     def session_status():
         return JSONResponse(inst.sessions().status())
 
+    @app.get("/api/revisions/status")
+    def revisions_status(view: str = "cropped"):
+        if view not in session_panels.VIEWS:
+            return JSONResponse({"error": f"view must be one of {', '.join(session_panels.VIEWS)}"}, status_code=400)
+        from agentloom.kg import revisions
+
+        cropped = view == "cropped"
+        sessions = inst.sessions()
+        try:
+            sessions.describe_store()
+            sess_ov = sessions.overview(cropped=cropped)
+        except session_panels.SessionsUnavailable as exc:
+            sess_ov = {"available": False, "kind": exc.kind, "reason": exc.reason}
+        except Exception as exc:  # noqa: BLE001 - status stays advisory and read-only
+            sess_ov = {"available": False, "kind": "error", "reason": f"{type(exc).__name__}: {exc}"}
+        return JSONResponse(revisions.memory_status_report(inst.root, session_overview=sess_ov, cropped=cropped))
+
     @app.get("/api/sessions")
     def sessions_overview(view: str = "full"):
         if view not in session_panels.VIEWS:
