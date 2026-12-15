@@ -134,6 +134,14 @@ export async function renderOverview(panel) {
         versionRow('Runtime', o.framework.agentloom_runtime),
         el('dt', 'Editors'), el('dd', o.hosts.length ? o.hosts.join(', ') : '—'),
         el('dt', 'Packs'), el('dd', o.packs.length ? o.packs.map(p => `${p.id}${p.version ? ' ' + p.version : ''}`).join(', ') : '—'),
+        el('dt', 'Session mode'), el('dd', o.session_mode
+          ? [status(o.session_mode.mode, o.session_mode.mode === 'active' ? 'ok' : o.session_mode.mode === 'incognito' ? 'warn' : 'fail'),
+             ' ', el('span.muted', o.session_mode.source || '')] : '—'),
+        el('dt', 'Routing'), el('dd', o.routing && o.routing.configured
+          ? [status(o.routing.mode || 'dormant', o.routing.mode === 'active' ? 'ok' : o.routing.mode === 'incognito' ? 'warn' : 'fail'),
+             o.routing.domain ? ` · ${o.routing.domain}` : '',
+             o.routing.error ? [' ', el('span.error', o.routing.error)] : '']
+          : el('span.muted', 'not configured')),
       )),
       el('div.card', el('dl.kv',
         el('dt', 'Graph nodes'), el('dd', el('a', { href: '#table' }, String(o.totals.nodes))),

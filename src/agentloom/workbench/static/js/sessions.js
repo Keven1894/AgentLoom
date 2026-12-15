@@ -10,7 +10,7 @@ function turnText(text) {
   return body;
 }
 
-const S = { data: null, loading: null, open: '' };
+const S = { data: null, loading: null, open: '', view: 'full', panel: null };
 const T = { built: false, open: '', page: null, mode: 'list' };
 
 function when(iso) {
@@ -22,18 +22,29 @@ function unavailable(panel, reason, hint) {
     el('p', reason), hint || ''));
 }
 
+function modeStatus(mode) {
+  if (!mode) return '';
+  const cls = mode.mode === 'active' ? 'ok' : mode.mode === 'incognito' ? 'warn' : 'fail';
+  return status(`mode: ${mode.mode}`, cls);
+}
+
 // --- Sessions ---------------------------------------------------------------------------
 
 export async function showSessions(panel, id) {
+  S.panel = panel;
   if (!S.loading) {
     clear(panel, el('p.muted', ' Loading…'));
-    S.loading = api('/api/sessions').then(d => { S.data = d; if (d.available) build(panel); });
+    const q = S.view === 'cropped' ? '?view=cropped' : '';
+    S.loading = api(`/api/sessions${q}`).then(d => { S.data = d; if (d.available) build(panel); });
   }
   try { await S.loading; } catch (err) { clear(panel, el('p.error', ` ${err.message}`)); S.loading = null; return; }
   const d = S.data;
   if (!d.available) {
-    unavailable(panel, d.reason, d.kind === 'runtime_missing' ? command('pip install agentloom[runtime]')
-      : el('p.muted', 'The workbench never creates a store; it shows the one this instance already uses.'));
+    const title = d.kind === 'dormant' ? 'Session memory is dormant' : 'Session memory is not available here';
+    const hint = d.kind === 'runtime_missing' ? command('pip install agentloom[runtime]')
+      : d.kind === 'dormant' ? el('p.muted', 'No session store or service request was sent.')
+      : el('p.muted', 'The workbench never creates a store; it shows the one this instance already uses.');
+    clear(panel, el('div.card', el('div.title', title), el('p', d.reason), hint));
     return;
   }
   S.open = id || '';
@@ -41,13 +52,29 @@ export async function showSessions(panel, id) {
   detail();
 }
 
+function switchView(nextView) {
+  if (S.view === nextView) return;
+  S.view = nextView;
+  S.loading = null;
+  if (S.panel) showSessions(S.panel, S.open);
+}
+
 function build(panel) {
   const d = S.data;
   const id = d.identity;
+  const viewSwitch = el('div.seg', { role: 'group', 'aria-label': 'Session detail view' },
+    el('button', { type: 'button', class: S.view === 'full' ? 'active' : '', onclick: () => switchView('full') }, 'Full'),
+    el('button', { type: 'button', class: S.view === 'cropped' ? 'active' : '', onclick: () => switchView('cropped') }, 'Cropped'));
   const toolbar = el('div.toolbar',
-    el('span', el('b', id.agent_id), el('span.muted', ` · lane ${id.lane} · operator ${id.operator_id}`)),
+    el('span', el('b', id.agent_id), el('span.muted', ` · lane ${id.lane}`, id.operator_id ? ` · operator ${id.operator_id}` : '')),
+    modeStatus(d.mode),
+    d.routing && d.routing.configured && d.routing.domain
+      ? el('span.pill', `domain: ${d.routing.domain}${d.routing.visibility ? ` (${d.routing.visibility})` : ''}`) : '',
+    viewSwitch,
     el('span.muted', `${d.store.label} · workspace ${id.workspace_key}`),
     el('span.muted', `${d.sessions.length} session(s)`));
+  const banner = d.mode && d.mode.notice
+    ? el('div.card', el('span.muted', d.mode.notice)) : '';
   const node = s => el('li',
     el('div.sess', { 'data-path': s.session_id, onclick: e => { e.stopPropagation(); location.hash = `sessions/${s.session_id}`; } },
       status(s.status, s.status === 'open' ? 'ok' : s.status === 'parked' ? 'warn' : ''),
@@ -55,7 +82,7 @@ function build(panel) {
       el('div.muted.small', `${s.lane} · ${when(s.last_checkpoint_at || s.updated_at)}`,
         s.fork_reason ? ` · fork: ${s.fork_reason}` : '')),
     s.children && s.children.length ? el('ul.tree', s.children.map(node)) : '');
-  clear(panel, toolbar, el('div.split', el('div.list',
+  clear(panel, toolbar, banner, el('div.split', el('div.list',
     el('div.group', 'Sessions in this workspace (forks nested)'),
     el('ul.tree', d.tree.map(node))), el('div.reader')));
   S.list = panel.querySelector('.list');
@@ -75,8 +102,10 @@ function resumeCard() {
   }
   const r = d.resume;
   return el('div',
-    el('h2', 'Resume (what an agent sees at the start of a session)'),
-    el('pre.json', r.text),
+    el('h2', d.cropped ? 'Resume (cropped view)' : 'Resume (what an agent sees at the start of a session)'),
+    d.cropped
+      ? el('p.muted', 'Cropped view hides private host details, device lane IDs, and free-text session notes.')
+      : el('pre.json', r.text),
     r.other_lanes.length ? [el('h2', `Other open lanes (${r.other_lanes.length})`),
       el('table.plain', el('thead', el('tr', ['Lane', 'Title', 'Last active', ''].map(h => el('th', h)))),
         el('tbody', r.other_lanes.map(l => el('tr',
@@ -90,32 +119,38 @@ async function detail() {
   if (!S.open) { clear(S.reader, resumeCard()); return; }
   clear(S.reader, el('p.muted', 'Loading…'));
   let s;
-  try { s = await api(`/api/sessions/${encodeURIComponent(S.open)}`); } catch (err) {
+  const q = S.view === 'cropped' ? '?view=cropped' : '';
+  try { s = await api(`/api/sessions/${encodeURIComponent(S.open)}${q}`); } catch (err) {
     clear(S.reader, el('p.error', err.message)); return;
   }
   const r = s.session;
   const link = x => el('a', { href: `#sessions/${x.session_id}` }, x.title || x.session_id.slice(0, 8));
+  const created = s.cropped ? when(r.created_at) : `${when(r.created_at)} on ${r.host_hint || '?'} (${r.ide_hint || '?'})`;
+  const decisionTotal = s.decision_count !== undefined ? s.decision_count : s.decisions.length;
   clear(S.reader,
     el('div.doc-head', el('h3', r.title || r.session_id),
-      el('div', status(r.status, r.status === 'open' ? 'ok' : 'warn'), ' ', el('span.pill', r.lane))),
+      el('div', status(r.status, r.status === 'open' ? 'ok' : 'warn'), ' ', el('span.pill', r.lane),
+        s.cropped ? [' ', el('span.pill', 'cropped')] : '')),
     el('dl.kv',
       el('dt', 'Id'), el('dd', el('code', r.session_id)),
-      el('dt', 'Created'), el('dd', `${when(r.created_at)} on ${r.host_hint || '?'} (${r.ide_hint || '?'})`),
+      el('dt', 'Created'), el('dd', created),
       el('dt', 'Last checkpoint'), el('dd', when(r.last_checkpoint_at)),
       el('dt', 'Forked from'), el('dd', s.lineage.ancestors.length
         ? [link(s.lineage.ancestors[0]), r.fork_reason ? ` (${r.fork_reason})` : '', s.lineage.ancestors.length > 1
           ? el('span.muted', ` · ${s.lineage.ancestors.length} ancestors`) : ''] : '—'),
       el('dt', 'Forks'), el('dd', s.lineage.children.length ? s.lineage.children.map(c => el('div', link(c))) : '—'),
-      el('dt', 'Machines'), el('dd', s.live_hosts.length ? s.live_hosts.map(h =>
+      el('dt', 'Machines'), el('dd', s.cropped ? el('span.muted', 'Hidden in cropped view')
+        : s.live_hosts.length ? s.live_hosts.map(h =>
         el('div', `${h.host} (${h.ide || '?'}) · last seen ${when(h.last_seen_at)}`)) : '—')),
     el('h2', 'Commands'), Object.values(s.commands).map(command),
-    el('h2', `Decisions (${s.decisions.length}, including forked-from sessions)`),
-    s.decisions.length ? el('table.plain', el('thead', el('tr', ['When', 'Decision', ''].map(h => el('th', h)))),
+    el('h2', `Decisions (${decisionTotal}, including forked-from sessions)`),
+    s.cropped ? el('p.muted', decisionTotal ? `${decisionTotal} decision(s) recorded (details hidden in cropped view).` : 'None recorded.')
+      : s.decisions.length ? el('table.plain', el('thead', el('tr', ['When', 'Decision', ''].map(h => el('th', h)))),
       el('tbody', s.decisions.map(x => el('tr', el('td.nowrap', when(x.created_at)), el('td', x.decision),
         el('td', x.superseded_by ? status('superseded', 'warn') : ''))))) : el('p.muted', 'None recorded.'),
     el('h2', `Checkpoints (${s.checkpoints.length}, newest first)`),
     s.checkpoints.length ? s.checkpoints.map(c => el('div.card',
-      el('div.meta', `${when(c.created_at)} · ${c.host_hint || '?'}`, c.vcs_branch ? ` · ${c.vcs_branch}` : '',
+      el('div.meta', when(c.created_at), !s.cropped ? ` · ${c.host_hint || '?'}` : '', c.vcs_branch ? ` · ${c.vcs_branch}` : '',
         c.vcs_head ? ` @ ${String(c.vcs_head).slice(0, 8)}` : ''),
       c.next_action ? el('div', el('b', 'Next: '), c.next_action) : '',
       c.open_plan_path ? el('div', el('span.muted', 'Plan: '), el('a', { href: `#plans/${c.open_plan_path}` }, c.open_plan_path)) : '',

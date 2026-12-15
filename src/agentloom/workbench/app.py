@@ -190,6 +190,8 @@ class Instance:
             "totals": {"nodes": len(graphs.nodes), "edges": len(graphs.edges),
                        "duplicate_ids": len(graphs.duplicate_ids),
                        "pending_proposals": len(list(proposals.glob("*.json"))) if proposals.is_dir() else 0},
+            "session_mode": session_panels.session_mode_status(),
+            "routing": session_panels.routing_status(self.root),
             "managed_files": self.managed_files(manifest),
         }
 
@@ -391,19 +393,27 @@ def create_app(root: Path, port: Optional[int] = DEFAULT_PORT) -> FastAPI:
         response.headers["Content-Security-Policy"] = FILE_CSP
         return response
 
+    @app.get("/api/session-status")
+    def session_status():
+        return JSONResponse(inst.sessions().status())
+
     @app.get("/api/sessions")
-    def sessions_overview():
+    def sessions_overview(view: str = "full"):
+        if view not in session_panels.VIEWS:
+            return JSONResponse({"error": f"view must be one of {', '.join(session_panels.VIEWS)}"}, status_code=400)
         sessions = inst.sessions()
         try:
             sessions.describe_store()
         except session_panels.SessionsUnavailable as exc:
-            # The panel's normal state on an instance without a store, not an error.
+            # The panel's normal state on an instance without a store (or in dormant mode), not an error.
             return JSONResponse({"available": False, "reason": exc.reason, "kind": exc.kind})
-        return _session_call(sessions.overview)
+        return _session_call(sessions.overview, cropped=(view == "cropped"))
 
     @app.get("/api/sessions/{session_id}")
-    def session_detail(session_id: str):
-        return _session_call(inst.sessions().session, session_id)
+    def session_detail(session_id: str, view: str = "full"):
+        if view not in session_panels.VIEWS:
+            return JSONResponse({"error": f"view must be one of {', '.join(session_panels.VIEWS)}"}, status_code=400)
+        return _session_call(inst.sessions().session, session_id, cropped=(view == "cropped"))
 
     @app.get("/api/transcripts")
     def transcripts(offset: int = 0, limit: int = 50):

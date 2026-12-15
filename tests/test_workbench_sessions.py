@@ -54,12 +54,14 @@ class Env:
 
 
 @pytest.fixture
-def env():
+def env(tmp_path):
     """The runtime reads (and load_env writes) process environment; restore it after each test."""
     from agentloom_runtime import config
 
     saved, loaded = dict(os.environ), set(config._loaded)
     _strip_env()
+    os.environ["AGENTLOOM_SWITCH_FILE"] = str(tmp_path / "no-switch.json")
+    os.environ["AGENTLOOM_ROUTING_REGISTRY"] = str(tmp_path / "no-routing.toml")
     config._loaded.clear()
     yield Env()
     os.environ.clear()
@@ -242,3 +244,205 @@ def test_sessions_through_a_session_service(sqlite_instance, service, env):
     assert r.status_code == 409 and r.json()["archive_unavailable"] is True  # the service runs on SQLite here
     env["AGENTLOOM_SESSION_TOKEN"] = "alt_wrong.token"
     assert c.get(f"/api/sessions/{sid}", headers=HDR).status_code == 403
+
+
+# --- D5: participation modes, routing status, and cropped read-only views -------------------
+
+def test_dormant_mode_blocks_all_store_and_service_requests(sqlite_instance, env, tmp_path, monkeypatch):
+    """In dormant mode (env, switch file, or malformed), zero store or remote calls happen."""
+    called = []
+
+    def _boom(*args, **kwargs):
+        called.append((args, kwargs))
+        raise AssertionError("store must not be touched when dormant")
+
+    monkeypatch.setattr(wbs.Sessions, "_store", _boom)
+
+    c = client(sqlite_instance)
+    for case in ("env_dormant", "env_invalid", "switch_dormant", "switch_malformed"):
+        env.pop("AGENTLOOM_SESSION_MODE")
+        switch_file = tmp_path / f"{case}.json"
+        env["AGENTLOOM_SWITCH_FILE"] = str(switch_file)
+        if case == "env_dormant":
+            env["AGENTLOOM_SESSION_MODE"] = "dormant"
+        elif case == "env_invalid":
+            env["AGENTLOOM_SESSION_MODE"] = "unknown-mode"
+        elif case == "switch_dormant":
+            switch_file.write_text(json.dumps({"mode": "dormant", "until": None}), encoding="utf-8")
+        elif case == "switch_malformed":
+            switch_file.write_text("{not valid json", encoding="utf-8")
+
+        r = c.get("/api/sessions", headers=HDR)
+        assert r.status_code == 200, case
+        d = r.json()
+        assert d["available"] is False and d["kind"] == "dormant", case
+
+        st = c.get("/api/session-status", headers=HDR).json()
+        assert st["mode"]["mode"] == "dormant" and st["mode"]["can_read"] is False, case
+        assert st["store"]["available"] is False and st["store"]["kind"] == "dormant", case
+
+        for path in ("/api/sessions/any-id", "/api/transcripts", "/api/archive/search?q=test"):
+            resp = c.get(path, headers=HDR)
+            assert resp.status_code == 409 and resp.json()["unavailable"] == "dormant", (case, path)
+
+    assert called == []
+
+
+def test_incognito_mode_reads_without_writes(sqlite_instance, env, tmp_path):
+    before = _db_digest(sqlite_instance)
+    switch_file = tmp_path / "incognito.json"
+    switch_file.write_text(json.dumps({"mode": "incognito", "until": None}), encoding="utf-8")
+    env["AGENTLOOM_SWITCH_FILE"] = str(switch_file)
+
+    c = client(sqlite_instance)
+    d = c.get("/api/sessions", headers=HDR).json()
+    assert d["available"] is True
+    assert d["mode"]["mode"] == "incognito"
+    assert d["mode"]["can_read"] is True and d["mode"]["can_write"] is False
+    assert d["mode"]["session_can_write"] is False
+    assert d["mode"]["notice"] and "incognito" in d["mode"]["notice"]
+    assert _db_digest(sqlite_instance) == before
+
+
+def test_cropped_view_hides_private_hosts_device_lanes_and_free_text(sqlite_instance, env):
+    from agentloom_runtime.session import store
+
+    c = client(sqlite_instance)
+    base = c.get("/api/sessions", headers=HDR).json()
+    ws = base["identity"]["workspace_key"]
+    dev_lane = "dev/private-laptop-42"
+    host_ctx = store.HostContext(
+        host_hint="private-laptop.local",
+        ide_hint="cursor",
+        workspace_path_hint="/tmp/private-ws",
+    )
+    sess, _ = store.open_session(
+        AGENT,
+        "personal-op",
+        ws,
+        lane=dev_lane,
+        title="Device lane thread",
+        host=host_ctx,
+    )
+    try:
+        store.checkpoint(
+            sess.session_id,
+            next_action="Private free-text next action",
+            open_plan_path="docs/plan/demo.md",
+            vcs_branch="feat/demo",
+            vcs_status_summary="M secret-file.txt",
+            decisions=["Private decision detail"],
+            host=host_ctx,
+            source_token_id="tok-secret-internal-99",
+        )
+
+        env["AGENTLOOM_SESSION_LANE"] = dev_lane
+        env["AGENTLOOM_OPERATOR_ID"] = "personal-op"
+
+        # Invalid view query parameter fails with 400.
+        assert c.get("/api/sessions?view=invalid", headers=HDR).status_code == 400
+        assert c.get(f"/api/sessions/{sess.session_id}?view=invalid", headers=HDR).status_code == 400
+
+        cropped = c.get("/api/sessions?view=cropped", headers=HDR).json()
+        assert cropped["available"] is True and cropped["view"] == "cropped" and cropped["cropped"] is True
+        assert cropped["identity"]["lane"] == "device-lane"
+        assert cropped["identity"]["operator_id"] is None
+        assert cropped["resume"]["text"] is None
+        assert cropped["resume"]["live_hosts"] == []
+        serialized_overview = json.dumps(cropped)
+        assert "private-laptop" not in serialized_overview
+        assert "private-ws" not in serialized_overview
+        assert "personal-op" not in serialized_overview
+        assert "Private free-text next action" not in serialized_overview
+        assert "Private decision detail" not in serialized_overview
+        assert "M secret-file.txt" not in serialized_overview
+        assert "source_token_id" not in serialized_overview
+        assert "tok-secret-internal-99" not in serialized_overview
+
+        detail = c.get(f"/api/sessions/{sess.session_id}?view=cropped", headers=HDR).json()
+        assert detail["view"] == "cropped" and detail["cropped"] is True
+        assert detail["session"]["lane"] == "device-lane"
+        assert detail["live_hosts"] == []
+        assert detail["decisions"] == [] and detail["decision_count"] == 1
+        assert detail["checkpoints"] and detail["checkpoints"][0]["open_plan_path"] == "docs/plan/demo.md"
+        serialized_detail = json.dumps(detail)
+        assert "private-laptop" not in serialized_detail
+        assert "private-ws" not in serialized_detail
+        assert "Private free-text next action" not in serialized_detail
+        assert "Private decision detail" not in serialized_detail
+        assert "M secret-file.txt" not in serialized_detail
+        assert "source_token_id" not in serialized_detail
+        assert "tok-secret-internal-99" not in serialized_detail
+
+        # Full view also strips internal source_token_id fields.
+        full_detail = c.get(f"/api/sessions/{sess.session_id}", headers=HDR).json()
+        assert full_detail["view"] == "full" and full_detail["cropped"] is False
+        assert "source_token_id" not in json.dumps(full_detail)
+        assert "tok-secret-internal-99" not in json.dumps(full_detail)
+    finally:
+        store.close_session(sess.session_id)
+
+
+def test_routing_status_and_pinned_workspace(sqlite_instance, env, tmp_path):
+    other_root = tmp_path / "secret-other-instance"
+    other_root.mkdir()
+    reg_file = tmp_path / "instances.toml"
+    reg_file.write_text(
+        "\n".join([
+            "version = 1",
+            "[defaults]",
+            'unbound = "dormant"',
+            "",
+            "[instances.hello]",
+            f'repo = "{sqlite_instance}"',
+            'workspace = "pinned-hello-ws"',
+            'domains = ["research"]',
+            'domain_policy = "label"',
+            '[instances.hello.visibility]',
+            'research = "shareable"',
+            "",
+            "[instances.other]",
+            f'repo = "{other_root}"',
+            'workspace = "other-ws"',
+            'domains = ["private"]',
+            "",
+            "[[roots]]",
+            f'path = "{sqlite_instance}"',
+            'instance = "hello"',
+            'domain = "research"',
+            'mode = "incognito"',
+            "",
+            "[[roots]]",
+            f'path = "{other_root}"',
+            'instance = "other"',
+            'domain = "private"',
+        ]),
+        encoding="utf-8",
+    )
+    env["AGENTLOOM_ROUTING_REGISTRY"] = str(reg_file)
+    env["AGENTLOOM_WORKSPACE"] = "pinned-hello-ws"
+
+    c = client(sqlite_instance)
+    ov = c.get("/api/overview", headers=HDR).json()
+    assert ov["routing"]["configured"] is True
+    assert ov["routing"]["instance"] == "hello"
+    assert ov["routing"]["domain"] == "research"
+    assert ov["routing"]["visibility"] == "shareable"
+    assert ov["routing"]["mode"] == "incognito"
+    assert "secret-other-instance" not in json.dumps(ov)
+
+    st = c.get("/api/session-status", headers=HDR).json()
+    assert st["mode"]["workspace_pinned"] == "pinned-hello-ws"
+    assert st["routing"]["instance"] == "hello"
+    assert st["store"]["available"] is True
+    assert "secret-other-instance" not in json.dumps(st)
+
+    sess_ov = c.get("/api/sessions", headers=HDR).json()
+    assert sess_ov["identity"]["workspace_key"] == "pinned-hello-ws"
+
+    # Malformed routing registry fails closed without breaking overview or status.
+    reg_file.write_text("version = 999\n", encoding="utf-8")
+    bad_st = c.get("/api/session-status", headers=HDR).json()
+    assert bad_st["routing"]["configured"] is True
+    assert bad_st["routing"]["mode"] == "dormant"
+    assert bad_st["routing"]["error"]
