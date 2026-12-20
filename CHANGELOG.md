@@ -4,19 +4,49 @@ All notable changes to the AgentLoom **executable framework** (code under
 `src/agentloom/`). Documentation and research artifacts may evolve on separate
 cadences.
 
-## Unreleased
+## 3.10.0 — 2026-12-20
 
-### Fixed
-- **A team service URL without `/mcp` no longer fails with a 404 that blames the token**
-  ([#57](https://github.com/Keven1894/AgentLoom/issues/57)). The runtime service answers only `POST /mcp`, but
-  `AGENTLOOM_MCP_URL` (or the manifest's `team.service_url`) was posted to exactly as written, and `.env` files written by
-  earlier team scripts often hold the base URL. An empty path (or `/`) is now completed with `/mcp`; a URL that names a path
-  is used as written. When the service still answers 404 or 405, `agentloom kg sync`, `kg search` and `doctor` say what was
-  tried and where the service usually answers ("no MCP endpoint at <url>; the service usually answers at <origin>/mcp").
-  `doctor` names `AGENTLOOM_MCP_TOKEN` only for HTTP 401 and 403 (it used to for every 4xx), and neither the token nor
-  the path for a 5xx. `OpError` and `TeamError` carry the HTTP `status`.
+agentloom-runtime 0.10.1 (#64, #70 and this release), read-only reports of Runtime readiness (#63), workspace routing
+(#66) and session modes in the workbench (#67), and governed revisions of existing knowledge-graph nodes (#68, #69).
+
+### Changed
+- **`agentloom[runtime]` pins agentloom-runtime v0.10.1** (3.9.1 pinned v0.8.1). Runtime 0.9 and 0.10 bring guarded
+  checkpoints (two computers that resume the same checkpoint no longer overwrite each other), explicit conversation
+  archives, a transactional queue for index writes, reviewed catalog publishing and rollback, the device token that wrote
+  each checkpoint, session participation modes (`active` / `incognito` / `dormant`), and a default lane per device.
+  0.10.1 keeps a release stored before `schema_version` reusable and lets a session service opt agents into device
+  lanes with `--device-lane-agent`. See the
+  [runtime changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md).
+- **Upgrade order for a team that shares a session service.** Upgrade the service first: run its migrations
+  (`agentloom-session init --group all --status`, then `agentloom-session init --group all`). Then, on each computer,
+  send any offline queue with the old client (`agentloom-session spool flush`) before upgrading the client: a 0.10
+  client keeps an older queue entry and marks it for review instead of sending it. An old client keeps checkpointing
+  against the new service unless its agent is listed with `--guarded-agent` (guarded checkpoints need the new
+  protocol), but its `archive` is refused (`unknown_operation`), so upgrade clients soon after the service.
 
 ### Added
+- **`agentloom doctor` and `upgrade` report Runtime readiness without writing** (#63). The installed Runtime's
+  capabilities are detected independently of its version number; local schema readiness (a read-only look at an
+  existing SQLite migration ledger) is reported separately from the remote service's. `docs/guides/runtime-readiness.md`
+  covers guarded handoff, explicit archive indexing, catalog activation and rollback, with two worked examples that
+  `tests/test_runtime_walkthroughs.py` runs end to end (#65).
+- **`agentloom route status` explains which workspace a folder belongs to** (#66), read-only: remote roots across
+  clones and linked worktrees, symlink aliases, a specific root shadowing its parent, `exclude = true`, and a conflict
+  that fails closed to `dormant`; multi-root `domain_policy = isolate | label`; and IDE router files tracked inside a
+  bound project. Guide: `docs/guides/workspace-routing.md`.
+- **Session modes in the workbench** (#67). The workbench refuses to touch a local store or a session service while the
+  session is `incognito` or `dormant` (or `AGENTLOOM_SWITCH_FILE` says so), honours `AGENTLOOM_WORKSPACE`, and adds the
+  read-only `GET /api/session-status`. `?view=cropped` (a Full / Cropped toggle in the UI) hides private hosts, IDE and
+  path hints, machine lists, device lane IDs, operator and token IDs, working-tree summaries and free-text notes.
+- **Governed revisions of existing knowledge-graph nodes** (#68, #69). `propose_node` and `accept_proposal` accept
+  `proposal_kind: "revision"`: controlled fields are read deterministically from a verified Git ref (no model, network
+  or script), identity and permission fields are refused, the same evidence from two devices is one proposal, a rejected
+  one is not raised again, conflicting sources are kept side by side, and a failed validator rolls the graph back byte
+  for byte. An accepted revision stays `accepted_pending_release` until an active, unrevoked published release reads it
+  back; `prepare_release_policy_update` computes only the reviewed file hashes for the release policy. `revisions status`
+  and `GET /api/revisions/status` report device, trusted source, published release and blocking reasons separately.
+  Guide: `docs/guides/kg-revisions.md`.
+
 - **`agentloom resolve <file>` records that an upgrade conflict was merged**
   ([#58](https://github.com/Keven1894/AgentLoom/issues/58)). After an owner merged what they wanted from
   `<file>.agentloom-new` and deleted it, the manifest still held the old base hash: `doctor` warned for ever and every
@@ -29,6 +59,16 @@ cadences.
 - **`agentloom kg join` warns when `.env` overrides `--service-url`.** `.env` wins over the manifest on one machine, so a join
   whose `--service-url` disagrees with an existing `AGENTLOOM_MCP_URL` would silently not take effect there. The two are
   compared as endpoints (`https://x` and `https://x/mcp` agree).
+
+### Fixed
+- **A team service URL without `/mcp` no longer fails with a 404 that blames the token**
+  ([#57](https://github.com/Keven1894/AgentLoom/issues/57)). The runtime service answers only `POST /mcp`, but
+  `AGENTLOOM_MCP_URL` (or the manifest's `team.service_url`) was posted to exactly as written, and `.env` files written by
+  earlier team scripts often hold the base URL. An empty path (or `/`) is now completed with `/mcp`; a URL that names a path
+  is used as written. When the service still answers 404 or 405, `agentloom kg sync`, `kg search` and `doctor` say what was
+  tried and where the service usually answers ("no MCP endpoint at <url>; the service usually answers at <origin>/mcp").
+  `doctor` names `AGENTLOOM_MCP_TOKEN` only for HTTP 401 and 403 (it used to for every 4xx), and neither the token nor
+  the path for a 5xx. `OpError` and `TeamError` carry the HTTP `status`.
 
 ## 3.9.1 — 2026-12-12
 
