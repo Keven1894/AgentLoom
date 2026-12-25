@@ -39,6 +39,11 @@ def check(spec, draft):
     report=dict(draft_hash=digest(draft),spec_hash=digest(spec),errors=[],notes=[],metrics={})
     def add(hard, key, code, evidence):
         report['errors' if hard else 'notes'].append(dict(block=key,code=code,evidence=evidence))
+    # Opt-in. Bind visible order via spec_hash without changing older reviews.
+    if "reader_profile" in spec:
+        require(isinstance(spec["reader_profile"],dict),"Need reader_profile object")
+        require(spec["reader_profile"].get("audience")==spec["audience"],"Audience mismatch")
+        require(spec["reader_profile"].get("order")==list(draft),"Rendered order changed")
     for k in sorted(set(draft)-set(blocks)):
         add(True,k,'UNPLANNED_BLOCK',k)
     for k,block in blocks.items():
@@ -80,6 +85,9 @@ def check(spec, draft):
         m=SequenceMatcher(None,a,b,autojunk=False).find_longest_match(0,len(a),0,len(b))
         if m.size>=spec.get('overlap_words',9):
             add(False,'abstract+intro','REPEATED_SPAN',' '.join(a[m.a:m.a+m.size]))
+    if not report['errors'] and 'reader_profile' in spec:
+        from reader_load import analyze
+        report['reader_diagnostics']=analyze(draft,spec['reader_profile'])
     report['state']='REVISE' if report['errors'] else 'AWAIT_INDEPENDENT_REVIEW'
     return report
 

@@ -55,7 +55,9 @@ Literal token checks cannot catch **semantic role swaps** (for example, swapping
    - `exit 40` (`STALE_REVIEW`) → hash mismatch; re-run Pass 1 and Pass 2 on the updated draft/spec.
    - `exit 50` (`INVALID_INPUT`) → fix schema, unanchored quote, or self-review (`reviewer_id == writer_id`).
 
-## Optional Hook: Downstream Line-Level Style Polish
+## Optional Hooks: Cognitive-Load Diagnostics & Downstream Style Polish
+
+- **Audience cognitive-load diagnostics (`skill:builder:reader-cognitive-load`, v0.2):** Embed an optional frozen `reader_profile` (`order`, `known`, `terms`, `tasks`, `prerequisites`) in `spec.json` (or run `scripts/paper_readability/reader_load.py` standalone). `paper_check.py` attaches `reader_diagnostics` when hard checks pass—keep `reader_diagnostics` **hidden** from Reviewer Pass 1 and reveal only in Pass 2.
 
 If the host instance also provides a line-level de-AI, jargon, or length-budget polish skill:
 

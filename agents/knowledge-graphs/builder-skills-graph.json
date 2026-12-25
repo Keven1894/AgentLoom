@@ -173,10 +173,26 @@
       "capabilities": [
         "scripts/paper_readability/paper_check.py"
       ]
+    },
+    {
+      "id": "skill:builder:reader-cognitive-load",
+      "type": "skill",
+      "name": "Audience Cognitive Load & Human-vs-Agent Readability",
+      "description": "Diagnose and compare audience-specific reader cognitive load (new-concept bursts, sliding-window density, prerequisite ordering, evidence span, time to answer) and score closed-book human vs. AI agent comprehension probes using deterministic reader_load.py. Use for reader cognitive load, human vs. agent readability, restructuring dense emails/papers/docs, or dual-representation comprehension experiments.",
+      "category": "research-writing",
+      "path": "agents/skills/builder/skill-reader-cognitive-load.md",
+      "status": "development",
+      "parent": "skill:builder:root",
+      "links": {
+        "uses": []
+      },
+      "capabilities": [
+        "scripts/paper_readability/reader_load.py"
+      ]
     }
   ],
   "metadata": {
     "last_updated": "2026-12-25",
-    "total_nodes": 8
+    "total_nodes": 9
   }
 }

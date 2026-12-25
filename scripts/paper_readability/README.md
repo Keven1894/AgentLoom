@@ -1,3 +1,5 @@
+See [Reader_Load.md](Reader_Load.md) for v0.2 reader diagnostics, scoring and examples. Run `python3 demo_reader.py` for the comparison.
+
 # Paper Writing · integration starter
 
 Start with AgentLoom_Paper_Writing.md. This is a small offline component for a host-managed writing workflow, not a model runner. Python 3.10+, standard library. Tested with Python 3.12. No manuscript PDFs or credentials included.

@@ -1,0 +1,25 @@
+{
+  "render_hash": "122a4bbb208eaaa9bdd08b1a53acacb0a033ea6abbf477e6a0dff2cc8d19de67",
+  "key_hash": "0e1fa607e46f2b741c30b14456f34ec61571ef2649c43f44eaa9660115162643",
+  "kind": "agent",
+  "answers": {
+    "preflight": {
+      "value": "21/21",
+      "block": "result",
+      "quote": "passed preflight on 21/21"
+    },
+    "independent": {
+      "value": "21/21",
+      "block": "result",
+      "quote": "only 18/21 plans passed both tests"
+    },
+    "replay": {
+      "value": null
+    },
+    "repairable": {
+      "value": "2/6",
+      "block": "lesson",
+      "quote": "Search still repaired 2/6 requests."
+    }
+  }
+}

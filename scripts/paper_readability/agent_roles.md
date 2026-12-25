@@ -29,3 +29,7 @@ Return JSON shaped like example/review.fixture.json, with one check per block. E
 - human means a consequential evidence or intent conflict remains. Express the smallest question the author can resolve.
 
 Check the task, subject, stage, baseline, denominator, units, limitations and evidence version. Inspect title, abstract, figures, results and conclusion together. A statement may contain two correct numbers in the wrong roles. Do not reward an unsupported claim simply because it reads well.
+
+## Optional probes in v0.2
+
+Freeze the unaided retelling first. Send questions in a separate pass before the evidence check. Keep the answer key, profile aliases and diagnostics hidden. The orchestrator attaches the run identity and hashes. Compare reader and agent outcomes separately. A lexical warning alone never requires revision. See Reader_Load.md.
