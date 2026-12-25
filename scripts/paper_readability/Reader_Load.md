@@ -1,6 +1,6 @@
 # 如何判断一段稿子让谁费力
 
-AgentLoom Paper Check v0.2 · 英文论文离线参考实现 · Python 标准库
+AgentLoom Paper Check v0.3 · 英文论文离线参考实现 · Python 标准库
 
 先运行 `python3 demo_reader.py`。接着看同一份问题清单下，改稿究竟帮助了哪个读者完成哪件事。这个原型保留旧检查器的硬检查、作者权限与两遍审查。它没有替你运行任何真人或模型实验。
 
@@ -51,7 +51,7 @@ print(json.dumps(r["reader_diagnostics"]["tasks"],indent=2))
 PY
 ```
 
-独立 CLI 使用 profile.order 指定阅读顺序，省略时用输入顺序。需要比较重排时，对 A、B 分别用各自顺序运行，并锁定其余定义。order_hash 可单独比对顺序。切勿把旧版排序字典哈希当作阅读顺序。集成模式通过 spec 绑定顺序。独立盲测使用 render_hash 绑定有序正文，key_hash 绑定评分键。实际渲染、受众、题目、运行参数和文件版本仍由宿主登记。哈希不能证明盲读独立性。
+独立 CLI 使用 profile.order 指定阅读顺序，省略时用输入顺序。v0.3 起，`--baseline` 按旧稿自己的块顺序计算，旧稿的块可以与新稿不同，也可以用 profile 的 baseline_order 指定顺序。`delta.tasks` 给出每个问题的变化。中日韩文本会被拒绝，不再返回无意义的数字。order_hash 可单独比对顺序。切勿把旧版排序字典哈希当作阅读顺序。集成模式通过 spec 绑定顺序。独立盲测使用 render_hash 绑定有序正文，key_hash 绑定评分键。实际渲染、受众、题目、运行参数和文件版本仍由宿主登记。哈希不能证明盲读独立性。
 
 ### 角色和实验
 

@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 from paper_check import read, digest, evaluate
-from reader_load import analyze, score, words
+from reader_load import analyze, compare, score, words
 EX=Path(__file__).parent/'example'
 def get(name): return read(EX/(name+'.json'))
 class Reader(unittest.TestCase):
@@ -49,6 +49,19 @@ class Reader(unittest.TestCase):
         self.p['tasks']['new']=['LLM']
         self.p['terms']['LLM']=['language models']
         self.assertEqual(evaluate(s,self.d)['state'],'AWAIT_INDEPENDENT_REVIEW')
+    def test_baseline_keeps_its_own_order(self):
+        a='Background words fill this opening block for a while.'
+        b='The decision is here.'
+        p={'audience':'x','order':['b','a'],'terms':{'dec':['decision']},'tasks':{'q':['dec']}}
+        base,delta=compare({'b':b,'a':a},{'a':a,'b':b},p)
+        self.assertEqual(base['tasks']['q']['ready_word'],11)
+        self.assertEqual(delta['tasks']['q']['ready_word'],-9)
+        base,_=compare({'b':b,'a':a},{'old':a+' '+b},p)
+        self.assertEqual(base['order'],['old'])
+    def test_english_only(self):
+        p={'audience':'x','terms':{}}
+        with self.assertRaises(ValueError): analyze({'a':'我们先看结论。然后讨论方法。'},p)
+        self.assertEqual(analyze({'a':'Officials in Shenzhen (深圳) agreed to the plan last week after review.'},p)['sentences'],1)
     def test_probe(self):
         r=score(self.d,self.k,self.run)
         self.assertEqual((r['accuracy'],r['unknown'],r['correct_with_located_quote']),(.5,1,2))

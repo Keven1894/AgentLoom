@@ -21,8 +21,8 @@ The middle command intentionally returns 10. The last command demonstrates schem
 | 0 | READY_FOR_AUTHOR | Show the reviewed candidate, open notes and evidence to a human |
 | 10 | AWAIT_INDEPENDENT_REVIEW | Route a clean copy to a separate context. Show warnings only in pass two |
 | 20 | REVISE | Send exact issues to the Writer |
-| 30 | NEEDS_AUTHOR | Ask for resolution of an evidence or scope conflict |
-| 40 | STALE_REVIEW | Bind a new review to the revised draft and spec |
+| 30 | NEEDS_AUTHOR | Ask for resolution of an evidence or scope conflict, or of a blind read that missed the problem or the decision |
+| 40 | STALE_REVIEW | Text, block order, spec or blind read changed. Run both passes again. Reviews written before v0.3 are stale |
 | 50 | INVALID_INPUT | Fix data format, missing evidence references or invalid review |
 
 ### Host responsibilities
