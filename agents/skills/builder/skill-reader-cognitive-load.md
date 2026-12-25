@@ -12,7 +12,7 @@ metadata:
 
 General, host-managed workflow for diagnosing *who works hard to understand a passage and why*, and for evaluating human-oriented vs. agent-oriented representations of the same verified facts.
 
-Deterministic helper: `scripts/paper_readability/reader_load.py` (v0.2, Python 3.10+ stdlib only, zero external dependencies). Reference guide: `scripts/paper_readability/Reader_Load.md`.
+Deterministic helper: `scripts/paper_readability/reader_load.py` (v0.3, Python 3.10+ stdlib only, zero external dependencies; English text only, other scripts such as Chinese are refused). Reference guide: `scripts/paper_readability/Reader_Load.md`.
 
 ## Purpose
 
@@ -43,6 +43,7 @@ This skill provides:
    ```bash
    python scripts/paper_readability/reader_load.py <draft.json> <profile.json> [--baseline <old_draft.json>]
    ```
+   The baseline is scored in its own block order (its JSON order, or `baseline_order` in the profile), so a decision moved to the front shows up in `delta.tasks`.
 3. **Choose an audience-matched rewrite strategy:**
    - *Unfamiliar / cross-disciplinary reader:* unpack compressed clauses progressively to lower `peak_sentence_new` and `wait_words` (even if total word count increases).
    - *Busy decision-maker:* front-load decisions and action items to lower `ready_pct` and `min_words`, and remove self-justifying metadiscourse.
@@ -72,4 +73,4 @@ This skill provides:
 ## Status
 
 - **Generality**: general (model-agnostic, domain-agnostic, Python 3.10+ stdlib only).
-- **Status line**: *`reader_load.py` and `paper_check.py` v0.2 are deterministic and unit-tested (27/27 tests).*
+- **Status line**: *`reader_load.py` and `paper_check.py` v0.3 are deterministic and unit-tested.*

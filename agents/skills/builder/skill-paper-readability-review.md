@@ -43,31 +43,32 @@ Literal token checks cannot catch **semantic role swaps** (for example, swapping
    ```
    - `exit 20` (`REVISE`) → fix missing blocks, broken locks, or placeholders before invoking the reviewer.
    - `exit 10` (`AWAIT_INDEPENDENT_REVIEW`) → proceed to Step 5.
-5. **Reviewer Pass 1 — Blind first read (fresh context).** Pass **only** `audience` and rendered `draft.json`. Hide `spec.json`, author intent, Writer notes, and checker warnings. Persist JSON: `{problem, consequence, decision, limit, first_guess}` **before** revealing evidence.
-6. **Reviewer Pass 2 — Evidence audit.** Reveal `spec.json`, locked evidence, `draft_hash`, `spec_hash`, pre-check notes, and the saved Pass 1 retelling. Verify every block exactly once with `{quote, reason, verdict, action}` where `verdict` is `ok`, `revise`, or `human`. Check specifically for **role swaps**, **stage creep** (`would have` → `ran`), missing denominators, and unstated assumptions.
+5. **Reviewer Pass 1 — Blind first read (fresh context).** Pass **only** `audience` and rendered `draft.json`. Hide `spec.json`, author intent, Writer notes, and checker warnings. Persist JSON: `{problem, consequence, decision, limit, first_guess}` **before** revealing evidence (`""` for `first_guess` if the reader never guessed). Store it with the reader's id and the draft's `draft_hash` and `order_hash`, which become `review.blind`.
+6. **Reviewer Pass 2 — Evidence audit.** Reveal `spec.json`, locked evidence, `draft_hash`, `order_hash`, `spec_hash`, pre-check notes, and the saved Pass 1 retelling. Verify every block exactly once with `{quote, reason, verdict, action}` where `verdict` is `ok`, `revise`, or `human`. Check specifically for **role swaps**, **stage creep** (`would have` → `ran`), missing denominators, and unstated assumptions.
 7. **Deterministic gate check (`$0`):**
    ```bash
    python scripts/paper_readability/paper_check.py <spec.json> <draft.json> --review <review.json>
    ```
    - `exit 0` (`READY_FOR_AUTHOR`) → present candidate, notes, and evidence to the author.
    - `exit 20` (`REVISE`) → targeted edit on flagged blocks only (max 2 revision rounds by default).
-   - `exit 30` (`NEEDS_AUTHOR`) → surface the smallest unresolved question or conflicting evidence to the author.
-   - `exit 40` (`STALE_REVIEW`) → hash mismatch; re-run Pass 1 and Pass 2 on the updated draft/spec.
+   - `exit 30` (`NEEDS_AUTHOR`) → surface the smallest unresolved question or conflicting evidence to the author. Also returned when the blind reader could not state the problem or the decision, even if every block is `ok`.
+   - `exit 40` (`STALE_REVIEW`) → the text, the block order, the spec or the blind read does not belong to this draft (`stale` names which); re-run Pass 1 and Pass 2. Never copy an earlier blind read forward. Reviews written before v0.3 are stale.
    - `exit 50` (`INVALID_INPUT`) → fix schema, unanchored quote, or self-review (`reviewer_id == writer_id`).
 
 ## Optional Hooks: Cognitive-Load Diagnostics & Downstream Style Polish
 
-- **Audience cognitive-load diagnostics (`skill:builder:reader-cognitive-load`, v0.2):** Embed an optional frozen `reader_profile` (`order`, `known`, `terms`, `tasks`, `prerequisites`) in `spec.json` (or run `scripts/paper_readability/reader_load.py` standalone). `paper_check.py` attaches `reader_diagnostics` when hard checks pass—keep `reader_diagnostics` **hidden** from Reviewer Pass 1 and reveal only in Pass 2.
+- **Audience cognitive-load diagnostics (`skill:builder:reader-cognitive-load`):** Embed an optional frozen `reader_profile` (`order`, `known`, `terms`, `tasks`, `prerequisites`) in `spec.json` (or run `scripts/paper_readability/reader_load.py` standalone). `paper_check.py` attaches `reader_diagnostics` when hard checks pass—keep `reader_diagnostics` **hidden** from Reviewer Pass 1 and reveal only in Pass 2.
 
 If the host instance also provides a line-level de-AI, jargon, or length-budget polish skill:
 
 - Run that skill **after** this skill returns `READY_FOR_AUTHOR` (`exit 0`).
 - **Freeze paragraph order** upon handoff; pass `audience`, `required` literals, `forbidden` terms, and `boundary` caveats as preserve constraints.
+- The polished wording is new text. Have a reviewer from a different model family compare every changed sentence with the original before sign-off.
 - If downstream polish alters a modality/stage word, raises a scope-drift flag, or edits a high-risk block (title, abstract, headline result), treat the prior `review.json` as `STALE_REVIEW` (`exit 40`) and re-run Pass 1 + Pass 2 on the affected block(s).
 
 ## Checks
 
-- **Exact** (may block): missing/unplanned blocks, word-bounded `required` / `forbidden` mismatches, submission placeholders, missing review blocks, unanchored quotes, self-review (`reviewer_id == writer_id`), stale `draft_hash` / `spec_hash`.
+- **Exact** (may block): missing/unplanned blocks, word-bounded `required` / `forbidden` mismatches, submission placeholders, missing review blocks, unanchored quotes, self-review (`reviewer_id == writer_id`), stale `draft_hash` / `order_hash` / `spec_hash`, a blind read of another draft, an empty blind read.
 - **Advisory** (warn only, do not block): long sentences, digit clusters, label clusters, repeated abstract/intro spans, scope/stage words (`proves`, `deployed`, `always`).
 - **Judgment** (independent reviewer + human): narrative clarity, reader misunderstanding, semantic role swaps, scope conflicts, author voice.
 
@@ -81,4 +82,4 @@ If the host instance also provides a line-level de-AI, jargon, or length-budget 
 ## Status
 
 - **Generality**: general (model-agnostic and venue-agnostic; no institution-specific references or external dependencies).
-- **Status line**: *`paper_check.py` is deterministic and unit-tested (15/15); context isolation between Writer, Pass 1, and Pass 2 is enforced by the host orchestrator.*
+- **Status line**: *`paper_check.py` is deterministic and unit-tested; context isolation between Writer, Pass 1, and Pass 2 is enforced by the host orchestrator.*

@@ -17,6 +17,12 @@ def digest(obj):
     data=json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':'))
     return hashlib.sha256(data.encode()).hexdigest()
 
+def order_digest(draft):
+    """digest() sorts keys, so it cannot see a reordered paper. This one can."""
+    return digest(list(draft))
+
+UNSTATED=re.compile(r'(?:not stated(?: here)?|unknown|unclear|none|n/?a)\W*',re.I)
+
 def sentences(s):
     return [x for x in re.split(r'(?<=[.!?])\s+(?=[A-Z0-9“"])',s.strip()) if x]
 
@@ -36,7 +42,7 @@ def check(spec, draft):
     require(isinstance(blocks,dict) and blocks and isinstance(draft,dict), 'Need nonempty blocks and draft mapping')
     for key in ('audience','mode','writer_id','source_version'):
         plain(spec[key],key)
-    report=dict(draft_hash=digest(draft),spec_hash=digest(spec),errors=[],notes=[],metrics={})
+    report=dict(draft_hash=digest(draft),order_hash=order_digest(draft),spec_hash=digest(spec),errors=[],notes=[],metrics={})
     def add(hard, key, code, evidence):
         report['errors' if hard else 'notes'].append(dict(block=key,code=code,evidence=evidence))
     # Opt-in. Bind visible order via spec_hash without changing older reviews.
@@ -95,13 +101,23 @@ def evaluate(spec,draft,review=None):
     out=check(spec,draft)
     if out['errors'] or review is None:
         return out
-    if review.get('draft_hash')!=out['draft_hash'] or review.get('spec_hash')!=out['spec_hash']:
-        out['state']='STALE_REVIEW'
+    # A review written before v0.3 has no order_hash or blind record, so it is stale too.
+    blind=review.get('blind') or {}
+    stale=[k for k in ('draft_hash','order_hash','spec_hash') if review.get(k)!=out[k]]
+    stale+=['blind.'+k for k in ('draft_hash','order_hash') if blind.get(k)!=out[k]]
+    if stale:
+        out.update(state='STALE_REVIEW',stale=stale)
         return out
     plain(review['reviewer_id'],'reviewer_id')
     require(review['reviewer_id'].strip().casefold()!=spec['writer_id'].strip().casefold(),'Writer cannot review self')
-    for field in ('problem','consequence','decision','limit'):
+    plain(blind['reviewer_id'],'blind/reviewer_id')
+    require(blind['reviewer_id'].strip().casefold()!=spec['writer_id'].strip().casefold(),'Writer cannot be the blind reader')
+    fields=('problem','consequence','decision','limit')
+    for field in fields:
         plain(review['retelling'][field],field)
+    require(isinstance(review['retelling'].get('first_guess'),str),'Record first_guess, use "" if the reader never guessed')
+    gaps=[f for f in fields if UNSTATED.fullmatch(review['retelling'][f].strip())]
+    require(len(gaps)<len(fields),'Blind read recovered nothing, run it again')
     checks=review['checks']
     require(isinstance(checks,dict) and set(checks)==set(spec['blocks']),'Review every block exactly once')
     verdicts=set()
@@ -111,7 +127,11 @@ def evaluate(spec,draft,review=None):
         require(c['verdict'] in ('ok','revise','human'), 'Unknown verdict')
         if c['verdict']!='ok': plain(c['action'],k+'/action')
         verdicts.add(c['verdict'])
-    out['state']='NEEDS_AUTHOR' if 'human' in verdicts else 'REVISE' if 'revise' in verdicts else 'READY_FOR_AUTHOR'
+    # The evidence pass cannot approve a paper whose reader missed the problem or the decision.
+    lost=[f for f in gaps if f in ('problem','decision')]
+    if lost:
+        out['notes'].append(dict(block='*',code='BLIND_READER_MISSED',evidence=lost))
+    out['state']='NEEDS_AUTHOR' if 'human' in verdicts else 'REVISE' if 'revise' in verdicts else 'NEEDS_AUTHOR' if lost else 'READY_FOR_AUTHOR'
     return out
 
 def read(path):

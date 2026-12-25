@@ -16,11 +16,11 @@ Inputs include the original text, author-approved scope, evidence, audience, wri
 
 Inputs are the audience profile and rendered candidate alone. For a first-page check, restrict the view to that page and its visible figures. Do not ask the Writer for an explanation. No grading yet.
 
-Return a JSON object with four strings named problem, consequence, decision and limit. In your own words describe what the authors were trying to do, what happened, what they changed and what remains uncertain. Use “not stated here” for missing details. For an opening page do not penalize a limitation reserved for a later section. Record the first sentence at which you had to guess, if any, in a separate field first_guess. Avoid copying the abstract.
+Return a JSON object with four strings named problem, consequence, decision and limit. In your own words describe what the authors were trying to do, what happened, what they changed and what remains uncertain. Use “not stated here” for missing details. For an opening page do not penalize a limitation reserved for a later section. Record the first sentence at which you had to guess, if any, in a separate field first_guess, or an empty string if there was none. The host stores this read with the reader's id and the draft's draft_hash and order_hash. A read of an earlier draft cannot be reused. Avoid copying the abstract.
 
 ## Reviewer, evidence pass
 
-The host has stored the first read. It now provides the approved intent, source evidence, draft, issue notes and two hashes. Do not edit the saved first read. Compare it against the intended message, and identify which phrase caused any mismatch. Read the full draft for support. Do not rely on style warnings to establish error.
+The host has stored the first read. It now provides the approved intent, source evidence, draft, issue notes and three hashes. Do not edit the saved first read. Compare it against the intended message, and identify which phrase caused any mismatch. Read the full draft for support. Do not rely on style warnings to establish error.
 
 Return JSON shaped like example/review.fixture.json, with one check per block. Each check has a short exact quote, a reason and a verdict. For revise or human include action. To flag an omission, quote the nearest relevant sentence. If there are multiple issues, put additional details in issues and set the block verdict to the highest intervention needed. For human, specify the author decision or conflicting evidence. The host attaches the original retelling and trusted run IDs. The sample fixture is synthetic. Never reuse it as a verdict.
 

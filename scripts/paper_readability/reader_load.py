@@ -7,7 +7,8 @@ import json
 import re
 from paper_check import digest, plain, require, read
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
+CJK = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 WORD = re.compile(r"[\w]+(?:[-’'/][\w]+|(?<=\d)[.,](?=\d)\d+)*%?")
 BREAK = re.compile(r"""[.!?]+["'”’)\]]*\s+|\n\s*\n|\n(?=[ \t]*[-*•]\s)""")
 ABBR = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Fig|Eq|Prof|vs|e\.g|i\.e|et al|U\.S)\.$",re.I)
@@ -42,6 +43,9 @@ def analyze(draft, profile):
     order = profile.get("order", list(draft))
     require(isinstance(order,list) and len(order)==len(set(order)) and set(order)==set(draft),
             "Specify each rendered block once")
+    text = "".join(draft[k] for k in order if isinstance(draft[k],str))
+    require(len(CJK.findall(text))<=0.05*max(1,len(text)),
+            "English prose only: word and sentence rules do not fit Chinese, Japanese or Korean text")
     width = profile.get("window",40)
     require(type(width) is int and width>0,"Bad word window")
     rows = list(sentences({k:draft[k] for k in order}))
@@ -124,6 +128,18 @@ def analyze(draft, profile):
                 window=width,peak_window_new=len(peak),peak_first_mentions=peak,
                 tasks=tasks,late_or_absent=deps,locations=rows)
 
+def compare(new, old, profile):
+    """Score the old draft in its own order. A shared order would hide any reordering."""
+    old_order = profile.get("baseline_order", list(old))
+    base = analyze(old,{**profile,"order":old_order})
+    now = analyze(new,profile)
+    delta = {k:now[k]-base[k] for k in
+             ["words","sentences","longest","new_terms","peak_sentence_new","peak_window_new"]}
+    delta["tasks"] = {q:{k:round(t[k]-base["tasks"][q][k],2) for k in ("ready_word","ready_pct","min_words")}
+                      if not t["missing"] and not base["tasks"][q]["missing"] else None
+                      for q,t in now["tasks"].items()}
+    return base,delta
+
 def score(draft,key,run):
     """Use frozen categorical answers and approved support blocks. Never grade free prose."""
     require(run["kind"] in ("human","agent"),"Invalid reader kind")
@@ -171,10 +187,7 @@ if __name__=="__main__":
         result = analyze(d,p)
         result["render_hash"]=digest([(k,d[k]) for k in result["order"]])
         if args.baseline:
-            old=analyze(read(args.baseline),p)
-            result["baseline"]=old
-            result["delta"]={k:result[k]-old[k] for k in
-                             ["words","sentences","longest","new_terms","peak_sentence_new","peak_window_new"]}
+            result["baseline"],result["delta"]=compare(d,read(args.baseline),p)
         if args.key:
             key=read(args.key)
             result["key_hash"]=digest(key)

@@ -1,12 +1,19 @@
 {
   "reviewer_id": "reviewer-fixture-only",
   "draft_hash": "2af422d8e8cec7dfab9f3f33ce68b31e5ee9556cd27d375ad849f12a09003a21",
+  "order_hash": "d9c49d5f943afc75d058aaf9fc553ef9c4db36a21aed819089989ed1133a2390",
   "spec_hash": "0bceb98f3d0a92f26dbfc24921a6dbc166f9717c7dfdb50befe0d5e9a52d87c1",
+  "blind": {
+    "reviewer_id": "blind-reader-fixture-only",
+    "draft_hash": "2af422d8e8cec7dfab9f3f33ce68b31e5ee9556cd27d375ad849f12a09003a21",
+    "order_hash": "d9c49d5f943afc75d058aaf9fc553ef9c4db36a21aed819089989ed1133a2390"
+  },
   "retelling": {
     "problem": "Repairs can change the research task.",
     "consequence": "The plan would forecast a different station.",
     "decision": "Encode a station check and replay prior failures.",
-    "limit": "More checks cannot supply missing repair operations."
+    "limit": "More checks cannot supply missing repair operations.",
+    "first_guess": ""
   },
   "checks": {
     "abstract": {
