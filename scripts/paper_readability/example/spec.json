@@ -1,0 +1,33 @@
+{
+  "audience":"PEARC practitioners outside hydrology",
+  "mode":"readability",
+  "writer_id":"writer-demo",
+  "source_version":"PEARC main(5).pdf, illustrative excerpt exercise, not independent validation",
+  "blocks":{
+    "abstract":{
+      "job":"Summarize what teams can reuse and why.",
+      "source":"main(5).pdf pp. 2–4, 8–10",
+      "boundary":"Development and production are workflow roles. No measured staff hours saved or field catch rate."
+    },
+    "intro":{
+      "job":"Show what changed when a repair passed the gate.",
+      "source":"main(5).pdf pp. 1, 7–8",
+      "boundary":"The four calendar-only cases lacked a physical-input requirement. Neighbor substitutions were constructed test cases. These were plans only.",
+      "required":["neighboring station"],
+      "forbidden":["ran the repaired jobs"]
+    },
+    "result":{
+      "job":"Distinguish preflight acceptance, independent inspection and regression replay.",
+      "source":"main(5).pdf Table 3 and section 4.3",
+      "boundary":"Original search cleared 21/21. Of these 18/21 preserved station and split. Three would overlap. Revised checks on same cases, not unseen data. No training per plan.",
+      "required":["18/21","21/21"],
+      "forbidden":["trained all 21 models","proved generalization"]
+    },
+    "lesson":{
+      "job":"Make the operating decision and its limit explicit.",
+      "source":"main(5).pdf pp. 8–10",
+      "boundary":"Nine constructed cases. Six repairable. New checks improved holds from 1/3 to 3/3 but coverage stayed 2/6. No unconditional production deployment.",
+      "required":["1/3","3/3","2/6"]
+    }
+  }
+}

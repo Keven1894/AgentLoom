@@ -1,0 +1,6 @@
+{
+  "abstract":"A repair can pass every check and change the forecast a researcher requested. We use LLMs to investigate unfamiliar failures with researchers. Once a fix is accepted, we turn it into code and a regression test for recurring requests.",
+  "intro":"A researcher needs a forecast at one canal station. In two test cases, only a neighboring station had usable observations. Our search program proposed switching stations. The plan passed, but it would answer a question about a different place. All five LLMs rejected the switch. On other requests, four models dropped every physical predictor. We had assumed those inputs were essential and had left that out of the instructions.",
+  "result":"The original search passed preflight on 21/21 repairable or already valid requests. When we checked the station and training dates ourselves, only 18/21 plans passed both tests. Three would have trained on the evaluation period. After adding both checks, we replayed the same cases. All 21 plans now met both requirements.",
+  "lesson":"We now check station identity before accepting substitutions. On a separate set of constructed cases, replaying the revised policy raised correct holds from 1/3 to 3/3. Search still repaired 2/6 requests. A new rule can reject a bad plan without supplying a missing repair."
+}
