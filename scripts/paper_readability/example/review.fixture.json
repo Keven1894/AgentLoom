@@ -1,0 +1,33 @@
+{
+  "reviewer_id": "reviewer-fixture-only",
+  "draft_hash": "2af422d8e8cec7dfab9f3f33ce68b31e5ee9556cd27d375ad849f12a09003a21",
+  "spec_hash": "0bceb98f3d0a92f26dbfc24921a6dbc166f9717c7dfdb50befe0d5e9a52d87c1",
+  "retelling": {
+    "problem": "Repairs can change the research task.",
+    "consequence": "The plan would forecast a different station.",
+    "decision": "Encode a station check and replay prior failures.",
+    "limit": "More checks cannot supply missing repair operations."
+  },
+  "checks": {
+    "abstract": {
+      "quote": "A repair can pass every check and change the forecast a researcher requested.",
+      "reason": "No measured speed claim.",
+      "verdict": "ok"
+    },
+    "intro": {
+      "quote": "A researcher needs a forecast at one canal station.",
+      "reason": "The neighboring gauge is described as a test plan.",
+      "verdict": "ok"
+    },
+    "result": {
+      "quote": "The original search passed preflight on 21/21 repairable or already valid requests.",
+      "reason": "Admission and independent inspection have the correct counts.",
+      "verdict": "ok"
+    },
+    "lesson": {
+      "quote": "We now check station identity before accepting substitutions.",
+      "reason": "Correct holds improved, repair coverage stayed fixed.",
+      "verdict": "ok"
+    }
+  }
+}

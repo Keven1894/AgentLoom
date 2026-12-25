@@ -1,0 +1,11 @@
+{
+  "audience":"Collaborators who know the study area but have not seen the revised design",
+  "order":["design"],"window":40,
+  "terms":{
+    "prior_sample":["ten matched pairs"], "unit":["every peak day"],
+    "controls":["unaffected Florida counties"], "time":["same-date","same date"],
+    "repeat":["repeated unchanged","apply the same method"],
+    "scope":["rest of the state"]
+  },
+  "tasks":{"control_selection":["unit","controls","time"],"replication":["repeat","scope"]}
+}

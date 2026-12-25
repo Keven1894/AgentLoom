@@ -1,0 +1,25 @@
+{
+  "audience":"PEARC practitioners outside hydrology",
+  "order":["abstract","intro","result","lesson"],
+  "window":40,
+  "terms":{
+    "LLM":["LLMs","LLM"],
+    "forecast":["forecast"],
+    "station":["station","stations"],
+    "substitution":["switching stations","station substitutions","substitutions"],
+    "input":["physical predictor","physical inputs"],
+    "preflight":["preflight"],"cleared":["21/21"],
+    "checked":["18/21"],"overlap":["evaluation period"],
+    "replay":["replayed","replaying"],"same":["same cases"],
+    "holds":["correct holds"],"hold_before":["1/3"],"hold_after":["3/3"],
+    "repair_rate":["2/6"]
+  },
+  "known":["LLM"],
+  "tasks":{
+    "preflight_vs_inspection":["preflight","cleared","checked"],
+    "replay_scope":["replay","same"],
+    "hold_change":["holds","hold_before","hold_after"],
+    "remaining_limit":["repair_rate"]
+  },
+  "prerequisites":[["station","substitution"]]
+}
