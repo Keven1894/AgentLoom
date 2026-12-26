@@ -4,6 +4,14 @@ All notable changes to the AgentLoom **executable framework** (code under
 `src/agentloom/`). Documentation and research artifacts may evolve on separate
 cadences.
 
+## Unreleased
+
+### Fixed
+- **`agentloom exchange push`: a right answer in other words no longer ends the run as undecided.** Code still grades the
+  quiz; an answer whose wording differs goes to the reviewer. An empty answer or an incomplete grading does not pass.
+- **`agentloom exchange publish` refuses when a file it would write changed upstream since the run.** Two bundles of one
+  pack both add rows to its README; the second would have removed the rows of the first.
+
 ## 3.11.0 — 2026-12-26
 
 Skills go up to co-agenticOS and upstream changes come in (#74), with agentloom-runtime 0.12.0, and two skills that check

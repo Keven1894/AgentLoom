@@ -10,7 +10,7 @@ from typing import Callable, Sequence
 
 from agentloom.exchange.bundle import Memory
 from agentloom.exchange.config import MEMORY_DIR, ExchangeError, load
-from agentloom.exchange.push import action_of, load_files
+from agentloom.exchange.push import action_of, load_files, sha_of
 
 REVIEWED = f"{MEMORY_DIR}/reviewed.json"
 
@@ -52,6 +52,11 @@ def publish(root: Path, run_id: str, *, gh: str = "gh", fetch: Callable[[str, Pa
     branch = f"exchange/{run_id.removeprefix('exchange-push-').lower()}"
     with tempfile.TemporaryDirectory(prefix="agentloom-publish-") as raw:
         tree = fetch(config.upstream, Path(raw) / "upstream")
+        seen = (run.events("upstream") or [{"files": {}}])[-1]["files"]
+        moved = [path for path in files if sha_of(tree / path) != seen.get(path)]
+        if moved:  # writing them would undo what somebody else merged in the meantime
+            raise ExchangeError(f"changed upstream since this run: {', '.join(moved)}. Run push again; replies already "
+                                "paid for are reused")
         _run(["git", "switch", "-q", "-c", branch], tree)
         for path, text in files.items():
             target = (tree / path).resolve()

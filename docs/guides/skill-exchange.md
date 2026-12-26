@@ -62,7 +62,7 @@ API keys of at least two model vendors. How the engine limits money, records req
 7. **The reader**, of a third vendor, answers the quiz from the installed files. Code grades; an answer in other
    words than expected goes to the reviewer. Only for a new bundle, a full review or a changed rule.
 8. **The person** reads `summary.md`. `agentloom-workflow approve RUN --by NAME`, then `agentloom exchange publish RUN` opens
-   the pull request with exactly the approved files.
+   the pull request with exactly the approved files. It refuses when one of them changed upstream since the run.
 
 ## Pull
 

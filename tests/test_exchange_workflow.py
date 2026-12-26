@@ -408,6 +408,21 @@ def test_without_a_yes_or_after_a_change_nothing_is_published(root, upstream):
         publish(root, result.run_id, fetch=boom)
 
 
+def test_a_file_that_changed_upstream_since_the_run_is_not_overwritten(root, upstream):
+    result = push(root, "notes", upstream, transport=Vendors())
+    approve(Run(root, "exchange-push", "notes", run_id=result.run_id), "Ada")
+    readme = "domains/general/README.md"
+
+    def fetch(_repo, folder):
+        git(folder.parent, "clone", "-q", str(upstream.parent / "co.git"), str(folder))
+        write(folder / readme, README.replace("| Gates |\n", "| Gates |\n| [other](skills/other/SKILL.md) | Merged since |\n"))
+        return folder
+
+    with pytest.raises(ExchangeError, match="changed upstream since this run: domains/general/README.md"):
+        publish(root, result.run_id, gh="false", fetch=fetch)
+    assert git(upstream.parent / "co.git", "branch", "--list", "exchange/*") == ""
+
+
 # --- cheaper every time -----------------------------------------------------------------------------
 
 def test_the_same_again_costs_nothing_and_a_small_change_costs_a_small_part(root, upstream, monkeypatch):

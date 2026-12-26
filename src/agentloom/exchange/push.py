@@ -280,6 +280,7 @@ class _Push:
         memory = self.new_memory(files, status)
         for path, text in files.items():
             self.run.write(f"{FILES}/{path}", text)
+        self.run.log("upstream", files={path: sha_of(self.upstream / path) for path in files})
         self.run.write("memory.json", memory.dump())
         summary = push_summary(self, status, files, still, notes)
         path = self.run.write("summary.md", summary)
@@ -311,6 +312,13 @@ class _Push:
                   if self.memory.full_review else {})
         published = {p: hashlib.sha256(t.encode("utf-8")).hexdigest() for p, t in files.items() if not p.endswith("README.md")}
         return Memory(self.memory.path, self.known.entries, checks, self.quiz, published, review)
+
+
+def sha_of(path: Path) -> str:
+    """SHA-256 of a file, or "" when there is none."""
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
 
 
 def add_to_contents(readme: str, files: dict[str, str], pack: str) -> str:
