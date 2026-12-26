@@ -187,18 +187,24 @@ class _Push:
         return confirmed, unconfirmed
 
     def read(self) -> list[Problem]:
-        """The reader answers the quiz from the installed files; code grades."""
+        """The reader answers the quiz from the installed files. Code grades; what is said in other words goes to the reviewer."""
         questions = [q["question"] for q in self.quiz]
         got = self.engine.ask("reader", prompts.READER, prompts.read(self.landed, questions), prompts.ANSWERS_SCHEMA, "quiz")
-        answers = got["answers"] + [""] * len(questions)
-        wrong = []
-        for q, answer in zip(self.quiz, answers):
+        doubtful = []
+        for q, answer in zip(self.quiz, got["answers"] + [""] * len(questions)):
             tokens = packages.tokens(answer)
-            missed = [f for f in q["facts"] if not packages.contains_fact(tokens, packages.fact_digest(f))]
-            if missed:
-                wrong.append(Problem("quiz", "", f"a new agent, asked {q['question']!r}, answered {answer!r} without "
-                                                 f"{missed}: make the page or the question clearer"))
-        self.run.step("read", used_model=True, questions=len(questions), wrong=len(wrong))
+            if not all(packages.contains_fact(tokens, packages.fact_digest(f)) for f in q["facts"]):
+                doubtful.append((q["question"], list(q["facts"]), answer))
+        grades = []
+        if any(answer.strip() for _, _, answer in doubtful):
+            grades = self.engine.ask("reviewer", prompts.GRADER, prompts.grade(self.landed, doubtful), prompts.GRADES_SCHEMA,
+                                     "grade")["grades"]
+        if len(grades) != len(doubtful):  # an incomplete reply decides nothing
+            grades = [{"right": False, "why": "not graded"}] * len(doubtful)
+        wrong = [Problem("quiz", "", f"a new agent, asked {q!r}, answered {answer!r} (expected: {'; '.join(facts)}; "
+                                     f"{g['why']}): make the page or the question clearer")
+                 for (q, facts, answer), g in zip(doubtful, grades) if not (g["right"] and answer.strip())]
+        self.run.step("read", used_model=True, questions=len(questions), other_words=len(doubtful), wrong=len(wrong))
         return wrong
 
     # --- the whole --------------------------------------------------------------------------------
@@ -274,6 +280,7 @@ class _Push:
         memory = self.new_memory(files, status)
         for path, text in files.items():
             self.run.write(f"{FILES}/{path}", text)
+        self.run.log("upstream", files={path: sha_of(self.upstream / path) for path in files})
         self.run.write("memory.json", memory.dump())
         summary = push_summary(self, status, files, still, notes)
         path = self.run.write("summary.md", summary)
@@ -305,6 +312,13 @@ class _Push:
                   if self.memory.full_review else {})
         published = {p: hashlib.sha256(t.encode("utf-8")).hexdigest() for p, t in files.items() if not p.endswith("README.md")}
         return Memory(self.memory.path, self.known.entries, checks, self.quiz, published, review)
+
+
+def sha_of(path: Path) -> str:
+    """SHA-256 of a file, or "" when there is none."""
+    import hashlib
+
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
 
 
 def add_to_contents(readme: str, files: dict[str, str], pack: str) -> str:

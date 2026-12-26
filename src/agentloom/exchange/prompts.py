@@ -70,6 +70,17 @@ Answer each question from them alone, in one or two short sentences, using their
 "not stated". Return the answers in the order of the questions.
 """
 
+GRADER = MATERIAL + """Another agent read some instructions and answered questions about them. For each question you see the
+answer and the words an exact answer would contain; the wording differs, so code could not decide. Say for each, in the
+order given:
+
+- right: the answer means the same, and an agent that follows it does what the instructions say;
+- not right: it says something else, leaves out a part the question asked for, is weaker than the instructions, or is
+  "not stated".
+
+Judge the meaning against the instructions, not the style. When in doubt, not right.
+"""
+
 INCOMING = MATERIAL + """An agent's owner is about to accept these changes from a public repository into the instructions
 the agent follows every day. You protect the owner. Report:
 
@@ -101,10 +112,14 @@ WORK_SCHEMA = {
         "notes": {"type": "string", "description": "what the person should know, or empty"}}}
 ANSWERS_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answers"],
                   "properties": {"answers": {"type": "array", "items": _TEXT}}}
+GRADES_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["grades"],
+                 "properties": {"grades": {"type": "array", "items": {
+                     "type": "object", "additionalProperties": False, "required": ["right", "why"],
+                     "properties": {"right": {"type": "boolean"}, "why": _TEXT}}}}}
 MERGE_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["text", "notes"],
                 "properties": {"text": _TEXT, "notes": _TEXT}}
 
-RULES_VERSION = hashlib.sha256("\0".join((WORKER, QUIZ, REVIEWER, READER, INCOMING, MERGER)).encode()).hexdigest()[:16]
+RULES_VERSION = hashlib.sha256("\0".join((WORKER, QUIZ, REVIEWER, READER, GRADER, INCOMING, MERGER)).encode()).hexdigest()[:16]
 
 
 def material(name: str, text: str, mark: str) -> str:
@@ -156,6 +171,14 @@ def read(files: Mapping[str, str], questions: list[str]) -> str:
     mark = mark_for(files.values())
     return "\n\n".join(material(p, t, mark) for p, t in files.items()) + "\n\nQuestions:\n" + "\n".join(
         f"{i}. {q}" for i, q in enumerate(questions, 1))
+
+
+def grade(files: Mapping[str, str], doubtful: list[tuple[str, list[str], str]]) -> str:
+    """``doubtful``: (question, the facts of an exact answer, the answer given)."""
+    mark = mark_for(list(files.values()) + [answer for _, _, answer in doubtful])
+    return "\n\n".join(material(p, t, mark) for p, t in files.items()) + "".join(
+        f"\n\nQuestion {i}: {q}\nAn exact answer contains: {'; '.join(facts)}\n" + material(f"answer {i}", answer, mark)
+        for i, (q, facts, answer) in enumerate(doubtful, 1))
 
 
 def incoming(red_lines: str, changes: list[tuple[str, str, str]]) -> str:
