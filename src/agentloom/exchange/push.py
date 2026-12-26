@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from agentloom.exchange import prompts
 from agentloom.exchange.bundle import Document, Memory, collect, pack_path, render, units_of
-from agentloom.exchange.checks import Problem, check_files, check_quiz, try_install
+from agentloom.exchange.checks import Problem, check_files, check_quiz, lost_commands, try_install
 from agentloom.exchange.config import NODE_ID, Bundle, ExchangeConfig, load
 from agentloom.exchange.summary import push_summary
 from agentloom.skills import packages
@@ -103,7 +103,9 @@ class _Push:
         if missing:
             return missing
         files = render(self.documents, self.texts)
-        found = check_files(files, self.upstream, self.guard, self.memory.checks) + check_quiz(self.quiz, files)
+        source = {d.target_path: "\n\n".join(u.text for u in d.units) for d in self.documents}
+        found = (check_files(files, self.upstream, self.guard, self.memory.checks) + lost_commands(source, files)
+                 + check_quiz(self.quiz, files))
         if not found:
             found, self.landed = try_install(files, self.upstream, self.bundle.pack)
         self.run.step("checks", used_model=False, problems=[str(p) for p in found])

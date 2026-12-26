@@ -55,8 +55,8 @@ API keys of at least two model vendors. How the engine limits money, records req
 2. **Private content** is searched on your computer. Anything found stops the run; no model was called.
 3. **The worker** says for each block: keep, rewrite or leave out. It also writes a short quiz. What code can already see in
    the source (dead links, unknown ids and commands) is told to it at once, so that no round is spent on it.
-4. **Code checks** the result: private content again, links, ids, commands that do not exist, the quiz, and an
-   installation in an empty instance.
+4. **Code checks** the result: private content again, links, ids, commands and scripts that do not exist upstream,
+   public commands of the source that were lost, the quiz, and an installation in an empty instance.
 5. **The reviewer**, of another vendor, compares source and result. A finding counts only if the words it quotes are there.
 6. **Rework**, at most `rework_rounds` times. Without agreement the run is "not settled" and goes to the person.
 7. **The reader**, of a third vendor, answers the quiz from the installed files; code grades. Only for a new bundle, a

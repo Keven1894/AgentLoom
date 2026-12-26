@@ -21,6 +21,7 @@ _CJK = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
 _FENCE = re.compile(r"^```.*?^```", re.S | re.M)
 _FENCED_COMMAND = re.compile(r"^(?:\$ )?(agentloom(?:-[a-z]+)?(?: .*)?)$", re.M)
 _INLINE_COMMAND = re.compile(r"`(agentloom(?:-[a-z]+)?(?: [^`\n]*)?)`")
+_SCRIPT = re.compile(r"`(?:[a-z0-9.]+ )?((?:[\w-]+/)+[\w-]+\.(?:py|sh))\b[^`\n]*`")
 _SUBCOMMAND = re.compile(r"^[a-z][a-z-]*$")
 COMMANDS = {"agentloom": "agentloom.cli", "agentloom-skills": "agentloom.skills.cli",
             "agentloom-team": "agentloom_runtime.service.team_cli", "agentloom-workflow": "agentloom_runtime.workflow.cli",
@@ -58,6 +59,9 @@ def check_files(files: Mapping[str, str], upstream: Path, guard, learned: Sequen
                       "behavior": f"behaviors/{name}.md"}[kind]
             if role != "domain" or not exists(f"domains/{pack}/{folder}"):
                 out.append(Problem(path, m.group(0), "an id that does not exist upstream"))
+        for m in _SCRIPT.finditer(text):
+            if not exists(m.group(1)) and not exists(posixpath.normpath(posixpath.join(posixpath.dirname(path), m.group(1)))):
+                out.append(Problem(path, m.group(1), "a script that does not exist upstream"))
         out += _commands(path, text)
     for rule in learned:
         text = files.get(rule["file"])
@@ -67,10 +71,28 @@ def check_files(files: Mapping[str, str], upstream: Path, guard, learned: Sequen
     return list(dict.fromkeys(out))
 
 
+def _command_lines(text: str) -> list[str]:
+    fenced = {m.group(1).strip() for block in _FENCE.findall(text) for m in _FENCED_COMMAND.finditer(block)}
+    return sorted(fenced | {m.group(1).strip() for m in _INLINE_COMMAND.finditer(_FENCE.sub("", text))})
+
+
+def lost_commands(source: Mapping[str, str], files: Mapping[str, str]) -> list[Problem]:
+    """Public commands the source runs and no resulting page names any more. ``source``: pack path -> source text."""
+    kept = "\n".join(files.values())
+    out = []
+    for path, text in source.items():
+        for line in _command_lines(text):
+            name, *rest = line.split()
+            command = " ".join([name, *rest[:1]]) if rest and _SUBCOMMAND.match(rest[0]) else name
+            if name in COMMANDS and not re.search(re.escape(command) + r"(?![\w-])", kept):
+                if not _commands(path, f"`{command}`"):  # one that does not exist may go
+                    out.append(Problem(path, command, "the source runs this public command; it must stay"))
+    return list(dict.fromkeys(out))
+
+
 def _commands(path: str, text: str) -> list[Problem]:
     out = []
-    fenced = {m.group(1).strip() for block in _FENCE.findall(text) for m in _FENCED_COMMAND.finditer(block)}
-    for line in sorted(fenced | {m.group(1).strip() for m in _INLINE_COMMAND.finditer(_FENCE.sub("", text))}):
+    for line in _command_lines(text):
         name, *rest = line.split()
         if name not in COMMANDS:
             if name != "agentloom-runtime":

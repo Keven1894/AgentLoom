@@ -203,6 +203,11 @@ class Vendors:
         return params["input"] if family != "anthropic" else params["messages"][0]["content"]
 
 
+def checks_guard():
+    from agentloom_runtime.workflow import Guard
+    return Guard()
+
+
 def _front_matter(text):
     from agentloom.skills.contract import split_frontmatter
     return split_frontmatter(text)[0]
@@ -263,6 +268,30 @@ def test_what_code_finds_in_the_source_is_told_to_the_worker_at_once(root, upstr
     assert result.status == "ready" and vendors.families() == ["openai", "anthropic", "google"], "no round is lost"
     told = vendors.last("openai").split("## Found in the source by code")[1]
     assert "../plan/notes.md" in told and "skill:domain:other" in told and "Problems to fix" not in told
+
+
+def test_a_public_command_that_became_prose_goes_back_to_the_worker(root, upstream):
+    vendors = Vendors(rewrites={"Run `agentloom-team check`": "1. Run the full check and show the list.\n2. Wait for a yes before anything is sent."})
+    plain = vendors.work
+
+    def work(text):
+        if "it must stay" in text:
+            vendors.rewrites = {}
+        return plain(text)
+
+    vendors.work = work
+    result = push(root, "notes", upstream, transport=vendors)
+    assert result.status == "ready" and vendors.families() == ["openai", "openai", "anthropic", "google"], "code saw it, no reviewer"
+    assert "`agentloom-team check`" in result.files[SKILL_UP]
+    source = {SKILL_UP: "`agentloom-team check`, `agentloom-team no-such-thing`, `agentloom-team share list`"}
+    assert [p.text for p in checks.lost_commands(source, {SKILL_UP: "`agentloom-team share give x`"})] == ["agentloom-team check"]
+
+
+def test_a_script_only_this_instance_has_is_found_by_code(root, upstream):
+    write(upstream / "domains/general/skills/post-notes/scripts/there.py", "x")
+    text = "Run `scripts/there.py`, `python3 ops/tests/test_notes.py -q` or `messages/check`; see `docs/a.md`."
+    found = checks.check_files({SKILL_UP: text}, upstream, checks_guard())
+    assert [(p.text, p.message) for p in found] == [("ops/tests/test_notes.py", "a script that does not exist upstream")]
 
 
 def test_a_related_node_that_is_not_upstream_is_left_out_by_code(root, upstream):
