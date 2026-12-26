@@ -208,6 +208,7 @@ class PackFile:
     content: str
     kind: str     # "page" | "skill" | "knowledge" | "behavior"
     node: Optional[dict[str, Any]] = None  # knowledge and behavior: what is proposed for the graph
+    source: str = ""                       # path in co-agenticOS
 
 
 def _node(kind: str, name: str, front: Optional[dict[str, Any]], pack_id: str, path: str, repo_path: str) -> dict[str, Any]:
@@ -239,7 +240,7 @@ def pack_files(co_root: Path, pack_id: str, skills_dir: str,
             front, text = split_frontmatter(text)
             node = _node(kind, Path(repo_path).stem, front, pack_id, path, repo_path)
             text = text.lstrip("\n")
-        out.append(PackFile(path, _rewrite_links(text, repo_path, path, mapping), kind, node))
+        out.append(PackFile(path, _rewrite_links(text, repo_path, path, mapping), kind, node, repo_path))
     return out
 
 

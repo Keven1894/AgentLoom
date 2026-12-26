@@ -52,6 +52,11 @@ runtime = [
     "agentloom-runtime @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.10.1.tar.gz",
 ]
 
+# `agentloom exchange`: the workflow engine and the SDKs of three model vendors.
+exchange = [
+    "agentloom-runtime[workflow] @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v0.12.0.tar.gz",
+]
+
 [project.urls]
 Homepage = "https://github.com/Keven1894/AgentLoom"
 Repository = "https://github.com/Keven1894/AgentLoom"

@@ -73,6 +73,7 @@ GENERAL_SKILLS = (
     "skill-git-workflow.md",
     "skill-benchmark-llm-providers.md",
     "skill-share-skill.md",
+    "skill-exchange-with-upstream.md",
 )
 
 #: Editor -> generated rule file.

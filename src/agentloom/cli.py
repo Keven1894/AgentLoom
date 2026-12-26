@@ -29,6 +29,10 @@
         What is new upstream: releases of AgentLoom, agentloom-runtime and co-agenticOS, built-in skills
         this instance does not have, files of the same name as an upstream one. Changes nothing.
 
+    agentloom exchange push|publish|pull|apply
+        Send a skill up to co-agenticOS, or take upstream changes in: code checks, models of different
+        vendors review, a named person approves. Guide: docs/guides/skill-exchange.md.
+
     agentloom doctor [--root DIR]
         Manifest, framework versions, graphs, managed files, session store, validators.
 
@@ -546,6 +550,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_news.add_argument("--offline", action="store_true", help="do not ask GitHub for the latest releases")
     p_news.add_argument("--json", action="store_true")
     p_news.set_defaults(func=cmd_news)
+
+    from agentloom.exchange.cli import add_parser as add_exchange
+
+    add_exchange(sub, "instance root (default: as the tools resolve it)")
 
     p_doc = sub.add_parser("doctor", help="check the instance")
     p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")

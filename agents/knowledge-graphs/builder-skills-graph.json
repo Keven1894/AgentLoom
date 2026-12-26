@@ -189,6 +189,17 @@
       "capabilities": [
         "scripts/paper_readability/reader_load.py"
       ]
+    },
+    {
+      "id": "skill:builder:exchange-with-upstream",
+      "type": "skill",
+      "name": "Exchange with Upstream",
+      "description": "Send a skill this instance grew up to the public framework, or take in what is new there - run agentloom exchange, show the person the summary, act only after their yes. Use whenever the person says a skill should go to AgentLoom or co-agenticOS, asks \"is there anything new upstream?\", or an upgrade reports a conflict or a file of the same name.",
+      "category": "knowledge-propagation",
+      "path": "agents/skills/builder/skill-exchange-with-upstream.md",
+      "status": "development",
+      "parent": "skill:builder:root",
+      "links": {}
     }
   ],
   "metadata": {

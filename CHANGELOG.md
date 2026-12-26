@@ -4,6 +4,26 @@ All notable changes to the AgentLoom **executable framework** (code under
 `src/agentloom/`). Documentation and research artifacts may evolve on separate
 cadences.
 
+## Unreleased
+
+Needs agentloom-runtime 0.12 (`agentloom[exchange]`) for `agentloom exchange`; everything else works as before.
+
+### Added
+- **`agentloom exchange`: a skill goes up to co-agenticOS and upstream changes come in.** `push` collects a skill with its
+  rules and knowledge, searches it for private content before any model is called, lets one vendor's model rewrite it and
+  another's review it, installs the result in an empty instance and has a third model answer a quiz from it; `publish`
+  opens the pull request after a named person's yes to exactly that content. `pull` upgrades a temporary copy, reviews what
+  nobody reviewed yet against the owner's red lines and runs the instance's own tests; `apply` writes an approved result on
+  a new branch. Accepted text is kept per block, so an unchanged skill costs nothing the next time.
+  Guide: `docs/guides/skill-exchange.md`. New built-in skill: `exchange-with-upstream`.
+- **`agentloom news`**: newer releases of AgentLoom, agentloom-runtime and co-agenticOS, built-in skills the instance lacks,
+  and files that differ. `upgrade` and `doctor` name what the installed version knows, without a network request.
+- **`agentloom upgrade --add SKILL` and `--add-pack PACK`** install a built-in skill or a pack in an existing instance.
+- **Packs carry knowledge and rules** (`knowledge/`, `behaviors/`). Their graph nodes are proposed and a person accepts them;
+  a rule that changes upstream waits for a yes (`review`).
+- **`agentloom resolve <file> --use upstream|mine`** settles a conflict at once, also for pack files and for the instance's
+  own file that has the name of an upstream one; both could not be resolved before.
+
 ## 3.10.0 — 2026-12-20
 
 agentloom-runtime 0.10.1 (#64, #70 and this release), read-only reports of Runtime readiness (#63), workspace routing
