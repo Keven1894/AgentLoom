@@ -18,9 +18,16 @@
         (an edited file gets the new version beside it as <file>.agentloom-new).
         --check writes nothing and exits 1 if anything would change (CI drift check).
 
-    agentloom resolve <file> [--yes]
+        --add SKILL installs a built-in skill the instance lacks; --add-pack PACK a domain pack.
+
+    agentloom resolve <file> [--yes] [--use upstream|mine]
         Record that an upgrade conflict on <file> was merged, so doctor and upgrade stop reporting it.
         Refuses while <file>.agentloom-new is still there unless --yes (it is then removed).
+        --use decides at once: take the upstream version, or keep yours.
+
+    agentloom news [--offline] [--json]
+        What is new upstream: releases of AgentLoom, agentloom-runtime and co-agenticOS, built-in skills
+        this instance does not have, files of the same name as an upstream one. Changes nothing.
 
     agentloom doctor [--root DIR]
         Manifest, framework versions, graphs, managed files, session store, validators.
@@ -299,7 +306,8 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
 
     root = _root(args)
     report = upgrade(root, check=args.check, co_agenticos=args.co_agenticos, offline=args.offline,
-                     trust_new=args.trust_new_pack_release, to_version=args.co_agenticos_version)
+                     trust_new=args.trust_new_pack_release, to_version=args.co_agenticos_version,
+                     add=tuple(args.add), add_packs=tuple(args.add_pack))
     verb = "would" if args.check else "did"
     for a in report.actions:
         note = f"  ({a.note})" if a.note else ""
@@ -315,7 +323,15 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
           f"{len(report.conflicts)} conflict(s)")
     if report.conflicts:
         print("  next: merge what you want from each <file>.agentloom-new, then `agentloom resolve <file>` "
-              "so the conflict is recorded as dealt with")
+              "so the conflict is recorded as dealt with; or decide at once with "
+              "`agentloom resolve <file> --use upstream` or `--use mine`")
+    if report.proposals:
+        print(f"  {len(report.proposals)} knowledge or rule proposal(s) from packs wait for a person: "
+              "python -m agentloom.kg.accept_proposal --proposal <file>")
+        for name in report.proposals:
+            print(f"    {name}")
+    for line in report.news:
+        print(f"  news: {line}")
     if report.pack_error:
         return 1
     if args.check and changed:
@@ -327,7 +343,8 @@ def cmd_resolve(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import resolve
 
     root = _root(args)
-    result = resolve(root, args.path, confirm=args.yes)
+    result = resolve(root, args.path, confirm=args.yes, use=args.use, co_agenticos=args.co_agenticos,
+                     offline=args.offline)
     print(f"[agentloom resolve] {result.path}: {result.action}; {result.note}")
     return 1 if result.action == "refused" else 0
 
@@ -336,6 +353,15 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import doctor
 
     return _print_checks(doctor(_root(args), co_agenticos=args.co_agenticos, offline=args.offline))
+
+
+def cmd_news(args: argparse.Namespace) -> int:
+    from agentloom.news import format_news, news
+
+    root = _root(args)
+    data = news(root, offline=args.offline)
+    print(json.dumps(data, indent=2) if args.json else f"[agentloom news] {root}\n{format_news(data)}")
+    return 0
 
 
 def cmd_cite(args: argparse.Namespace) -> int:
@@ -497,6 +523,10 @@ def main(argv: Optional[list[str]] = None) -> int:
                      help="the co-agenticOS release to fetch when there is no checkout (default: the one recorded in the manifest)")
     p_up.add_argument("--trust-new-pack-release", action="store_true",
                      help="accept a release this AgentLoom has no hash for; its hash is recorded in the manifest")
+    p_up.add_argument("--add", action="append", default=[], metavar="SKILL",
+                      help="also install this built-in skill the instance does not have yet (repeatable, or: all)")
+    p_up.add_argument("--add-pack", action="append", default=[], metavar="PACK",
+                      help="also install this co-agenticOS domain pack (repeatable)")
     p_up.set_defaults(func=cmd_upgrade)
 
     p_res = sub.add_parser("resolve", help="record that an upgrade conflict on a managed file has been merged")
@@ -504,7 +534,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_res.add_argument("--root", help="instance root (default: as the tools resolve it)")
     p_res.add_argument("--yes", action="store_true",
                        help="record it as reviewed even though <file>.agentloom-new is still there (it is removed)")
+    p_res.add_argument("--use", choices=["upstream", "mine"],
+                       help="decide at once: take the upstream version, or keep yours; also for pack files and for "
+                            "your own file that has the name of an upstream one")
+    p_res.add_argument("--co-agenticos", help="co-agenticOS checkout for installed packs")
+    p_res.add_argument("--offline", action="store_true", help="never download a co-agenticOS release")
     p_res.set_defaults(func=cmd_resolve)
+
+    p_news = sub.add_parser("news", help="what is new upstream and not in this instance yet (read-only)")
+    p_news.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_news.add_argument("--offline", action="store_true", help="do not ask GitHub for the latest releases")
+    p_news.add_argument("--json", action="store_true")
+    p_news.set_defaults(func=cmd_news)
 
     p_doc = sub.add_parser("doctor", help="check the instance")
     p_doc.add_argument("--root", help="instance root (default: as the tools resolve it)")

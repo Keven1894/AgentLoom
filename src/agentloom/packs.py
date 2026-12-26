@@ -7,7 +7,14 @@ skills. In an instance:
   ``docs/governance/<pack>/``;
 * each ``skills/<name>/SKILL.md`` is mapped to the AgentLoom skill contract and
   lands in ``<skills dir>/domain/<name>.md``, where ``agentloom-skills sync``
-  gives it a node in the domain skills graph.
+  gives it a node in the domain skills graph;
+* each ``knowledge/<name>.md`` and ``behaviors/<name>.md`` lands in
+  ``docs/governance/<pack>/knowledge|behaviors/``. Their graph nodes are only
+  *proposed*: a person accepts them, as with any other change to a graph.
+
+When the instance already has a node of the same id, the file lands at that
+node's path. A same-name skill, page or rule is therefore a conflict on one
+file, and ``agentloom resolve <file> --use upstream|mine`` settles it.
 
 All of them are framework-managed (``generator: pack:<id>``): ``agentloom
 upgrade`` follows a new pack version without overwriting what the instance
@@ -37,10 +44,12 @@ import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Mapping, Optional
 
 from agentloom.skills.contract import dump_frontmatter, split_frontmatter
 
+#: Pack folder -> knowledge-graph node type of the pages in it.
+DOC_KINDS = {"knowledge": "knowledge", "behaviors": "behavior"}
 REPO_URL = "https://github.com/Keven1894/co-agenticOS/blob/main"
 STATUS_MAP = {"seed": "draft", "in use": "development", "established": "production"}
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
@@ -136,8 +145,9 @@ def pack_version(co_root: Path) -> str:
         return "unknown"
 
 
-def _files(directory: Path, pack_id: str, skills_dir: str) -> dict[str, str]:
-    """Pack file (repo path, POSIX) -> instance path."""
+def _files(directory: Path, pack_id: str, skills_dir: str,
+           node_paths: Mapping[str, str]) -> dict[str, str]:
+    """Pack file (repo path, POSIX) -> instance path. ``node_paths``: where the instance keeps a node id already."""
     out: dict[str, str] = {}
     base = f"domains/{pack_id}"
     for name in ("README.md", "governance.md"):
@@ -146,7 +156,13 @@ def _files(directory: Path, pack_id: str, skills_dir: str) -> dict[str, str]:
     for path in sorted((directory / "evaluation").glob("*.md")):
         out[f"{base}/evaluation/{path.name}"] = f"docs/governance/{pack_id}/evaluation/{path.name}"
     for path in sorted((directory / "skills").glob("*/SKILL.md")):
-        out[f"{base}/skills/{path.parent.name}/SKILL.md"] = f"{skills_dir}/domain/{path.parent.name}.md"
+        name = path.parent.name
+        out[f"{base}/skills/{name}/SKILL.md"] = node_paths.get(f"skill:domain:{name}",
+                                                              f"{skills_dir}/domain/{name}.md")
+    for folder, kind in DOC_KINDS.items():
+        for path in sorted((directory / folder).glob("*.md")):
+            out[f"{base}/{folder}/{path.name}"] = node_paths.get(
+                f"{kind}:domain:{path.stem}", f"docs/governance/{pack_id}/{folder}/{path.name}")
     return out
 
 
@@ -180,20 +196,53 @@ def map_skill(text: str, pack_id: str, repo_path: str) -> str:
         "pack_status": status,
         "source": f"co-agenticOS/{posixpath.dirname(repo_path)}",
     }
-    for key in ("generality", "independence", "portability"):
+    for key in ("code", "generality", "independence", "portability"):
         if key in meta:
             mapped[key] = meta[key]
     return dump_frontmatter({"name": fm["name"], "description": fm["description"], "metadata": mapped}) + body
 
 
-def expected_pack_files(co_root: Path, pack_id: str, skills_dir: str) -> list[tuple[str, str]]:
-    """``(instance path, content)`` for every file one pack contributes."""
+@dataclass(frozen=True)
+class PackFile:
+    path: str     # in the instance
+    content: str
+    kind: str     # "page" | "skill" | "knowledge" | "behavior"
+    node: Optional[dict[str, Any]] = None  # knowledge and behavior: what is proposed for the graph
+
+
+def _node(kind: str, name: str, front: Optional[dict[str, Any]], pack_id: str, path: str, repo_path: str) -> dict[str, Any]:
+    if not front or front.get("name") != name or not front.get("title") or not front.get("description"):
+        raise PackError(f"{repo_path}: needs front matter with name ({name}), title and description")
+    meta = front.get("metadata") or {}
+    node = {"id": f"{kind}:domain:{name}", "title": str(front["title"]), "description": str(front["description"]),
+            "category": str(meta.get("category") or pack_id), "path": path}
+    if kind == "behavior":
+        # A pack brings no validator into the instance, so its rules arrive in the tier that needs none.
+        node.update(priority=str(meta.get("priority") or "medium"), related=[str(x) for x in meta.get("related") or []])
+    return node
+
+
+def pack_files(co_root: Path, pack_id: str, skills_dir: str,
+               node_paths: Optional[Mapping[str, str]] = None) -> list[PackFile]:
+    """Every file one pack contributes to the instance."""
     directory = pack_dir(co_root, pack_id)
-    mapping = _files(directory, pack_id, skills_dir)
+    mapping = _files(directory, pack_id, skills_dir, node_paths or {})
     out = []
-    for repo_path, instance_path in mapping.items():
+    for repo_path, path in mapping.items():
         text = (co_root / repo_path).read_text(encoding="utf-8")
-        if "/skills/" in repo_path:
-            text = map_skill(text, pack_id, repo_path)
-        out.append((instance_path, _rewrite_links(text, repo_path, instance_path, mapping)))
+        folder = repo_path.split("/")[2] if repo_path.count("/") > 2 else ""
+        kind, node = "page", None
+        if folder == "skills":
+            kind, text = "skill", map_skill(text, pack_id, repo_path)
+        elif folder in DOC_KINDS:
+            kind = DOC_KINDS[folder]
+            front, text = split_frontmatter(text)
+            node = _node(kind, Path(repo_path).stem, front, pack_id, path, repo_path)
+            text = text.lstrip("\n")
+        out.append(PackFile(path, _rewrite_links(text, repo_path, path, mapping), kind, node))
     return out
+
+
+def expected_pack_files(co_root: Path, pack_id: str, skills_dir: str) -> list[tuple[str, str]]:
+    """``(instance path, content)`` for every file one pack contributes to a new instance."""
+    return [(f.path, f.content) for f in pack_files(co_root, pack_id, skills_dir)]
