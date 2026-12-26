@@ -48,6 +48,31 @@ fetching co-agenticOS v1.2.0 from github.com ...
 A release this AgentLoom has no hash for is refused unless you pass **`--trust-new-pack-release`**. Its hash is then
 recorded in the manifest (`packs[].tree_sha256`), and every later run checks against it.
 
+`agentloom upgrade` and `doctor` say so when the installed AgentLoom knows a newer pack release than the manifest records.
+`agentloom news` also asks GitHub for the latest releases. Neither changes anything.
+
+## What a pack brings
+
+| In the pack | In the instance |
+|---|---|
+| `README.md`, `governance.md`, `evaluation/*.md` | `docs/governance/<pack>/` |
+| `skills/<name>/SKILL.md` | `<skills dir>/domain/<name>.md`, with a node in the skills graph |
+| `knowledge/<name>.md`, `behaviors/<name>.md` | `docs/governance/<pack>/knowledge/` and `behaviors/`, with a **proposal** for the graph |
+
+- Knowledge and rules enter the graph only when a person accepts the proposal. A rejected proposal is not filed again.
+- A rule that changes upstream is written beside the one in force (`review`). It takes effect after
+  `agentloom resolve <file> --use upstream`.
+- If the instance already has a skill, page or rule of that name, the file lands where the instance keeps it, as a conflict.
+  `agentloom resolve <file> --use upstream` or `--use mine` settles it.
+- `agentloom upgrade --add-pack <pack>` installs one more pack; `--add <skill>` installs a built-in skill that came with a
+  newer AgentLoom. Nothing new arrives without being named.
+
+Pages in `knowledge/` and `behaviors/` need front matter with `name` (the file name), `title` and `description`; optional
+`metadata`: `category`, and for a rule `priority` and `related`. A pack brings no validator into the instance, so its rules
+arrive with the enforcement `soft`.
+
+Moving a skill from an instance into a pack, and reviewing what comes back: [exchanging skills](skill-exchange.md).
+
 ## Who may download
 
 | | May it download? |

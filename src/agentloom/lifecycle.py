@@ -21,6 +21,8 @@ For each managed file:
 * edited to exactly the new version     → base moves to the new version (``unchanged``)
 * edited, and the framework changed too → **not touched**; the new version is written
                                           beside it as ``<file>.agentloom-new`` (``conflict``)
+* the instance's own file of that name   → the same (``conflict``); ``resolve --use upstream|mine`` settles it
+* a pack's rule that changed upstream    → the same (``review``): a rule never changes without a person's yes
 
 The recorded hash is always the framework's version (the base), never the
 instance's edit, so a change upstream is noticed however long ago the file was
@@ -32,7 +34,9 @@ would change: that is the CI drift check.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -69,6 +73,7 @@ GENERAL_SKILLS = (
     "skill-git-workflow.md",
     "skill-benchmark-llm-providers.md",
     "skill-share-skill.md",
+    "skill-exchange-with-upstream.md",
 )
 
 #: Editor -> generated rule file.
@@ -129,6 +134,8 @@ class Expected:
     path: str
     content: str
     generator: str
+    rule: bool = False                      # a changed rule waits for a person
+    node: Optional[dict[str, Any]] = None   # pack knowledge and rules: the node proposed for the graph
 
 
 #: Template lines between these markers are kept only for an instance in a team (``manifest.team``).
@@ -146,15 +153,16 @@ def _template(name: str, manifest: dict[str, Any]) -> str:
     return text.replace("{name}", inst.get("name") or inst["id"]).replace("{id}", inst["id"])
 
 
-def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: bool) -> list[Expected]:
+def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: bool,
+                   add: frozenset[str] = frozenset()) -> list[Expected]:
     """Everything the framework manages for this instance, in write order.
 
     ``include_unmanaged`` adds template files the manifest does not list yet
     (``init``); an adopted instance only gets the files it already recorded, so
     ``upgrade`` never pushes new framework files into a repository that did not
-    ask for them.
+    ask for them. ``add`` names the ones it asked for (``upgrade --add``).
     """
-    recorded = set((manifest.get("managed_files") or {}).keys())
+    recorded = set((manifest.get("managed_files") or {}).keys()) | add
     want = lambda path: include_unmanaged or path in recorded  # noqa: E731
 
     out: list[Expected] = []
@@ -176,17 +184,75 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
     return out
 
 
-def expected_pack_files(manifest: dict[str, Any], co_root: Path) -> list[Expected]:
+def available_skills(manifest: dict[str, Any]) -> dict[str, str]:
+    """Built-in skills this AgentLoom has and the instance does not: skill name -> instance path."""
+    recorded = manifest.get("managed_files") or {}
+    skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
+    paths = {name.removeprefix("skill-").removesuffix(".md"): f"{skills_dir}/builder/{name}" for name in GENERAL_SKILLS}
+    return {name: path for name, path in paths.items() if path not in recorded}
+
+
+def _graph_nodes(root: Path, manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Every node of the domain graphs, by id."""
+    out: dict[str, dict[str, Any]] = {}
+    files = kg_files_for(manifest)
+    for name, key in (("domain-skills", "skills"), ("domain-knowledge", "nodes"), ("domain-behaviors", "behaviors")):
+        path = kg_dir_for(root, manifest) / files[name] if files.get(name) else None
+        if path and path.is_file():
+            out.update({n["id"]: n for n in json.loads(path.read_text(encoding="utf-8")).get(key) or []})
+    return out
+
+
+def _node_path(node: dict[str, Any]) -> str:
+    return str(node.get("path") or (node.get("data") or {}).get("path") or "")
+
+
+def expected_pack_files(root: Path, manifest: dict[str, Any], co_root: Path) -> list[Expected]:
     """Files the instance's packs contribute. A pack the instance installed brings
     every file of its current version, including ones added upstream."""
-    from agentloom.packs import expected_pack_files as pack_files
+    from agentloom.packs import pack_files
 
     skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
-    out: list[Expected] = []
-    for pack in manifest.get("packs") or []:
-        for path, content in pack_files(co_root, pack["id"], skills_dir):
-            out.append(Expected(path, content, f"pack:{pack['id']}"))
-    return out
+    paths = {nid: _node_path(node) for nid, node in _graph_nodes(root, manifest).items() if _node_path(node)}
+    return [Expected(f.path, f.content, f"pack:{pack['id']}", rule=f.kind == "behavior", node=f.node)
+            for pack in manifest.get("packs") or []
+            for f in pack_files(co_root, pack["id"], skills_dir, paths)]
+
+
+def _propose_pack_nodes(root: Path, manifest: dict[str, Any], expected: list[Expected], version: str,
+                        *, write: bool) -> list[str]:
+    """Pack knowledge and rules that wait for a person; files the missing proposals when ``write``.
+
+    A proposal somebody rejected leaves its UPDATE_LOG behind, and is not filed again.
+    """
+    from agentloom.kg import propose_node
+
+    nodes, files = _graph_nodes(root, manifest), kg_files_for(manifest)
+    folder = kg_dir_for(root, manifest) / "proposals"
+    pending = {p.name.split("-", 2)[-1].removesuffix(".json"): p.name for p in sorted(folder.glob("*.json"))}
+    waiting = []
+    for exp in expected:
+        if exp.node is None or exp.node["id"] in nodes:
+            continue
+        kind, role, slug = exp.node["id"].split(":")
+        if not files.get(f"{role}-{'knowledge' if kind == 'knowledge' else 'behaviors'}"):
+            continue  # this instance keeps no such graph: the page alone arrives
+        if slug not in pending:
+            if not write or any(folder.glob(f"UPDATE_LOG_*_proposal_{slug}.md")):
+                continue
+            pack = exp.generator.removeprefix("pack:")
+            args = ["--root", str(root), "--type", kind, "--slug", slug, "--title", exp.node["title"],
+                    "--justification", exp.node["description"], "--path", exp.path, "--author", "agentloom-upgrade",
+                    "--source-context", f"co-agenticOS {version}, pack {pack}"]
+            if kind == "behavior":
+                args += ["--category", exp.node["category"], "--priority", exp.node["priority"], "--enforcement", "soft",
+                         "--links-json", json.dumps({"related": exp.node["related"]})]
+            with contextlib.redirect_stdout(io.StringIO()):
+                if propose_node.main(args) != 0:
+                    continue
+            pending[slug] = next(p.name for p in sorted(folder.glob(f"*-{slug}.json")))
+        waiting.append(pending[slug])
+    return waiting
 
 
 def expected_host_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: bool) -> list[Expected]:
@@ -210,7 +276,7 @@ def expected_host_files(root: Path, manifest: dict[str, Any], *, include_unmanag
 @dataclass
 class FileAction:
     path: str
-    action: str  # created | restored | updated | unchanged | kept | conflict | adopted
+    action: str  # created | restored | updated | unchanged | kept | conflict | review | adopted
     note: str = ""
 
 
@@ -221,6 +287,8 @@ class UpgradeReport:
     migrations: str = ""
     packs: str = ""
     pack_error: bool = False  # the pack tree failed its integrity check; nothing was applied
+    news: list[str] = field(default_factory=list)       # what this AgentLoom has that the instance does not use yet
+    proposals: list[str] = field(default_factory=list)  # pack knowledge and rules waiting for a person
 
     @property
     def stale(self) -> list[FileAction]:
@@ -228,7 +296,8 @@ class UpgradeReport:
 
     @property
     def conflicts(self) -> list[FileAction]:
-        return [a for a in self.actions if a.action == "conflict"]
+        """Files a person has to decide about: conflicts, and rules that changed upstream."""
+        return [a for a in self.actions if a.action in ("conflict", "review")]
 
 
 def _classify(path: Path, current: Optional[str], record: Optional[dict[str, Any]], exp: Expected) -> str:
@@ -246,7 +315,7 @@ def _classify(path: Path, current: Optional[str], record: Optional[dict[str, Any
     if base in (content_sha256(current), _raw_sha256(path)):  # unedited
         # A manifest written by the first `agentloom adopt` hashed raw bytes; a
         # CRLF checkout of an unedited file still matches that way.
-        return "unchanged" if _same(current, exp.content) else "updated"
+        return "unchanged" if _same(current, exp.content) else ("review" if exp.rule else "updated")
     if content_sha256(exp.content) == base:  # edited; nothing new upstream
         return "kept"
     if _same(current, exp.content):  # edited to exactly the new version
@@ -276,10 +345,12 @@ def _apply(root: Path, manifest: dict[str, Any], expected: list[Expected], *, ch
             managed[exp.path] = new_record  # the base is now the framework's current version
         elif action == "kept":
             managed[exp.path] = dict(record)  # the base stays, so a later change upstream is noticed
-        else:  # conflict: leave the instance's file alone
+        else:  # conflict or review: leave the instance's file alone
             side = path.with_name(path.name + CONFLICT_SUFFIX)
             side.write_text(exp.content, encoding="utf-8")
-            report.actions[-1].note = f"new version written to {side.name}"
+            why = ("you have your own file of this name" if record is None
+                   else "a rule changed upstream" if action == "review" else "")
+            report.actions[-1].note = "; ".join(filter(None, [why, f"new version written to {side.name}"]))
 
 
 @dataclass
@@ -289,7 +360,20 @@ class ResolveResult:
     note: str
 
 
-def resolve(root: Path, path: str, *, confirm: bool = False) -> ResolveResult:
+def _committed(root: Path, rel: str) -> bool:
+    """Is this exact content of the file in git, so that replacing it loses nothing?"""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+    try:
+        known = git("ls-files", "--error-unmatch", "--", rel)
+        return known.returncode == 0 and git("diff", "--quiet", "HEAD", "--", rel).returncode == 0
+    except OSError:
+        return False
+
+
+def resolve(root: Path, path: str, *, confirm: bool = False, use: Optional[str] = None,
+            co_agenticos: Optional[str | Path] = None, offline: bool = False) -> ResolveResult:
     """Record that an upgrade conflict on ``path`` has been dealt with (issue #58).
 
     After the owner merges what they want from ``<file>.agentloom-new`` and deletes it, the manifest still
@@ -297,7 +381,13 @@ def resolve(root: Path, path: str, *, confirm: bool = False) -> ResolveResult:
     the recorded base to the framework's current version: the file stays as edited (``kept``) until the
     framework changes it again. Only a file that is in conflict can be resolved. While the side file is
     still there the owner must confirm (``confirm=True``), and it is then removed.
+
+    ``use`` decides at once, also for a pack file and for the instance's own file that has the name of an
+    upstream one: ``"mine"`` keeps the file as it is, ``"upstream"`` replaces it (only when git has the
+    current text, or with ``confirm``). From then on the file is framework-managed.
     """
+    if use not in (None, "mine", "upstream"):
+        raise SystemExit(f"[agentloom resolve] --use takes upstream or mine, not {use!r}")
     manifest = load_manifest(root)
     if manifest is None:
         raise SystemExit(f"[agentloom resolve] no {MANIFEST_RELPATH} under {root}; run `agentloom adopt` first")
@@ -309,23 +399,33 @@ def resolve(root: Path, path: str, *, confirm: bool = False) -> ResolveResult:
             raise SystemExit(f"[agentloom resolve] {path} is outside {root}") from None
     rel = candidate.as_posix()  # Path drops a leading "./"; a leading "." in ".agentloom/..." is kept
     managed = manifest.setdefault("managed_files", {})
-    if rel not in managed:
-        raise SystemExit(f"[agentloom resolve] {rel} is not a framework-managed file in this instance "
-                         "(`agentloom doctor` lists the managed files)")
-    expected = {e.path: e for e in (*expected_files(root, manifest, include_unmanaged=False),
-                                    *expected_host_files(root, manifest, include_unmanaged=False))}
+    everything = use is not None  # the person named the file: it may be one the manifest does not list yet
+    expected = {e.path: e for e in (*expected_files(root, manifest, include_unmanaged=everything),
+                                    *expected_host_files(root, manifest, include_unmanaged=everything))}
     exp = expected.get(rel)
-    if exp is None:
-        raise SystemExit(f"[agentloom resolve] {rel} is checked against a pack release, not the framework; "
-                         "resolve it by running `agentloom upgrade` with the pack available")
+    if exp is None and manifest.get("packs"):
+        found = _pack_tree(manifest, co_agenticos=co_agenticos, offline=offline)
+        if found.path is not None:
+            exp = next((e for e in expected_pack_files(root, manifest, found.path) if e.path == rel), None)
+        elif str((managed.get(rel) or {}).get("generator", "")).startswith("pack:"):
+            raise SystemExit(f"[agentloom resolve] {rel} comes from a pack, which is not available: {found.reason}")
+    if exp is None or (rel not in managed and use is None):
+        raise SystemExit(f"[agentloom resolve] {rel} is not a framework-managed file in this instance "
+                         "(`agentloom doctor` lists the managed files)"
+                         + ("; it has the name of an upstream file: say --use upstream or --use mine" if exp else ""))
     target = root / rel
     action = _classify(target, _read(target), managed.get(rel), exp)
-    if action != "conflict":
+    if use == "upstream" and action in ("conflict", "review", "kept"):
+        return _take_upstream(root, manifest, exp, confirm=confirm)
+    if action == "review" and use is None:
+        return ResolveResult(rel, "refused", "a rule changed upstream: read "
+                             f"{target.name + CONFLICT_SUFFIX}, then say --use upstream or --use mine")
+    if action not in ("conflict", "review"):
         hint = " (run `agentloom upgrade`)" if action in ("updated", "restored", "created") else ""
         return ResolveResult(rel, "nothing", f"not in conflict: {action}{hint}")
     side = target.with_name(target.name + CONFLICT_SUFFIX)
     if side.is_file():
-        if not confirm:
+        if not confirm and use is None:
             return ResolveResult(rel, "refused",
                                  f"{side.name} is still there: merge what you want from it and delete it, "
                                  "or pass --yes to record it as reviewed (it is then removed)")
@@ -337,9 +437,54 @@ def resolve(root: Path, path: str, *, confirm: bool = False) -> ResolveResult:
                                           "edited it until the framework changes it again")
 
 
+def _take_upstream(root: Path, manifest: dict[str, Any], exp: Expected, *, confirm: bool) -> ResolveResult:
+    target = root / exp.path
+    if not confirm and not _committed(root, exp.path):
+        return ResolveResult(exp.path, "refused", "your version is not committed in git and would be lost: commit it "
+                                                  "first, or pass --yes")
+    target.write_text(exp.content, encoding="utf-8")
+    target.with_name(target.name + CONFLICT_SUFFIX).unlink(missing_ok=True)
+    manifest.setdefault("managed_files", {})[exp.path] = {
+        "owner": "framework", "generator": exp.generator, "sha256": content_sha256(exp.content), "version": __version__}
+    write_manifest(root, manifest)
+    if "/skills/" in f"/{exp.path}":
+        _run_module(root, "agentloom.skills", "sync", "--root", str(root), capture=True)
+    return ResolveResult(exp.path, "resolved", "now the upstream version; `agentloom upgrade` keeps it current")
+
+
+def _pack_tree(manifest: dict[str, Any], *, co_agenticos: Optional[str | Path] = None, fetch: bool = True,
+               offline: bool = False, trust_new: bool = False, to_version: Optional[str] = None):
+    """The co-agenticOS tree for this instance's packs (``packs.Resolution``)."""
+    from agentloom.packfetch import PACK_RELEASE
+    from agentloom.packs import resolve_co_agenticos
+
+    recorded = next((p for p in manifest.get("packs") or [] if p.get("version")), {})
+    tag = to_version or recorded.get("version") or PACK_RELEASE
+    return resolve_co_agenticos(co_agenticos, tag=tag, fetch=fetch, offline=offline, trust_new=trust_new,
+                                recorded_sha256=recorded.get("tree_sha256") if tag == recorded.get("version") else None)
+
+
+def framework_news(manifest: dict[str, Any]) -> list[str]:
+    """What this AgentLoom already knows and the instance does not use yet. No network; see ``agentloom news``."""
+    from agentloom.packfetch import PACK_RELEASE, TAG_RE
+
+    lines = []
+    version = next((p["version"] for p in manifest.get("packs") or [] if p.get("version")), "")
+    key = lambda tag: tuple(int(x) for x in tag[1:].split("."))  # noqa: E731
+    if TAG_RE.match(version) and key(version) < key(PACK_RELEASE):
+        lines.append(f"co-agenticOS {PACK_RELEASE} is out, this instance uses {version}: "
+                     f"agentloom upgrade --co-agenticos-version {PACK_RELEASE}")
+    missing = available_skills(manifest)
+    if missing:
+        lines.append(f"built-in skill(s) not installed here: {', '.join(missing)}: "
+                     "agentloom upgrade --add <name> (or all)")
+    return lines
+
+
 def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
             co_agenticos: Optional[str | Path] = None, session_store: bool = True, fetch: bool = True,
-            offline: bool = False, trust_new: bool = False, to_version: Optional[str] = None) -> UpgradeReport:
+            offline: bool = False, trust_new: bool = False, to_version: Optional[str] = None,
+            add: tuple[str, ...] = (), add_packs: tuple[str, ...] = ()) -> UpgradeReport:
     """Bring framework-managed files up to this AgentLoom version (see module docstring).
 
     ``session_store=False`` skips the Layer 0 migration probe, which runs a
@@ -349,30 +494,46 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     Packs are read from ``co_agenticos`` (or ``$AGENTLOOM_CO_AGENTICOS``), else from the release recorded in the
     manifest: from the cache, else downloaded and verified. ``fetch=False`` (the workbench) and ``offline`` (or
     ``AGENTLOOM_OFFLINE=1``) never download. ``to_version`` moves the instance to another release.
+
+    ``add`` installs built-in skills the instance does not have yet (names, or ``"all"``); ``add_packs`` installs
+    more packs. Nothing new arrives without being named.
     """
     manifest = load_manifest(root)
     if manifest is None:
         raise SystemExit(f"[agentloom] no {MANIFEST_RELPATH} under {root}; run `agentloom adopt` or `agentloom init`")
-    report = UpgradeReport()
-    _apply(root, manifest, expected_files(root, manifest, include_unmanaged=include_unmanaged),
-           check=check, report=report)
+    offered = available_skills(manifest)
+    unknown = [name for name in add if name != "all" and name not in offered]
+    if unknown:
+        raise SystemExit(f"[agentloom upgrade] --add {', '.join(unknown)}: not a built-in skill this instance lacks "
+                         f"(available: {', '.join(offered) or 'none'})")
+    wanted = frozenset(offered.values() if "all" in add else (offered[name] for name in add))
+    new_packs = [p for p in dict.fromkeys(add_packs) if p not in {x["id"] for x in manifest.get("packs") or []}]
+    if new_packs:
+        manifest.setdefault("packs", []).extend({"id": p, "source": "co-agenticOS"} for p in new_packs)
     pack_ids = [p["id"] for p in manifest.get("packs") or []]
     co_root = None
     resolution = None
+    pack_expected: list[Expected] = []
     if pack_ids:
-        from agentloom.packs import pack_version, resolve_co_agenticos
+        from agentloom.packs import pack_version
 
-        recorded = (manifest.get("packs") or [{}])[0]
-        tag = to_version or recorded.get("version")
-        resolution = resolve_co_agenticos(
-            co_agenticos, tag=tag, fetch=fetch, offline=offline, trust_new=trust_new,
-            recorded_sha256=recorded.get("tree_sha256") if tag == recorded.get("version") else None)
+        # Read before anything is written: a pack that cannot be used leaves the instance as it was.
+        resolution = _pack_tree(manifest, co_agenticos=co_agenticos, fetch=fetch, offline=offline,
+                                trust_new=trust_new, to_version=to_version)
         co_root = resolution.path
+        if co_root is not None:
+            pack_expected = expected_pack_files(root, manifest, co_root)
+        elif new_packs:
+            raise SystemExit(f"[agentloom upgrade] --add-pack {', '.join(new_packs)}: {resolution.reason}")
+    report = UpgradeReport()
+    _apply(root, manifest, expected_files(root, manifest, include_unmanaged=include_unmanaged, add=wanted),
+           check=check, report=report)
+    if pack_ids:
         if co_root is None:
             report.pack_error = resolution.integrity_failed
             report.packs = f"packs {', '.join(pack_ids)} not checked: {resolution.reason}"
         else:
-            _apply(root, manifest, expected_pack_files(manifest, co_root), check=check, report=report)
+            _apply(root, manifest, pack_expected, check=check, report=report)
             report.packs = f"packs {', '.join(pack_ids)} checked against co-agenticOS {pack_version(co_root)}"
     # Rule files are rendered after the bootstrap source may have been updated.
     _apply(root, manifest, expected_host_files(root, manifest, include_unmanaged=include_unmanaged),
@@ -399,9 +560,14 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
         if _runtime_version():
             fw["agentloom_runtime"] = _runtime_version()
         write_manifest(root, manifest)
+        if co_root is not None:
+            _propose_pack_nodes(root, manifest, pack_expected, pack_version(co_root), write=True)
         if any(a.path.endswith(".md") and "/skills/" in f"/{a.path}" and a.action != "unchanged"
                for a in report.actions):
             _run_module(root, "agentloom.skills", "sync", "--root", str(root))
+    if co_root is not None:
+        report.proposals = _propose_pack_nodes(root, manifest, pack_expected, "", write=False)
+    report.news = framework_news(manifest)
     return report
 
 
@@ -730,12 +896,18 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
     if report.conflicts:
         checks.append(("managed files", "warn", "edited by the instance and changed upstream: "
                        + ", ".join(a.path for a in report.conflicts)
-                       + " (merge the .agentloom-new file, then `agentloom resolve <file>`)"))
+                       + " (merge the .agentloom-new file, then `agentloom resolve <file>`; "
+                         "or decide at once with --use upstream or --use mine)"))
     elif report.stale:
         checks.append(("managed files", "warn", f"{len(report.stale)} to update: "
                        + ", ".join(f"{a.path} ({a.action})" for a in report.stale) + " (run `agentloom upgrade`)"))
     else:
         checks.append(("managed files", "ok", f"{len(report.actions)} current"))
+    if report.proposals:
+        checks.append(("pack proposals", "warn", f"{len(report.proposals)} waiting for a person "
+                       "(python -m agentloom.kg.accept_proposal --proposal <file>): " + ", ".join(report.proposals)))
+    for line in report.news:
+        checks.append(("news", "info", line))
     readiness = _runtime_readiness(root)
     if readiness:
         state = readiness["groups"].get("session")

@@ -29,6 +29,9 @@ base (like retrieval for a single role). C2 changes the base template every inst
 (like distillation for the population). The gates on each channel are the governance strand. The same
 progression appears for a single role in the [role maturity ladder](../../../research/role-maturity-ladder.md).
 
+**Commands.** C2 is `agentloom exchange pull` and C3 is `agentloom exchange push`
+([guide](../../guides/skill-exchange.md)); C1 is `agentloom-skills export` and `install`.
+
 ## Three records that make it work
 
 ### 1. Instance manifest (`.agentloom/instance.json`)

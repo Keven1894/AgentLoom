@@ -47,6 +47,9 @@ Nothing moves into a public framework repository until:
 4. **Clean-clone test**: a fresh clone installs and passes its tests from the README alone.
 5. **Owner review** of the release contents, recorded.
 
+For skills, knowledge and rules, `agentloom exchange push` runs gates 1 to 5 and keeps the records
+([guide](../../guides/skill-exchange.md)). Code moves by hand, with the same gates.
+
 ## Status
 
 - **Reference practice**: the agent-harness work in EnviStor / Envita finished step 1 (sandboxed
