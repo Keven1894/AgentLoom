@@ -168,8 +168,8 @@ class Vendors:
             {"question": "Who can read a note nobody shared?", "facts": ["owner"]},
             {"question": "What does the check not cover?", "facts": ["email"]}]
 
-    def __init__(self, findings=(), rewrites=None, reads=None):
-        self.findings, self.rewrites = list(findings), rewrites or {}
+    def __init__(self, findings=(), rewrites=None, reads=None, grades=None):
+        self.findings, self.rewrites, self.grades = list(findings), rewrites or {}, grades
         self.reads = reads or [["the person says yes", "its owner", "email"]]
         self.sent = []
 
@@ -190,6 +190,9 @@ class Vendors:
         return {"units": units, "quiz": self.QUIZ if "Also write a quiz" in text else [], "notes": ""}
 
     def review(self, text):
+        asked = text.count("An exact answer contains:")
+        if asked:
+            return {"grades": self.grades if self.grades is not None else [{"right": False, "why": "says less"}] * asked}
         return {"findings": self.findings.pop(0) if self.findings else []}
 
     def read(self, text):
@@ -368,6 +371,27 @@ def test_no_agreement_goes_to_the_person_and_an_invented_quote_counts_for_nothin
 def test_a_reader_who_misunderstands_is_an_open_point(root, upstream):
     result = push(root, "notes", upstream, transport=Vendors(reads=[["nothing", "its owner", "email"]]))
     assert result.status == "undecided" and "What must happen before a note is sent?" in result.open[0]
+
+
+def test_a_right_answer_in_other_words_is_judged_by_the_reviewer(root, upstream):
+    vendors = Vendors(reads=[["the person agrees to the text", "its owner", "email"]], grades=[{"right": True, "why": "same"}])
+    assert push(root, "notes", upstream, transport=vendors).status == "ready"
+    asked = vendors.last("anthropic")
+    assert "the person agrees to the text" in asked and "its owner" not in asked.split("Question 1:")[1]
+
+
+@pytest.mark.parametrize("reads, grades", [
+    (["", "its owner", "email"], [{"right": True, "why": "same"}]),                      # no answer is never right
+    (["they agree", "nobody knows", "email"], [{"right": True, "why": "same"}]),         # one grade for two answers
+])
+def test_an_empty_answer_or_an_incomplete_grading_does_not_pass(root, upstream, reads, grades):
+    assert push(root, "notes", upstream, transport=Vendors(reads=[reads], grades=grades)).status == "undecided"
+
+
+def test_exact_answers_are_graded_without_a_model(root, upstream):
+    vendors = Vendors()
+    assert push(root, "notes", upstream, transport=vendors).status == "ready"
+    assert vendors.families().count("anthropic") == 1
 
 
 # --- the yes ----------------------------------------------------------------------------------------

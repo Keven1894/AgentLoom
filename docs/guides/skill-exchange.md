@@ -59,8 +59,8 @@ API keys of at least two model vendors. How the engine limits money, records req
    public commands of the source that were lost, the quiz, and an installation in an empty instance.
 5. **The reviewer**, of another vendor, compares source and result. A finding counts only if the words it quotes are there.
 6. **Rework**, at most `rework_rounds` times. Without agreement the run is "not settled" and goes to the person.
-7. **The reader**, of a third vendor, answers the quiz from the installed files; code grades. Only for a new bundle, a
-   full review or a changed rule.
+7. **The reader**, of a third vendor, answers the quiz from the installed files. Code grades; an answer in other
+   words than expected goes to the reviewer. Only for a new bundle, a full review or a changed rule.
 8. **The person** reads `summary.md`. `agentloom-workflow approve RUN --by NAME`, then `agentloom exchange publish RUN` opens
    the pull request with exactly the approved files.
 
