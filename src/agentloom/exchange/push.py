@@ -102,6 +102,13 @@ class _Push:
         self.run.step("checks", used_model=False, problems=[str(p) for p in found])
         return found
 
+    def known_beforehand(self) -> list[Problem]:
+        """What code can say before the worker starts: dead links, unknown ids and commands, other languages."""
+        texts = {uid: self.texts.get(uid, u.text) for uid, u in units_of(self.documents).items()}
+        found = check_files(render(self.documents, texts), self.upstream, self.guard)
+        self.run.step("checks of the source", used_model=False, problems=[str(p) for p in found])
+        return found
+
     def units_with(self, items: list[Any]) -> set[str]:
         """The units a problem or a finding is about; the whole page when that cannot be told."""
         out: set[str] = set()
@@ -119,6 +126,7 @@ class _Push:
 
     def work(self, problems: list[str], _previous: Any) -> dict[str, Any]:
         units = units_of(self.documents)
+        known = [] if problems else [str(p) for p in self.known_beforehand()]
         if problems:
             self.lessons += self.last
             self.wanted = self.units_with(self.last)
@@ -126,7 +134,7 @@ class _Push:
         wanted = [uid for uid in units if uid in self.wanted]
         answer = self.engine.ask("worker", prompts.WORKER, prompts.work(
             [(uid, d.target_path, u.text) for d in self.documents for u in d.units for uid in [u.id]],
-            wanted, self.texts, problems, self.want_quiz), prompts.WORK_SCHEMA, "rewrite")
+            wanted, self.texts, problems, self.want_quiz, known), prompts.WORK_SCHEMA, "rewrite")
         for item in answer["units"]:
             uid = item["id"]
             if uid not in self.wanted:

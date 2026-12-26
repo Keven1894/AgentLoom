@@ -251,6 +251,15 @@ def test_the_first_push_uses_three_vendors_and_leaves_nothing_private(root, upst
     assert not (root / ".agentloom/exchange").exists(), "nothing is remembered before the yes"
 
 
+def test_what_code_finds_in_the_source_is_told_to_the_worker_at_once(root, upstream):
+    write(root / "docs/context/notes.md", PAGE + "\nMore in [the plan](../plan/notes.md) and `skill:domain:other`.\n")
+    vendors = Vendors(rewrites={"More in": "Notes can also carry an end date."})
+    result = push(root, "notes", upstream, transport=vendors)
+    assert result.status == "ready" and vendors.families() == ["openai", "anthropic", "google"], "no round is lost"
+    told = vendors.last("openai").split("## Found in the source by code")[1]
+    assert "../plan/notes.md" in told and "skill:domain:other" in told and "Problems to fix" not in told
+
+
 def test_what_a_model_received_can_be_read_back_exactly(root, upstream):
     vendors = Vendors()
     result = push(root, "notes", upstream, transport=vendors)

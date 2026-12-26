@@ -109,10 +109,11 @@ def mark_for(texts: Iterable[str]) -> str:
 
 
 def work(units: list[tuple[str, str, str]], wanted: Iterable[str], done: Mapping[str, Optional[str]], problems: list[str],
-         quiz: bool) -> str:
-    """``units``: (id, page, source text). ``done``: the accepted or last text of the units that are not wanted."""
-    wanted = set(wanted)
-    mark = mark_for([t for _, _, t in units] + problems)
+         quiz: bool, known: Iterable[str] = ()) -> str:
+    """``units``: (id, page, source text). ``done``: the accepted or last text of the units that are not wanted.
+    ``known``: what code already found in the source, so that the worker need not find out by failing."""
+    wanted, known = set(wanted), list(known)
+    mark = mark_for([t for _, _, t in units] + problems + known)
     parts, page = [], None
     for uid, where, text in units:
         if where != page:
@@ -127,6 +128,10 @@ def work(units: list[tuple[str, str, str]], wanted: Iterable[str], done: Mapping
     if problems:
         parts.append("\n## Problems to fix\n" + material("problems", "\n".join(f"- {p}" for p in problems), mark)
                      + "\nReturn every TO DO unit again; change only what the problems need.")
+    if known:
+        parts.append("\n## Found in the source by code\nWhat you return must not have these problems. A link or an id that "
+                     "leads nowhere: say in words what matters from it, or leave it out.\n"
+                     + material("found", "\n".join(f"- {p}" for p in known), mark))
     parts.append(f"\nReturn exactly these units: {', '.join(u for u, _, _ in units if u in wanted)}.")
     return "\n".join(parts) + (QUIZ if quiz else "\nReturn an empty quiz.")
 
