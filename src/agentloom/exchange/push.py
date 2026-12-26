@@ -16,9 +16,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 from agentloom.exchange import prompts
-from agentloom.exchange.bundle import Document, Memory, collect, render, units_of
+from agentloom.exchange.bundle import Document, Memory, collect, pack_path, render, units_of
 from agentloom.exchange.checks import Problem, check_files, check_quiz, try_install
-from agentloom.exchange.config import Bundle, ExchangeConfig, load
+from agentloom.exchange.config import NODE_ID, Bundle, ExchangeConfig, load
 from agentloom.exchange.summary import push_summary
 from agentloom.skills import packages
 
@@ -76,6 +76,9 @@ class _Push:
         from agentloom_runtime.workflow import Blocked
 
         self.documents = collect(self.root, self.config, self.bundle, self.guard.replace_names)
+        for d in self.documents:  # code writes the front matter, so no model could repair an id that is not upstream
+            if "related" in d.front["metadata"]:
+                d.front["metadata"]["related"] = [x for x in d.front["metadata"]["related"] if self.is_upstream(x)]
         leaks = [leak for d in self.documents for u in d.units for leak in self.guard.scan(u.text, f"{d.source_path} {u.id}")]
         self.run.step("collect", used_model=False, documents=[d.source_path for d in self.documents], leaks=len(leaks))
         if leaks:
@@ -87,6 +90,10 @@ class _Push:
                 self.texts[uid] = self.known.get(u.scope, u.text)
             elif u.text in accepted:  # the public version came back with a pull: it is already right
                 self.texts[uid] = u.text
+
+    def is_upstream(self, node_id: str) -> bool:
+        return node_id in self.bundle.nodes or bool(
+            NODE_ID.match(node_id) and (self.upstream / pack_path(node_id, self.bundle.pack)).is_file())
 
     def problems(self) -> list[Problem]:
         units = units_of(self.documents)

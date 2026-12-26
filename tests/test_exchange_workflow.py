@@ -203,6 +203,11 @@ class Vendors:
         return params["input"] if family != "anthropic" else params["messages"][0]["content"]
 
 
+def _front_matter(text):
+    from agentloom.skills.contract import split_frontmatter
+    return split_frontmatter(text)[0]
+
+
 def finding(file, quote, **kw):
     return {"file": file, "quote": quote, "problem": "p", "fix": "f", "severity": "must_fix",
             "check": {"kind": "none", "text": ""}, **kw}
@@ -258,6 +263,17 @@ def test_what_code_finds_in_the_source_is_told_to_the_worker_at_once(root, upstr
     assert result.status == "ready" and vendors.families() == ["openai", "anthropic", "google"], "no round is lost"
     told = vendors.last("openai").split("## Found in the source by code")[1]
     assert "../plan/notes.md" in told and "skill:domain:other" in told and "Problems to fix" not in told
+
+
+def test_a_related_node_that_is_not_upstream_is_left_out_by_code(root, upstream):
+    write(upstream / "domains/general/skills/there/SKILL.md", "x")
+    graph = root / "agents/knowledge-graphs/domain-behaviors-graph.json"
+    data = json.loads(graph.read_text(encoding="utf-8"))
+    rule = next(b for b in data["behaviors"] if b["id"] == "behavior:domain:ask-first")
+    rule["links"] = {"related": ["skill:domain:post-notes", "skill:domain:there", "behavior:domain:only-here", "behavior:builder:x"]}
+    write(graph, json.dumps(data))
+    text = _front_matter(push(root, "notes", upstream, transport=Vendors()).files[RULE_UP])
+    assert text["metadata"]["related"] == ["skill:domain:post-notes", "skill:domain:there"]
 
 
 def test_what_a_model_received_can_be_read_back_exactly(root, upstream):
