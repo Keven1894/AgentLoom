@@ -188,5 +188,6 @@ answer or a backup is late, at most once a day for each problem.
 - No tool, page or command shows an administrator what members have not shared with them. Root on the machine can open the
   database; that is a matter of trust, not of settings.
 
-**Limits.** One team per machine. No single sign-on. When the machine is down, agents keep working on their own computers
-and save where they stopped later; search, messages and sharing wait until it is back.
+**Limits.** One team per machine. No single sign-on. When the machine is down, agents keep working on their own computers;
+search, messages and sharing wait until it is back, and a checkpoint written meanwhile is kept on the computer
+([Module 8](08-working-as-a-team.md#7-when-something-changes)).

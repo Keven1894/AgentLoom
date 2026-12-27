@@ -152,5 +152,7 @@ keep passwords and private matters out of what you publish; the server also refu
 - **Access is about to end:** a computer's access lasts 180 days unless your administrator chose otherwise. `agentloom-team
   check` and the web page say so two weeks ahead. Register the computer again under the same name.
 - **HTTP 401, or "access is wrong, stopped or over":** the same: register again.
+- **The server cannot be reached:** go on working. A checkpoint you write meanwhile is kept on your computer and the command
+  says so; when the server is back, `agentloom-session spool flush` sends it.
 - **You leave the team:** the administrator removes you. Your access, your published knowledge and your shares are gone from
   the server; your repository stays yours.
