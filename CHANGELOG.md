@@ -6,6 +6,16 @@ cadences.
 
 ## Unreleased
 
+## 3.11.1 — 2026-12-27
+
+Three fixes from the first real use of `agentloom exchange` (#75, #76), and co-agenticOS 1.3.0.
+
+### Changed
+- **New instances take their packs from co-agenticOS v1.3.0** (3.11.0 used v1.2.0). Its `general` pack adds the skills
+  `team-messaging` and `sharing-labels`, two rules and two knowledge pages. An existing instance keeps the release in its
+  manifest; to move it, run `agentloom upgrade` or `agentloom exchange pull` with `--co-agenticos-version v1.3.0`.
+- `agentloom cite` knows the version DOIs of AgentLoom 3.9.1 to 3.11.0 and of co-agenticOS 1.3.0.
+
 ### Fixed
 - **`agentloom exchange push`: a right answer in other words no longer ends the run as undecided.** Code still grades the
   quiz; an answer whose wording differs goes to the reviewer. An empty answer or an incomplete grading does not pass.
