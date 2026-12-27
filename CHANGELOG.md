@@ -11,6 +11,8 @@ cadences.
   quiz; an answer whose wording differs goes to the reviewer. An empty answer or an incomplete grading does not pass.
 - **`agentloom exchange publish` refuses when a file it would write changed upstream since the run.** Two bundles of one
   pack both add rows to its README; the second would have removed the rows of the first.
+- **`agentloom exchange push` puts the rows for new pages inside the pack README's Contents table.** They were added at the
+  end of the file when anything followed the table.
 
 ## 3.11.0 — 2026-12-26
 
