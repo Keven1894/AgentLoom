@@ -41,7 +41,8 @@ def test_every_manual_page_and_guide_is_in_the_menu():
 def test_links_between_pages_have_a_target():
     broken = []
     for page in (p for p in PAGES if p.name not in OLD):
-        for target in re.findall(r"\]\((?!https?:|mailto:|#)([^)\s#]+)", page.read_text(encoding="utf-8")):
+        text = re.sub(r"```.*?```|`[^`\n]*`", "", page.read_text(encoding="utf-8"), flags=re.S)  # examples are not links
+        for target in re.findall(r"\]\((?!https?:|mailto:|#)([^)\s#]+)", text):
             if not (page.parent / target).exists():
                 broken.append(f"{page.relative_to(ROOT)} -> {target}")
     assert broken == []
