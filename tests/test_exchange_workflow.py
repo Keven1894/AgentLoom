@@ -264,6 +264,14 @@ def test_the_first_push_uses_three_vendors_and_leaves_nothing_private(root, upst
     assert not (root / ".agentloom/exchange").exists(), "nothing is remembered before the yes"
 
 
+def test_new_pages_get_their_rows_inside_the_contents_table(root, upstream):
+    readme = push(root, "notes", upstream, transport=Vendors()).files["domains/general/README.md"]
+    contents, status = readme.split("## Status")
+    rows = [line for line in contents.splitlines() if line.startswith("|")]
+    assert rows[:3] == ["| File | What it is |", "|---|---|", "| [governance.md](governance.md) | Gates |"] and len(rows) > 3
+    assert contents.rstrip().endswith(rows[-1]) and status == "\n\nSeed.\n"
+
+
 def test_what_code_finds_in_the_source_is_told_to_the_worker_at_once(root, upstream):
     write(root / "docs/context/notes.md", PAGE + "\nMore in [the plan](../plan/notes.md) and `skill:domain:other`.\n")
     vendors = Vendors(rewrites={"More in": "Notes can also carry an end date."})

@@ -325,7 +325,7 @@ def add_to_contents(readme: str, files: dict[str, str], pack: str) -> str:
     """One row in the pack's Contents table for each page that has none."""
     from agentloom.skills.contract import split_frontmatter
 
-    table = re.search(r"^## Contents\n.*?((?:^\|.*\n)+)", readme, re.S | re.M)
+    table = re.search(r"^## Contents\n.*?((?:^\|[^\n]*\n)+)", readme, re.S | re.M)
     if not table:
         return readme
     rows = ""

@@ -48,9 +48,10 @@ CONNECT_TIMEOUT_S = 10
 TOTAL_TIMEOUT_S = 60
 
 # The co-agenticOS release this AgentLoom was released with, and the tree hash of each release it knows.
-PACK_RELEASE = "v1.2.0"
+PACK_RELEASE = "v1.3.0"
 PACK_HASHES = {
     "v1.2.0": "e56b096acad40545a491578e6344fa5ad93128bc260bed886cae44d83637d45e",
+    "v1.3.0": "882c6fa75aef381bf1a98cf991b6a01d058de0c1326f7c61a96178f6fb6f8d09",
 }
 
 

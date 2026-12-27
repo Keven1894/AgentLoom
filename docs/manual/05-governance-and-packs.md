@@ -55,11 +55,11 @@ You do not need to write code or open an IDE to govern an AgentLoom team. Follow
 
 A **domain pack** bundles a discipline's governance placements (`docs/governance/<pack>/governance.md`), rubrics, and reusable skills (`agents/skills/domain/*.md`).
 
-### Available packs in `co-agenticOS v1.2.0`
+### Available packs in `co-agenticOS v1.3.0`
 
 | Pack | Focus | Included Seed Skills |
 |---|---|---|
-| `general` | Cross-discipline human-AI collaboration | `stakeholder-update`, `notify-person-and-agent`, `cite-source-between-agents` |
+| `general` | Cross-discipline human-AI collaboration | `stakeholder-update`, `notify-person-and-agent`, `cite-source-between-agents`, `team-messaging`, `sharing-labels` + two rules and two knowledge pages |
 | `gis` | Geospatial data acquisition & analysis | `collect-nasa-earthdata`, `dem-bathtub-inundation-analysis` |
 | `digital-libraries` | Research data management & FAIR publication | `publication-rights-review` + FAIR/EML contracts & calibration rubric |
 | `scientific-visualization` | Figures, maps & research presentations | `figure-provenance-record`, `publication-map-composition`, `results-presentation-prep` |
