@@ -6,6 +6,36 @@ cadences.
 
 ## Unreleased
 
+## 3.12.0 — 2026-12-27
+
+AgentLoom for a whole team, with agentloom-runtime 0.13.0.
+
+### Changed
+- **`agentloom[runtime]` pins agentloom-runtime v0.13.0** (3.11 pinned v0.12.0). It brings `agentloom-team-server`, which
+  puts a team's server on an empty Ubuntu machine. See the
+  [runtime changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md).
+- The bootstrap of an instance in a team tells the agent to run `agentloom-team check` at the start of a session, and says
+  who can read what the instance publishes: on a server with sharing labels nobody, until its person shares an item. The
+  old text said that the owner reads everything, which is true only without labels.
+
+### Added
+- **`scripts/enroll_device.py`**, written by `agentloom init --team-of` and `agentloom kg join`: registers this computer with
+  a team server. A code is emailed to the person; the tokens go straight into `.env` and are never printed. `--list` and
+  `--revoke NAME` show and stop computers. Standard library only, so it works before `.venv` exists. An existing partner gets
+  it by running `agentloom kg join` again with the same owner and address.
+- **Manual: [Working as a Team](docs/manual/08-working-as-a-team.md) and
+  [Run a Team Server](docs/manual/09-run-a-team-server.md)**, and what AgentLoom gives you, on the first page of the manual and
+  on the landing page.
+- `agentloom cite` knows the version DOIs of AgentLoom 3.11.1 and of agentloom-runtime 0.8.1 to 0.12.0.
+
+### Fixed
+- **`agentloom init` puts `.venv/` in `.gitignore`.** Without it the first `git add -A` committed the whole environment.
+- `agentloom kg sync` from an instance that has nothing of its own to publish yet says so, instead of `an empty set would
+  delete every row of this instance`.
+- The quickstart installed v3.7.0. A test now compares the version in every install command of the docs with the package.
+- The manual's menu had no entry for four guides: a team of instances, revising knowledge-graph nodes, runtime readiness and
+  workspace routing.
+
 ## 3.11.1 — 2026-12-27
 
 Three fixes from the first real use of `agentloom exchange` (#75, #76), and co-agenticOS 1.3.0.

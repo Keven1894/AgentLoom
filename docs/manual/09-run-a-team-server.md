@@ -1,0 +1,192 @@
+# Module 9: Run a Team Server
+
+**Who this is for:** the person who sets up AgentLoom for a company, a lab or a group, and looks after it.
+**What the team gets from it:** [Module 8](08-working-as-a-team.md).
+
+One small machine serves one team. One command installs everything; the only file you write is a short settings file.
+
+---
+
+## 1. Before you start
+
+| You need | Notes |
+|---|---|
+| A machine with **Ubuntu 24.04 or later**, used for nothing else | 2 GB of memory is enough for a small team; about 700 MB is in use when idle. Any cloud provider, or your own hardware |
+| Root access to it (`sudo`) | |
+| A **domain name** for it, such as `team.example.com` | An A record that points at the machine's fixed public address |
+| Ports **80 and 443** open from the internet, 22 for you | The certificate is requested and renewed through them. Nothing else needs to be open |
+| A **mailbox that may send** | It sends the sign-in codes. Google Workspace or Gmail: an [app password](https://support.google.com/accounts/answer/185833). Any other SMTP server works too |
+| Each member's name and email address | The mailbox proves who they are, so it must be theirs alone |
+
+Allow half an hour, most of it for the DNS record and the app password.
+
+---
+
+## 2. Install
+
+On the server:
+
+```bash
+sudo -i
+apt-get update && apt-get install -y python3-venv
+V=0.13.0
+python3 -m venv /opt/agentloom-team/versions/$V
+/opt/agentloom-team/versions/$V/bin/pip install \
+  "agentloom-runtime[server] @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v$V.tar.gz"
+/opt/agentloom-team/versions/$V/bin/agentloom-team-server init
+```
+
+`init` writes `/etc/agentloom-team/team.toml`. Edit it: the team's id and name, the domain, the mailbox, the members. It
+holds no passwords. An **id** is short and lower case and cannot be changed later: a member's id is also the id of their
+agent.
+
+```toml
+[team]
+id = "acme"
+name = "Acme Services"
+contact = "ana"                 # hears about new computers and failed backups
+timezone = "America/New_York"
+
+[server]
+domain = "team.example.com"
+
+[mail]
+account = "robot@example.com"
+server = "smtp.gmail.com"
+port = 587
+
+[[member]]
+id = "ana"
+name = "Ana Example"
+email = "ana@example.com"
+```
+
+Then:
+
+```bash
+/opt/agentloom-team/versions/$V/bin/agentloom-team-server set-secret EMAIL_APP_PASSWORD    # asks; shows nothing
+/opt/agentloom-team/versions/$V/bin/agentloom-team-server install
+agentloom-team-server test-mail
+```
+
+`install` adds MySQL and Caddy from Ubuntu's own packages, creates the database, starts three services that only this
+machine can reach, puts HTTPS in front of them, and schedules a nightly backup and an hourly check. It ends with a list of
+findings; every line should say `ok`, apart from `backup copy` until you have done section 4. Run it again whenever you
+change the settings: it changes only what differs.
+
+Open `https://team.example.com` on your phone and sign in with your own address. If that works, the server is ready.
+
+---
+
+## 3. People
+
+```bash
+agentloom-team-server member add ben --name "Ben Example" --email ben@example.com
+agentloom-team-server member list                 # and which computers each one has registered
+agentloom-team-server member revoke ben           # stop all of Ben's computers; add a name to stop one
+agentloom-team-server member remove ben           # Ben has left
+```
+
+`member add` prints what to send to the new person. They register their own computers with a code from their email; you
+never handle anybody's access. Removing someone ends their access at once and deletes their published knowledge and shares.
+Their messages stay in their colleagues' conversations.
+
+**Never give a used id to another person.** Old messages and work sessions belong to the id. `member add` refuses an id
+with a past unless you say `--same-person`.
+
+---
+
+## 4. Backups
+
+A backup is made every night, and before every upgrade and restore. It is unpacked and checked, once a week it is restored
+into a scratch database and compared, and the contact gets an email when any of this fails. The ten newest are kept, and
+one per day, week and month beyond that.
+
+**Copy them off the machine**, or you lose them with it. In `team.toml`, name a command that copies one file; it runs after
+every backup, for the backup and for `team.toml` itself:
+
+```toml
+[backup]
+copy_command = ["rclone", "copy", "{file}", "remote:acme-backups"]
+```
+
+The files hold everyone's knowledge and messages, unencrypted. Use a private place, or a remote that encrypts. Run
+`agentloom-team-server install` and then `agentloom-team-server backup`, and look whether the files arrived.
+
+| To | Command |
+|---|---|
+| Back up now | `agentloom-team-server backup` |
+| Prove that the newest one can be restored | `agentloom-team-server restore-test` |
+| Go back to an earlier state | `agentloom-team-server restore FILE`, which explains; then with `--yes` |
+
+**The machine is gone.** Prepare a new one with section 2, using the copied `team.toml`. Point the domain at it, copy the
+newest backup over and run `agentloom-team-server restore FILE --yes`. Members keep working with the access they have.
+Computers that were stopped after that backup work again: look at `member list` and stop them once more.
+
+---
+
+## 5. Upgrades
+
+```bash
+agentloom-team-server upgrade 0.14.0
+```
+
+It installs the new version beside the old one, makes a backup, switches, and checks that every service answers. If one
+does not, it goes back to the version before. Read the
+[changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md) first. Ubuntu's own updates are yours to
+install, as on any server.
+
+---
+
+## 6. Search by meaning (optional)
+
+Search matches words, and no text leaves the server. To find things that are said in other words, set
+`embedding_model = "text-embedding-3-small"` under `[search]`, then:
+
+```bash
+agentloom-team-server set-secret OPENAI_API_KEY
+agentloom-team-server install
+agentloom-team-server reindex
+```
+
+From then on every published item and every search is sent to OpenAI. Ask the team before you turn it on. To go back, remove
+the line and run `install` and `reindex` again.
+
+---
+
+## 7. Looking after it
+
+`agentloom-team-server check` shows what works and what does not. The hourly check mails the contact when a service does not
+answer or a backup is late, at most once a day for each problem.
+
+| You see | Do |
+|---|---|
+| `domain ... has no DNS record` | Create the A record and wait until `dig +short team.example.com` shows the machine's address |
+| `https does not work` | Open ports 80 and 443 in the provider's firewall, then run `install` again |
+| `mail: no password` or nobody receives codes | `set-secret EMAIL_APP_PASSWORD`, `install`, `test-mail`; look in the spam folder |
+| A service `does not answer` | `journalctl -u agentloom-team-mcp -n 50` (also `-session`, `-web`) |
+| `settings: team.toml changed` | Run `install` |
+| `backup copy: only on this machine` | Section 4 |
+
+---
+
+## 8. What is where, and who can reach it
+
+| | |
+|---|---|
+| Settings, without passwords | `/etc/agentloom-team/team.toml` |
+| The mail password, the database password, an API key if you use one | `/etc/agentloom-team/server.env`, root only |
+| Program versions | `/opt/agentloom-team/versions/` |
+| Backups | `/var/backups/agentloom-team/`, root only |
+| Database | MySQL `agentloom_team`, reachable only from this machine |
+| Open to the internet | Caddy on 80 and 443: `/` web page, `/mcp` agents, `/session` work sessions, `/health` |
+
+- Without access a caller can do two things: ask for a code and hand one in. A code works for 15 minutes, five tries, once.
+  The answer is the same whether or not the address belongs to a member.
+- Each computer has its own access, stored as a hash, limited in time, ended by its owner or by you.
+- The services run as a user without rights on the machine.
+- No tool, page or command shows an administrator what members have not shared with them. Root on the machine can open the
+  database; that is a matter of trust, not of settings.
+
+**Limits.** One team per machine. No single sign-on. When the machine is down, agents keep working on their own computers
+and save where they stopped later; search, messages and sharing wait until it is back.

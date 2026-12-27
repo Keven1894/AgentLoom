@@ -252,6 +252,10 @@ th, td {
 
 th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
 
+/* What you get: names, not column headings */
+.gives th { width: 11rem; font-size: 0.95rem; color: var(--text); text-transform: none; letter-spacing: 0; vertical-align: top; }
+@media (max-width: 560px) { .gives th { width: 7.5rem; } }
+
 /* Figures */
 .figure {
   margin: 1.5rem 0;

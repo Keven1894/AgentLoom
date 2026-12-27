@@ -23,6 +23,7 @@ Install `agentloom-runtime` (via `agentloom[runtime]` or directly from its GitHu
 | `agentloom_runtime.retrieval` | `StoreCatalog`, caller policy, bounded parallel `map_stores`, RRF `merge_items`, `rerank`, `deep` cascade + OpenAI/Anthropic readers |
 | `agentloom_runtime.execution` | `RoleResolver` and `EffectGate` (master/follower outbound effect gating) |
 | `agentloom_runtime.service` | Hashed `als_` caller tokens (`auth`), effect & caller-class policy (`policy`), MCP-over-HTTP server (`mcp_http`, `agentloom-server`) |
+| `agentloom_runtime.teamserver` | The team server that `agentloom-team-server` installs: registration by email, messages, sharing, the web page, backups ([Module 9](09-run-a-team-server.md)) |
 | `agentloom_runtime.fair` & `quality` | FAIR metadata compliance scoring and KG JSON Schema / health validators |
 
 ### 2. Building an Authenticated MCP Tool Service (`agentloom_runtime.service`)
@@ -72,6 +73,8 @@ When multiple instances share one database (for example a production server plus
 ---
 
 ## Part B — Deployment & Security Operations
+
+> **Setting this up for a team?** Start with [Module 9: Run a Team Server](09-run-a-team-server.md): one command installs MySQL, the services, HTTPS, the web page and backups on an empty Ubuntu machine. The sections below are for building your own deployment from the parts.
 
 ### 1. Promoting Local SQLite to MySQL 8+
 

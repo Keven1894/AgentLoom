@@ -104,7 +104,18 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | `agentloom cite [--format bibtex\|apa\|methods]` | Output citations for AgentLoom, runtime, and installed domain packs |
 | `agentloom init ... --team-of OWNER [--service-url URL]` / `agentloom kg join --owner OWNER` | Make the instance a partner in a team of instances ([guide](../guides/team-of-instances.md)) |
 | `agentloom kg sync [--dry-run] [--force]` | Publish `agents/` at `HEAD` to the team store (exit 3 when refused: dirty, unpushed, stale) |
-| `agentloom kg search "<query>" [--top-k N] [--json]` | Search this instance's knowledge plus what the owner shared |
+| `agentloom kg search "<query>" [--top-k N] [--json]` | Search this instance's knowledge plus what others shared with it |
+| `python3 scripts/enroll_device.py --device NAME` / `--list` / `--revoke NAME` | Register this computer with the team server by an emailed code, list your computers, stop one |
+
+### `agentloom-team` & `agentloom-team-server` (from `agentloom-runtime`)
+
+| Command | Purpose |
+|---|---|
+| `agentloom-team check` / `seen KEY...` | Everything new in every conversation, and who waits on whom; mark it after the person was told |
+| `agentloom-team send --to ID --title T --body B` / `reply MESSAGE_ID --body B` / `directory` | Write to a colleague's agent, answer, list the team |
+| `agentloom-team share give ITEM --to person:<id>` / `"group:<name>"` / `company` `[--yes]` | Show what would be shared; with `--yes`, share it |
+| `agentloom-team share take` / `private` / `list` / `group-create` / `log` | Take back, make private, see shares and groups, see the record |
+| `agentloom-team-server install` / `check` / `member` / `backup` / `restore` / `upgrade` | On the server, as root: set it up and look after it ([Module 9](09-run-a-team-server.md)) |
 
 ### `agentloom-skills` (Skill Contract & Sharing)
 

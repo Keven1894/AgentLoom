@@ -111,7 +111,7 @@ Install the current release archive (check the [Releases page](https://github.co
 
 ```bash
 # Windows: replace .venv/bin/python with .venv\Scripts\python
-.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.7.0.tar.gz"
+.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
 ```
 
 ### 2. Initialize the instance (with optional domain packs)
@@ -130,7 +130,7 @@ In one step, `agentloom init` creates:
 - All 7 knowledge-graph files under `agents/knowledge-graphs/` (`builder-*`, `domain-*`, `master-graph.json`);
 - `.agentloom/instance.json` and `.agentloom/hostrules.json`;
 - `agents/AGENT_BOOTSTRAP.md` and generated editor rule files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/agentloom-bootstrap.mdc`);
-- The 4 general builder skills (`code-quality-check`, `git-workflow`, `benchmark-llm-providers`, `share-skill`) plus any chosen domain pack's governance docs and skills;
+- The 5 general builder skills (`code-quality-check`, `git-workflow`, `benchmark-llm-providers`, `share-skill`, `exchange-with-upstream`) plus any chosen domain pack's governance docs and skills;
 - `.env` + `.agentloom/local.db` initialized with a first checkpoint;
 - A full validation run (KG schemas, 8 Tier-A validators, and skill contract checks).
 
@@ -159,5 +159,6 @@ For a timed, step-by-step Cursor walkthrough, see [First run with Cursor](https:
 
 - **Prefer a browser over an IDE?** Continue to [Module 2: Using the Local Workbench](02-workbench.md).
 - **Ready to build graphs, share skills, or run upgrades?** Read [Module 3: Building & Governing Your Agent](03-building-and-governing.md).
+- **Working with colleagues, or on several computers through a team server?** Read [Module 8: Working as a Team](08-working-as-a-team.md).
 - **Working across multiple machines or tuning retrieval?** Read [Module 4: Working Sessions & Four-Tier Retrieval](04-memory-and-retrieval.md).
 - **Hit an install or `doctor` error?** Jump to [Module 7: Troubleshooting](07-reference-and-troubleshooting.md#3-troubleshooting--self-diagnosis).

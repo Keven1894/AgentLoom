@@ -262,6 +262,9 @@ def sync(root: Path, manifest: Optional[Mapping[str, Any]], *, dry_run: bool = F
     if not force:
         check_tree(root, last, commit)
     chunks = collect(root)
+    if not chunks and not last and not allow_empty:
+        raise TeamError("nothing", "this instance has nothing of its own to publish yet: add a skill or a knowledge "
+                                   "page under agents/ first (what the framework brings is not sent)")
     reply = call(client, "kg/sync", {"chunks": chunks, "commit_sha": commit, "expected_last_commit": last,
                                      "force": force, "dry_run": dry_run, "allow_empty": allow_empty})
     if not reply.get("success"):

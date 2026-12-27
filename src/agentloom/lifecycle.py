@@ -818,7 +818,7 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
 
     gitignore = root / ".gitignore"
     lines = (_read(gitignore) or "").splitlines()
-    missing = [entry for entry in (".env", ".env.enroll-pending", "*.agentloom-new") if entry not in lines]
+    missing = [entry for entry in (".venv/", ".env", ".env.enroll-pending", "*.agentloom-new") if entry not in lines]
     if missing:
         gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
 
