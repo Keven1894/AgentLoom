@@ -1,0 +1,180 @@
+"""scripts/enroll_device.py, the script `agentloom init --team-of` gives a member's computer."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+import pytest
+
+from agentloom import lifecycle
+from agentloom.instance import load_manifest
+
+SCRIPT = lifecycle.ENROLL_SCRIPT
+ISSUED = {"agent_id": "ana", "device": "laptop", "expires_days": 180, "team": "harborline",
+          "session_url": "https://team.example.org/session", "session_token": "als_SESSION_SECRET",
+          "mcp_url": "https://team.example.org/mcp", "mcp_token": "als_MCP_SECRET"}
+
+
+def load(root: Path):
+    spec = importlib.util.spec_from_file_location("instance_enroll", root / SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def member(tmp_path):
+    root = tmp_path / "ana"
+    lifecycle.init(root, name="ana", layer0="none", verify=False, team_of="harborline",
+                   service_url="https://team.example.org")
+    return root
+
+
+@pytest.fixture
+def server(member, monkeypatch):
+    """The script with a stand-in for the server: right code 12345678."""
+    module, calls = load(member), []
+
+    def call(url, tool, arguments, token=None):
+        calls.append((url, tool, arguments, token))
+        if tool == "device/enroll_start":
+            return {"enroll_id": "e1", "expires_minutes": 15, "message": "A code is on its way."}
+        if tool == "device/enroll_finish":
+            if arguments["code"] != "12345678":
+                raise module.Stop("wrong code; 4 attempt(s) left")
+            return dict(ISSUED)
+        if tool == "device/list":
+            return {"devices": [{"device": "laptop", "this_computer": True, "last_used_at": None, "expires_at": "2027-06-25 10:00"}]}
+        return {"device": arguments["device"], "revoked": 2}
+
+    monkeypatch.setattr(module, "call", call)
+    monkeypatch.delenv("AGENTLOOM_MCP_TOKEN", raising=False)
+    module.calls = calls
+    return module
+
+
+def test_only_an_instance_in_a_team_gets_the_script(tmp_path, member):
+    solo = tmp_path / "solo"
+    lifecycle.init(solo, name="solo", layer0="none", verify=False)
+    assert not (solo / SCRIPT).exists() and SCRIPT in load_manifest(member)["managed_files"]
+    lifecycle.upgrade(solo)
+    assert not (solo / SCRIPT).exists()
+    lifecycle.join_team(solo, "harborline", "https://team.example.org")
+    assert (solo / SCRIPT).is_file() and not lifecycle.upgrade(solo, check=True).stale
+
+
+def test_join_leaves_an_own_script_of_that_name_alone(tmp_path):
+    root = tmp_path / "solo"
+    lifecycle.init(root, name="solo", layer0="none", verify=False)
+    (root / SCRIPT).write_text("# ours\n", encoding="utf-8")
+    report, _ = lifecycle.join_team(root, "harborline", "https://team.example.org")
+    assert [a.path for a in report.conflicts] == [SCRIPT] and (root / SCRIPT).read_text(encoding="utf-8") == "# ours\n"
+
+
+def test_an_assistant_registers_in_two_steps_and_nothing_secret_is_printed(member, server, monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    (member / ".env").write_text("# mine\nOPENAI_API_KEY=keep\nAGENTLOOM_MCP_TOKEN=\nAGENTLOOM_DB_DRIVER=sqlite\n", encoding="utf-8")
+    assert server.main(["--device", "Laptop"], member) == 0
+    url, tool, arguments, token = server.calls[0]
+    assert (url, tool, token) == ("https://team.example.org/mcp", "device/enroll_start", None)
+    assert arguments == {"agent_id": "ana", "device": "laptop"}
+    assert server.pending_file(member).stat().st_mode & 0o077 == 0
+    assert server.main(["--device", "laptop", "--code", "00000000"], member) == 1
+    assert server.pending_file(member).exists(), "a typo can be corrected"
+    assert server.main(["--device", "laptop", "--code", "1234 5678"], member) == 0
+    assert not server.pending_file(member).exists()
+    env = server.env_values(member)
+    assert env["AGENTLOOM_MCP_TOKEN"] == "als_MCP_SECRET" and env["AGENTLOOM_SESSION_TOKEN"] == "als_SESSION_SECRET"
+    assert env["AGENTLOOM_AGENT_ID"] == "ana" and env["OPENAI_API_KEY"] == "keep"
+    text = (member / ".env").read_text(encoding="utf-8")
+    assert text.startswith("# mine\n") and text.count("AGENTLOOM_MCP_TOKEN=") == 1
+    assert (member / ".env").stat().st_mode & 0o077 == 0
+    out = capsys.readouterr()
+    assert "SECRET" not in out.out + out.err and "for 180 days" in out.out
+
+
+def test_a_person_types_the_code_and_may_mistype_it(member, server, monkeypatch, capsys):
+    class Terminal(io.StringIO):
+        def isatty(self):
+            return True
+
+    monkeypatch.setattr("sys.stdin", Terminal("11111111\n12345678\n"))
+    assert server.main(["--device", "laptop"], member) == 0
+    assert "4 attempt(s) left" in capsys.readouterr().out
+    assert not server.pending_file(member).exists()
+
+
+def test_list_and_revoke_use_this_computers_token(member, server, capsys):
+    assert server.main(["--list"], member) == 1
+    assert "not registered yet" in capsys.readouterr().err
+    (member / ".env").write_text("AGENTLOOM_MCP_TOKEN=als_MCP_SECRET\n", encoding="utf-8")
+    assert server.main(["--list"], member) == 0
+    assert "<- this computer" in capsys.readouterr().out
+    assert server.main(["--revoke", "old"], member) == 0
+    assert server.calls[-1][1:] == ("device/revoke", {"device": "old"}, "als_MCP_SECRET")
+
+
+def test_a_wrong_member_or_an_open_address_is_refused_before_anything_is_sent(member, server, capsys):
+    assert server.main(["--device", "x", "--member", "ben"], member) == 1
+    assert "must be the same" in capsys.readouterr().err
+    assert server.main(["--device", "x", "--server", "http://team.example.org"], member) == 1
+    assert "https://" in capsys.readouterr().err
+    assert server.calls == []
+
+
+def test_env_is_kept_out_of_git(tmp_path, member, server):
+    subprocess.run(["git", "init", "-q", str(member)], check=True)
+    server.keep_out_of_git(member)  # init already ignores it
+    before = (member / ".gitignore").read_text(encoding="utf-8")
+    assert before.splitlines().count(".env") == 1 and ".env.enroll-pending" in before
+    (member / ".gitignore").write_text("build", encoding="utf-8")
+    server.keep_out_of_git(member)
+    assert (member / ".gitignore").read_text(encoding="utf-8") == "build\n.env\n"
+
+
+@pytest.mark.parametrize("status,body,said", [
+    (401, {}, "access has ended"),
+    (404, {}, "HTTP 404"),
+    (200, {"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": "unknown tool 'device/enroll_start'"}}, "ask its owner for a token"),
+    (200, {"jsonrpc": "2.0", "id": 1, "result": {"isError": True, "content": [{"type": "text", "text": "too many codes"}]}}, "too many codes"),
+    (200, "<html>", "no usable answer"),
+])
+def test_what_the_person_reads_when_the_server_says_no(member, status, body, said):
+    module = load(member)
+
+    class Answer(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = HTTPServer(("127.0.0.1", 0), Answer)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(module.Stop, match=re.escape(said)):
+            module.call(f"http://127.0.0.1:{httpd.server_port}/mcp", "device/enroll_start", {})
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_the_preflight_names_the_script(member):
+    spec = importlib.util.spec_from_file_location("instance_check", member / lifecycle.SETUP_CHECK_SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    (member / ".env").unlink(missing_ok=True)
+    rows = module.check_env(member, load_manifest(member), {})
+    assert rows[0][0] == "FAIL" and "enroll_device.py --device" in rows[-1][2]

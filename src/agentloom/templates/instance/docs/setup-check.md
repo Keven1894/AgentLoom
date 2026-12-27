@@ -60,6 +60,20 @@ The version to install is the one recorded in `.agentloom/instance.json` (`frame
 
 ## Step 3: put `.env` in place
 
+<!-- agentloom:team:begin -->
+This instance is a partner in the team of `{owner}`. If its server registers computers by email (a
+server installed with `agentloom-team-server` does), this one command writes `.env`:
+
+```bash
+python3 scripts/enroll_device.py --device <a short name for this computer>     # Windows: py -3 ...
+```
+
+It emails you a code; type it in, or tell it to the assistant, which finishes with `--code`. Each
+computer has its own access, so a lost one is ended without touching the others (`--revoke <name>`).
+Then go to step 4. The rest of this step is for a service without it: put the token `{owner}` sent
+you after `AGENTLOOM_MCP_TOKEN=` (the service URL is in `.agentloom/instance.json`).
+
+<!-- agentloom:team:end -->
 `.env` is never committed. Copy `.env.example` to `.env` and fill it in, or save the `.env` the
 person who runs your session service sent you. Keys, by what this instance does:
 
@@ -70,10 +84,6 @@ person who runs your session service sent you. Keys, by what this instance does:
   `AGENTLOOM_DB_USER`, `AGENTLOOM_DB_PASSWORD`.
 - Or `AGENTLOOM_DB_DRIVER=sqlite`: a local SQLite store. Its memory stays on this computer. Name one
   of the three stores; with none set the runtime assumes MySQL and `resume` fails.
-<!-- agentloom:team:begin -->
-- This instance is a partner in the team of `{owner}`: `AGENTLOOM_MCP_TOKEN`, the token `{owner}` sent
-  you (the service URL is in `.agentloom/instance.json`).
-<!-- agentloom:team:end -->
 
 Never paste a token into chat, a note, or a commit. A variable exported in your shell beats `.env`;
 the preflight warns when one differs.
@@ -95,8 +105,9 @@ service or a shared MySQL already has its schema.)
 
 - **A tunnel or 403 error reaching the service**: your editor's shell sandbox blocks the network.
   Run the command with network access enabled.
-- **401 from the service**: `.env` is not in the repository root, or the token is wrong or revoked.
-  Ask the person who issued it.
+- **401 from the service**: `.env` is not in the repository root, or this computer's access is wrong,
+  revoked or over. Register it again with `scripts/enroll_device.py` if this instance has that file,
+  else ask the person who issued the token.
 - **`resume` shows the wrong agent or workspace**: open the instance's own folder in the editor, and
   check for `AGENTLOOM_*` variables exported in your shell (the preflight lists them).
 - **Two computers working at once**: give each stream of work its own lane

@@ -65,6 +65,8 @@ HOSTRULES_PATH = ".agentloom/hostrules.json"
 #: The new-computer preflight (stdlib only, so it runs before `.venv` exists) and the guide it points to.
 SETUP_CHECK_SCRIPT = "scripts/check_setup.py"
 SETUP_CHECK_DOC = "docs/setup-check.md"
+#: Only for an instance in a team: gets this computer its own access from a team server.
+ENROLL_SCRIPT = "scripts/enroll_device.py"
 CONFLICT_SUFFIX = ".agentloom-new"
 
 #: The general skill set every instance is trained in (no references into this repo).
@@ -175,6 +177,9 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
                             "agentloom:check-setup"))
     if want(SETUP_CHECK_DOC):
         out.append(Expected(SETUP_CHECK_DOC, _template("docs/setup-check.md", manifest), "agentloom:setup-check"))
+    if ENROLL_SCRIPT in recorded or (include_unmanaged and manifest.get("team")):
+        out.append(Expected(ENROLL_SCRIPT, (TEMPLATES / "scripts" / "enroll_device.py").read_text(encoding="utf-8"),
+                            "agentloom:enroll-device"))
     skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
     for name in GENERAL_SKILLS:
         rel = f"{skills_dir}/builder/{name}"
@@ -484,7 +489,7 @@ def framework_news(manifest: dict[str, Any]) -> list[str]:
 def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
             co_agenticos: Optional[str | Path] = None, session_store: bool = True, fetch: bool = True,
             offline: bool = False, trust_new: bool = False, to_version: Optional[str] = None,
-            add: tuple[str, ...] = (), add_packs: tuple[str, ...] = ()) -> UpgradeReport:
+            add: tuple[str, ...] = (), add_packs: tuple[str, ...] = (), add_files: tuple[str, ...] = ()) -> UpgradeReport:
     """Bring framework-managed files up to this AgentLoom version (see module docstring).
 
     ``session_store=False`` skips the Layer 0 migration probe, which runs a
@@ -496,7 +501,8 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     ``AGENTLOOM_OFFLINE=1``) never download. ``to_version`` moves the instance to another release.
 
     ``add`` installs built-in skills the instance does not have yet (names, or ``"all"``); ``add_packs`` installs
-    more packs. Nothing new arrives without being named.
+    more packs. ``add_files`` names other framework files to start managing (``kg join`` adds the enrollment
+    script). Nothing new arrives without being named.
     """
     manifest = load_manifest(root)
     if manifest is None:
@@ -506,7 +512,7 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     if unknown:
         raise SystemExit(f"[agentloom upgrade] --add {', '.join(unknown)}: not a built-in skill this instance lacks "
                          f"(available: {', '.join(offered) or 'none'})")
-    wanted = frozenset(offered.values() if "all" in add else (offered[name] for name in add))
+    wanted = frozenset(offered.values() if "all" in add else (offered[name] for name in add)) | frozenset(add_files)
     new_packs = [p for p in dict.fromkeys(add_packs) if p not in {x["id"] for x in manifest.get("packs") or []}]
     if new_packs:
         manifest.setdefault("packs", []).extend({"id": p, "source": "co-agenticOS"} for p in new_packs)
@@ -812,7 +818,7 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
 
     gitignore = root / ".gitignore"
     lines = (_read(gitignore) or "").splitlines()
-    missing = [entry for entry in (".env", "*.agentloom-new") if entry not in lines]
+    missing = [entry for entry in (".env", ".env.enroll-pending", "*.agentloom-new") if entry not in lines]
     if missing:
         gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
 
@@ -836,13 +842,12 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
                                  else f"FAILED ({(done.stderr or done.stdout).strip()[-200:]})"))
 
     if team_block:
-        from agentloom.team import TOKEN_ENV, add_env_keys
+        from agentloom.team import access_hint, add_env_keys
 
         added = add_env_keys(root, team_block.get("service_url"))
         report.team.append(f"partner in the team of {team_block['owner']}"
                            + (f"; .env: added {', '.join(added)}" if added else ""))
-        report.team.append(f"next: put {TOKEN_ENV} from {team_block['owner']} in .env, commit and push, "
-                           "then `agentloom kg sync`")
+        report.team.append(f"next: {access_hint(team_block['owner'])}; then commit, push and `agentloom kg sync`")
 
     if verify:
         report.checks = run_checks(root)
@@ -926,7 +931,8 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
 
 def join_team(root: Path, owner: str, service_url: Optional[str] = None) -> tuple[UpgradeReport, list[str]]:
     """Make an existing instance a partner: the manifest's ``team`` block, the ``.env`` keys, and
-    the framework files that render it (the bootstrap, ``.env.example``, the editor rule files)."""
+    the framework files that render it (the bootstrap, ``.env.example``, the editor rule files), plus
+    ``scripts/enroll_device.py``. Running it again on a partner adds what a newer AgentLoom brings."""
     from agentloom.team import add_env_keys, team_block
 
     manifest = load_manifest(root)
@@ -935,4 +941,4 @@ def join_team(root: Path, owner: str, service_url: Optional[str] = None) -> tupl
     manifest["team"] = team_block(owner, service_url)
     write_manifest(root, manifest)
     added = add_env_keys(root, service_url)
-    return upgrade(root), added
+    return upgrade(root, add_files=(ENROLL_SCRIPT,)), added

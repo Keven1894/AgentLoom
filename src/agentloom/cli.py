@@ -433,7 +433,7 @@ def cmd_kg_search(args: argparse.Namespace) -> int:
 
 def cmd_kg_join(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import join_team
-    from agentloom.team import TOKEN_ENV, URL_ENV, env_url_conflict
+    from agentloom.team import URL_ENV, access_hint, env_url_conflict
 
     root = _root(args)
     report, added = join_team(root, args.owner, args.service_url)
@@ -448,7 +448,7 @@ def cmd_kg_join(args: argparse.Namespace) -> int:
         print(f"  .env      added {', '.join(added)}")
     print(f"[agentloom kg join] {root}: partner in the team of {args.owner}; "
           f"{len(report.conflicts)} conflict(s)")
-    print(f"  next: put {TOKEN_ENV} from {args.owner} in .env, commit and push, then `agentloom kg sync`")
+    print(f"  next: {access_hint(args.owner)}; then commit, push and `agentloom kg sync`")
     return 1 if report.conflicts else 0
 
 

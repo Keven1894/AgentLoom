@@ -122,6 +122,14 @@ def _local_sqlite(effective: Mapping) -> bool:
 
 
 def check_env(root: Path, manifest: dict, environ: Optional[Mapping] = None) -> list:
+    results = _check_env(root, manifest, environ)
+    if any(r[0] == "FAIL" for r in results) and (root / "scripts" / "enroll_device.py").is_file():
+        results.append(("info", "access", "on a team server that registers computers by email, this writes .env: "
+                        "python3 scripts/enroll_device.py --device <a short name>"))
+    return results
+
+
+def _check_env(root: Path, manifest: dict, environ: Optional[Mapping] = None) -> list:
     """Which .env keys this instance needs, by what the instance is configured to do. Names only."""
     environ = os.environ if environ is None else environ
     env_path = root / ".env"

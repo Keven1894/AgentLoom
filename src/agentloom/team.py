@@ -125,7 +125,7 @@ class TeamConfig:
         if not self.url.startswith(("http://", "https://")):
             raise TeamError("no_url", f"the service URL must be http(s); check {URL_ENV} or team.service_url")
         if not self.has_token():
-            raise TeamError("no_token", f"no token: put {TOKEN_ENV}=<token from {self.owner}> in .env")
+            raise TeamError("no_token", f"no token: {access_hint(self.owner)}")
         return OperationalClient(OperationalConfig(endpoint_url(self.url), TOKEN_ENV, None, {}, timeout_s),
                                  environ=self.env)
 
@@ -330,6 +330,12 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
 # --- joining ---------------------------------------------------------------------------------------
 
 
+def access_hint(owner: str) -> str:
+    """How this computer gets its token: both kinds of service."""
+    return (f"get this computer's access with `python3 scripts/enroll_device.py --device <a short name>` "
+            f"(or, if {owner} sent you a token, put it after {TOKEN_ENV}= in .env)")
+
+
 def team_block(owner: str, service_url: Optional[str]) -> dict[str, str]:
     from agentloom.instance import validate_manifest
 
@@ -372,7 +378,7 @@ def add_env_keys(root: Path, service_url: Optional[str]) -> list[str]:
 
 
 __all__ = [
-    "KNOWLEDGE_PATHS", "TOKEN_ENV", "URL_ENV", "SyncOutcome", "TeamConfig", "TeamError", "add_env_keys",
+    "KNOWLEDGE_PATHS", "TOKEN_ENV", "URL_ENV", "SyncOutcome", "TeamConfig", "TeamError", "access_hint", "add_env_keys",
     "check_tree", "collect_chunks", "doctor_checks", "environment", "read_env_file", "require", "search", "sync",
     "team_block",
 ]
