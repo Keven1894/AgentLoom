@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 MIN_PYTHON = (3, 11)
+PYTHON = "py -3" if os.name == "nt" else "python3"
 SESSION_TOKEN_PREFIX = "als_"
 
 #: One result: (state, label, message). State is ok | info | warn | FAIL.
@@ -74,7 +75,7 @@ def interpreter_version(root: Path, system: Optional[str] = None) -> tuple:
     py = venv_bin(root, "python", system)
     if py.is_file():
         probe = subprocess.run([str(py), "-c", "import sys; print(*sys.version_info[:3])"],
-                               capture_output=True, text=True, check=False)
+                               capture_output=True, encoding="utf-8", errors="replace", check=False)
         parts = probe.stdout.split()
         if probe.returncode == 0 and len(parts) == 3 and all(p.isdigit() for p in parts):
             return tuple(int(p) for p in parts)
@@ -101,7 +102,7 @@ def check_packages(root: Path, manifest: dict, system: Optional[str] = None) -> 
     probe = subprocess.run(
         [str(py), "-c", "from importlib import metadata as m; "
          "print(m.version('agentloom'), m.version('agentloom-runtime'))"],
-        capture_output=True, text=True, check=False)
+        capture_output=True, encoding="utf-8", errors="replace", check=False)
     if probe.returncode != 0:
         return [("FAIL", "packages", "agentloom[runtime] is not importable in .venv; docs/setup-check.md step 2")]
     parts = probe.stdout.split()
@@ -125,7 +126,7 @@ def check_env(root: Path, manifest: dict, environ: Optional[Mapping] = None) -> 
     results = _check_env(root, manifest, environ)
     if any(r[0] == "FAIL" for r in results) and (root / "scripts" / "enroll_device.py").is_file():
         results.append(("info", "access", "on a team server that registers computers by email, this writes .env: "
-                        "python3 scripts/enroll_device.py --device <a short name>"))
+                        "%s scripts/enroll_device.py --device <a short name>" % PYTHON))
     return results
 
 
@@ -200,7 +201,7 @@ def check_git(root: Path) -> list:
         return []
 
     def git(*args: str) -> str:
-        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace", check=False)
         return done.stdout.strip() if done.returncode == 0 else ""
 
     head = git("rev-parse", "--short", "HEAD")
@@ -230,6 +231,9 @@ def run(root: Path) -> tuple:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):  # on Windows a pipe has another encoding, and an assistant reads UTF-8
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     root = Path(__file__).resolve().parent.parent
     name, results, ok = run(root)
     print("=== AgentLoom setup check: %s ===" % name)

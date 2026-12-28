@@ -62,7 +62,7 @@ def _git(args: list[str], cwd: Path) -> Optional[str]:
             ["git", *args],
             cwd=cwd,
             capture_output=True,
-            text=True,
+            encoding="utf-8", errors="replace",
             timeout=10,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"},
         )

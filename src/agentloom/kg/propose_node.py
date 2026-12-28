@@ -114,6 +114,9 @@ def build_update_log(args: argparse.Namespace, node: dict, ts: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--root", type=Path, default=None,
                    help="Override instance root directory (default: current AgentLoom instance)")

@@ -115,7 +115,7 @@ def _help(name: str, words: tuple[str, ...]) -> bool:
     """Do these subcommands exist? ``--help`` runs nothing else. Later words may be arguments, so any prefix that is
     a subcommand counts, but the first word must be one."""
     if (name, words) not in _known:
-        done = subprocess.run([sys.executable, "-m", COMMANDS[name], *words[:2], "--help"], capture_output=True, text=True,
+        done = subprocess.run([sys.executable, "-m", COMMANDS[name], *words[:2], "--help"], capture_output=True, encoding="utf-8", errors="replace",
                               stdin=subprocess.DEVNULL, timeout=60)
         ok = done.returncode == 0
         if not ok and len(words) > 1:  # the second word may be an argument

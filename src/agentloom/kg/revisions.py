@@ -828,7 +828,7 @@ def _default_run_validators(instance_root: Path) -> tuple[bool, str]:
         ("Behavior validators", [sys.executable, str(scripts_validators / "run_all.py")]),
     ]:
         out_lines.append(f"--- {label} ---")
-        result = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=str(instance_root))
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=env, cwd=str(instance_root))
         out_lines.append(result.stdout[-800:] if result.stdout else "(no stdout)")
         if result.returncode != 0:
             out_lines.append(f"[FAIL] {label} exit={result.returncode}")
@@ -1341,6 +1341,9 @@ def load_binding_file(path: Path) -> SourceBinding:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     p = argparse.ArgumentParser(description="Deterministic governed KG revision proposals (offline)")
     p.add_argument("--root", type=Path, default=Path.cwd(), help="Instance root directory")
     sub = p.add_subparsers(dest="cmd", required=True)

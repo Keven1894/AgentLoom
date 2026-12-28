@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -33,6 +34,8 @@ from typing import Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 URL, TOKEN = "AGENTLOOM_MCP_URL", "AGENTLOOM_MCP_TOKEN"
+WINDOWS = os.name == "nt"
+PYTHON = "py -3" if WINDOWS else "python3"
 
 
 class Stop(Exception):
@@ -47,7 +50,27 @@ def endpoint(server: str) -> str:
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path if parts.path not in ("", "/") else "/mcp", "", ""))
 
 
-def call(url: str, tool: str, arguments: dict, token: Optional[str] = None) -> dict:
+def fetch_authority(url: str) -> None:
+    """Windows fetches the authority behind a certificate when a program of its own first meets it, and Python sees only
+    those that are there. So on a new computer Windows' own curl has to open the address once."""
+    curl = os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32", "curl.exe")
+    try:
+        subprocess.run([curl, "--silent", "--max-time", "30", "--output", "NUL", url], stdin=subprocess.DEVNULL, timeout=40)
+    except (OSError, subprocess.SubprocessError):
+        pass  # the request after it says what is wrong
+
+
+def no_authorities() -> str:
+    """What to do when this Python knows no certificate authority at all; empty when it knows some."""
+    folder = ssl.get_default_verify_paths().capath
+    if ssl.create_default_context().cert_store_stats()["x509_ca"] or (folder and os.listdir(folder)):
+        return ""
+    return ("this Python does not know any certificate authority yet, so it trusts no https address. " + (
+        "Open the folder Applications > Python %d.%d, double-click Install Certificates.command, then run this again"
+        % sys.version_info[:2] if sys.platform == "darwin" else "Install the package ca-certificates, then run this again"))
+
+
+def call(url: str, tool: str, arguments: dict, token: Optional[str] = None, again: bool = False) -> dict:
     headers = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": "agentloom-enroll"}
     if token:
         headers["Authorization"] = "Bearer " + token
@@ -61,6 +84,12 @@ def call(url: str, tool: str, arguments: dict, token: Optional[str] = None) -> d
             raise Stop("this computer's access has ended or was never valid; register it with --device") from None
         raise Stop("%s answered HTTP %d; check the address" % (url, exc.code)) from None
     except (OSError, ValueError) as exc:
+        if "CERTIFICATE_VERIFY_FAILED" in str(exc):
+            if WINDOWS and not again:
+                fetch_authority(url)
+                return call(url, tool, arguments, token, again=True)
+            if no_authorities():
+                raise Stop(no_authorities()) from None
         raise Stop("no usable answer from %s (%s); check the address, the network, and whether the editor's "
                    "shell sandbox blocks it" % (url, getattr(exc, "reason", exc))) from None
     result = rpc.get("result") or {}
@@ -181,7 +210,7 @@ def finish(root: Path, server: str, enroll_id: str, code: str) -> None:
     if not manifest(root).get("team"):
         print("To share knowledge with the team as well: agentloom kg join --owner %s --service-url %s" % (
             got.get("team", "<team>"), got["mcp_url"]))
-    print("Next: python3 scripts/check_setup.py" if (root / "scripts" / "check_setup.py").is_file()
+    print("Next: %s scripts/check_setup.py" % PYTHON if (root / "scripts" / "check_setup.py").is_file()
           else "Next: agentloom-session resume")
 
 
@@ -192,18 +221,19 @@ def start(root: Path, server: str, member: str, device: str) -> None:
     print("The code works for %s minutes." % begun.get("expires_minutes", 15))
     # also with a prompt: whoever cannot answer it can still finish with --code
     write_private(pending_file(root), json.dumps({"server": server, "device": device, "enroll_id": begun["enroll_id"]}))
-    if not sys.stdin.isatty():
-        print("Ask the person for the 8-digit code in that email, then run:")
-        print("  python3 scripts/enroll_device.py --device %s --code <8 digits>" % device)
-        return
-    while True:
+    while sys.stdin.isatty():
         try:
             return finish(root, server, begun["enroll_id"], input("The 8-digit code: "))
+        except EOFError:  # nobody can type here: Windows calls "no input" a terminal
+            print()
+            break
         except Stop as exc:
             if "left" not in str(exc):  # used up or expired: another try cannot help
                 pending_file(root).unlink(missing_ok=True)
                 raise
             print(exc)
+    print("Ask the person for the 8-digit code in that email, then run:")
+    print("  %s scripts/enroll_device.py --device %s --code <8 digits>" % (PYTHON, device))
 
 
 def finish_pending(root: Path, device: str, code: str) -> None:
@@ -223,6 +253,9 @@ def finish_pending(root: Path, device: str, code: str) -> None:
 
 
 def main(argv: Optional[list] = None, root: Path = ROOT) -> int:
+    for stream in (sys.stdout, sys.stderr):  # on Windows a pipe has another encoding, and an assistant reads UTF-8
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     what = p.add_mutually_exclusive_group(required=True)
     what.add_argument("--device", help="a short name for this computer, such as work-laptop")
@@ -258,7 +291,7 @@ def main(argv: Optional[list] = None, root: Path = ROOT) -> int:
     except Stop as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 1
-    except (KeyboardInterrupt, EOFError):
+    except KeyboardInterrupt:
         print("\nstopped; this computer is not registered yet." + (
             " With the emailed code: --device %s --code <8 digits>" % device if a.device and pending_file(root).is_file() else ""),
             file=sys.stderr)

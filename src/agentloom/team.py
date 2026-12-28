@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 
+from agentloom.console import PYTHON
 from agentloom.workbench.operational import OperationalClient, OperationalConfig, OpError, scrub
 
 URL_ENV = "AGENTLOOM_MCP_URL"
@@ -148,7 +149,7 @@ def call(client: OperationalClient, tool: str, arguments: dict) -> dict:
         message = f"{tool}: {exc.message}"
         if exc.status == 401:
             message = ("this computer's access is wrong, stopped or over (HTTP 401). On a team server, register it again: "
-                       f"python3 {ENROLL}; otherwise ask for a new {TOKEN_ENV}")
+                       f"{PYTHON} {ENROLL}; otherwise ask for a new {TOKEN_ENV}")
         if exc.status in (404, 405):  # the token is not the problem: say what was tried
             message += f" ({no_endpoint_hint(client.config.url)})"
         raise TeamError(exc.state, str(scrub(message, client.token())), status=exc.status) from None
@@ -159,8 +160,7 @@ def call(client: OperationalClient, tool: str, arguments: dict) -> dict:
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace")
 
 
 def head(root: Path) -> str:
@@ -220,7 +220,7 @@ def collect_chunks(root: Path) -> list[dict[str, Any]]:
                 "json.dump(out, open(sys.argv[1], 'w', encoding='utf-8'))\n")
         env = dict(os.environ, AGENTLOOM_REPO_ROOT=str(root), PYTHONIOENCODING="utf-8")
         done = subprocess.run([sys.executable, "-c", code, str(out)], cwd=str(root), env=env, capture_output=True,
-                              text=True, encoding="utf-8", errors="replace")
+                              encoding="utf-8", errors="replace")
         if done.returncode != 0:
             tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
             hint = " (needs agentloom-runtime 0.8 or later)" if "collect_partner_chunks" in done.stderr else ""
@@ -375,7 +375,7 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
 
 def access_hint(owner: str) -> str:
     """How this computer gets its token: both kinds of service."""
-    return (f"get this computer's access with `python3 {ENROLL}` "
+    return (f"get this computer's access with `{PYTHON} {ENROLL}` "
             f"(or, if {owner} sent you a token, put it after {TOKEN_ENV}= in .env)")
 
 

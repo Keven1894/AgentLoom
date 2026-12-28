@@ -121,6 +121,14 @@ def test_a_person_types_the_code_and_may_mistype_it(member, server, monkeypatch,
     assert not server.pending_file(member).exists()
 
 
+def test_no_input_that_calls_itself_a_terminal_is_not_an_error(member, server, monkeypatch, capsys):
+    """On Windows ``NUL`` does, and assistants start commands with it."""
+    monkeypatch.setattr("sys.stdin", type("Nul", (io.StringIO,), {"isatty": lambda self: True})(""))
+    assert server.main(["--device", "laptop"], root=member) == 0
+    assert "--device laptop --code <8 digits>" in capsys.readouterr().out
+    assert server.main(["--device", "laptop", "--code", "12345678"], root=member) == 0
+
+
 def test_an_interrupted_prompt_can_be_finished_later(member, server, monkeypatch, capsys):
     """An editor's assistant may run this in a real terminal, where nobody can answer it."""
     monkeypatch.setattr("sys.stdin", type("Tty", (), {"isatty": lambda self: True})())
@@ -229,6 +237,48 @@ def test_what_the_person_reads_when_the_server_says_no(member, status, body, sai
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+@pytest.mark.parametrize("windows, tries, opened", [(True, 2, 1), (False, 1, 0)])
+def test_windows_opens_the_address_once_when_the_authority_is_new_to_it(member, monkeypatch, windows, tries, opened):
+    module, asked, started = load(member), [], []
+
+    def urlopen(request, timeout):
+        asked.append(request.full_url)
+        if not started:
+            raise module.urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate")
+        return io.BytesIO(json.dumps({"result": {"content": [{"text": "{\"enroll_id\": \"e1\"}"}]}}).encode())
+
+    monkeypatch.setattr(module, "WINDOWS", windows)
+    monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(module.subprocess, "run", lambda command, **kw: started.append(command))
+    try:
+        assert module.call("https://team.example.org/mcp", "device/enroll_start", {}) == {"enroll_id": "e1"} and windows
+    except module.Stop as exc:
+        assert not windows and "CERTIFICATE_VERIFY_FAILED" in str(exc)
+    assert len(asked) == tries and len(started) == opened
+    assert all(c[0].endswith("curl.exe") and c[-1] == "https://team.example.org/mcp" for c in started)
+    monkeypatch.setattr(module, "fetch_authority", lambda url: None)  # it did not help: say so, do not go on trying
+    started.clear()
+    with pytest.raises(module.Stop, match="CERTIFICATE_VERIFY_FAILED"):
+        module.call("https://team.example.org/mcp", "device/enroll_start", {})
+
+
+@pytest.mark.parametrize("system, says", [("darwin", "Install Certificates.command"), ("linux", "ca-certificates")])
+def test_a_python_without_any_authority_is_told_apart_from_a_wrong_address(member, monkeypatch, tmp_path, system, says):
+    """What Python from python.org is on a Mac until the last step of its installation has been done."""
+    module = load(member)
+
+    def urlopen(request, timeout):
+        raise module.urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate")
+
+    monkeypatch.setattr(module, "WINDOWS", False)
+    monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(module.sys, "platform", system)
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "none.pem"))
+    monkeypatch.setenv("SSL_CERT_DIR", str(tmp_path / "none"))
+    with pytest.raises(module.Stop, match=says):
+        module.call("https://team.example.org/mcp", "device/enroll_start", {})
 
 
 def test_the_preflight_names_the_script(member):

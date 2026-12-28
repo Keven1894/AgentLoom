@@ -370,7 +370,7 @@ class ResolveResult:
 def _committed(root: Path, rel: str) -> bool:
     """Is this exact content of the file in git, so that replacing it loses nothing?"""
     def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace")
 
     try:
         known = git("ls-files", "--error-unmatch", "--", rel)

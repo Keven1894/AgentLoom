@@ -144,6 +144,9 @@ def restore_backup(role: str, backup_name: str = None, latest: bool = False, dry
         return False
 
 def main():
+    from agentloom.console import use_utf8
+
+    use_utf8()
     parser = argparse.ArgumentParser(description="Rollback KG from backup")
     parser.add_argument('--role', required=True, choices=['builder', 'domain'], help="KG role")
     parser.add_argument('--list', action='store_true', help="List available backups")

@@ -81,6 +81,9 @@ def validate_one(t: Target) -> tuple[bool, list[str]]:
 
 
 def main() -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--only", nargs="*", help="Subset of target names")
     args = p.parse_args()

@@ -510,6 +510,9 @@ def cmd_route_status(args: argparse.Namespace) -> int:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     ap = argparse.ArgumentParser(prog="agentloom", description="AgentLoom instance commands")
     sub = ap.add_subparsers(dest="command", required=True)
 

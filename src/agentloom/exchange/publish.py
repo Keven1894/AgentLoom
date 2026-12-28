@@ -16,7 +16,7 @@ REVIEWED = f"{MEMORY_DIR}/reviewed.json"
 
 
 def _run(command: Sequence[str], cwd: Path) -> str:
-    done = subprocess.run(list(command), cwd=str(cwd), capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    done = subprocess.run(list(command), cwd=str(cwd), capture_output=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL)
     if done.returncode:
         raise ExchangeError(f"{' '.join(command[:3])} failed: {(done.stderr or done.stdout).strip()[-400:]}")
     return done.stdout.strip()
