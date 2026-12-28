@@ -41,6 +41,7 @@ from agentloom.workbench.operational import OperationalClient, OperationalConfig
 
 URL_ENV = "AGENTLOOM_MCP_URL"
 TOKEN_ENV = "AGENTLOOM_MCP_TOKEN"
+ENROLL = "scripts/enroll_device.py --device <a short name>"
 #: What a sync publishes; a change here that is not yet synced is what ``doctor`` warns about.
 KNOWLEDGE_PATHS = ("agents",)
 SYNC_TIMEOUT_S = 300.0
@@ -145,6 +146,9 @@ def call(client: OperationalClient, tool: str, arguments: dict) -> dict:
         result = client.call(tool, arguments)
     except OpError as exc:
         message = f"{tool}: {exc.message}"
+        if exc.status == 401:
+            message = ("this computer's access is wrong, stopped or over (HTTP 401). On a team server, register it again: "
+                       f"python3 {ENROLL}; otherwise ask for a new {TOKEN_ENV}")
         if exc.status in (404, 405):  # the token is not the problem: say what was tried
             message += f" ({no_endpoint_hint(client.config.url)})"
         raise TeamError(exc.state, str(scrub(message, client.token())), status=exc.status) from None
@@ -326,7 +330,7 @@ def _token_hint(exc: TeamError) -> str:
     Any other HTTP status (404: wrong path, 5xx: service down) says nothing about the token.
     """
     if exc.status is not None:
-        return f" (is {TOKEN_ENV} current?)" if exc.status in (401, 403) else ""
+        return f" (is {TOKEN_ENV} current?)" if exc.status == 403 else ""  # a 401 says so itself
     return {"refused": f" (is {TOKEN_ENV} current?)", "error": " (does the token have scope kg:sync?)"}.get(exc.code, "")
 
 
@@ -371,7 +375,7 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
 
 def access_hint(owner: str) -> str:
     """How this computer gets its token: both kinds of service."""
-    return (f"get this computer's access with `python3 scripts/enroll_device.py --device <a short name>` "
+    return (f"get this computer's access with `python3 {ENROLL}` "
             f"(or, if {owner} sent you a token, put it after {TOKEN_ENV}= in .env)")
 
 

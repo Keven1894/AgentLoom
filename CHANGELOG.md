@@ -38,6 +38,7 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 - **`agentloom init` puts `.venv/` in `.gitignore`**, and so does `agentloom kg join` for an older instance. Without it the
   first `git add -A` committed the whole environment, which does not work on a second computer. `kg join` says how to take
   it out when git has it already.
+- The `agentloom kg` commands say what to do when this computer's access is wrong, stopped or over, instead of only `HTTP 401`.
 - `agentloom kg sync` refuses text that looks like a credential before anything is sent, not after. It sends text as UTF-8,
   which halves a sync in Chinese, and when a large one fails the message names its size.
 - `agentloom kg sync` from an instance that has nothing of its own to publish yet says so and succeeds, instead of `an empty set

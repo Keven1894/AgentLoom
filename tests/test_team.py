@@ -557,8 +557,10 @@ def test_a_wrong_token_still_names_the_token(tmp_path, mcp_service):
     service = mcp_service(token="good")
     root, manifest = _team_root(tmp_path, f"{service.base}/mcp", token="als_wrong_token_value")
     detail = team.doctor_checks(root, manifest, environ={})[0][2]
-    assert "HTTP 401" in detail and f"is {team.TOKEN_ENV} current?" in detail
+    assert "HTTP 401" in detail and team.TOKEN_ENV in detail and "register it again: python3 scripts/enroll_device.py" in detail
     assert "no MCP endpoint" not in detail and "als_wrong_token_value" not in detail
+    with pytest.raises(team.TeamError, match="wrong, stopped or over"):  # the other commands say the same
+        team.search(root, manifest, "tides", environ={})
 
 
 def test_a_server_error_blames_neither_the_token_nor_the_path(tmp_path, mcp_service):
