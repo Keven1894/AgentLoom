@@ -37,8 +37,8 @@ python3 -m venv /opt/agentloom-team/versions/$V
 ```
 
 `init` writes `/etc/agentloom-team/team.toml`. Edit it: the team's id and name, the domain, the mailbox, the members. It
-holds no passwords. An **id** is short and lower case and cannot be changed later: a member's id is also the id of their
-agent.
+holds no passwords. An **id** cannot be changed later. A member's id is also the id of their agent: somebody who already has
+an agent gets its id, which `agentloom show` prints; for everybody else choose a short one, in lower case.
 
 ```toml
 [team]
@@ -72,7 +72,7 @@ agentloom-team-server test-mail
 `install` adds MySQL and Caddy from Ubuntu's own packages, creates the database, starts three services that only this
 machine can reach, puts HTTPS in front of them, and schedules a nightly backup and an hourly check. It ends with a list of
 findings; every line should say `ok`, apart from `backup copy` until you have done section 4. Run it again whenever you
-change the settings: it changes only what differs.
+change the settings or a secret: it changes only what differs, and it finishes what an interrupted run left.
 
 Open `https://team.example.com` on your phone and sign in with your own address. If that works, the server is ready.
 
@@ -83,7 +83,7 @@ Open `https://team.example.com` on your phone and sign in with your own address.
 ```bash
 agentloom-team-server member add ben --name "Ben Example" --email ben@example.com
 agentloom-team-server member list                 # and which computers each one has registered
-agentloom-team-server member revoke ben           # stop all of Ben's computers; add a name to stop one
+agentloom-team-server member revoke ben laptop    # stop one computer; without a name: all of them, and the web page
 agentloom-team-server member remove ben           # Ben has left
 ```
 
@@ -92,7 +92,7 @@ never handle anybody's access. Removing someone ends their access at once and de
 Their messages stay in their colleagues' conversations.
 
 **Never give a used id to another person.** Old messages and work sessions belong to the id. `member add` refuses an id
-with a past unless you say `--same-person`.
+under which the server still has anything, unless you say `--same-person`.
 
 ---
 
@@ -119,9 +119,14 @@ The files hold everyone's knowledge and messages, unencrypted. Use a private pla
 | Prove that the newest one can be restored | `agentloom-team-server restore-test` |
 | Go back to an earlier state | `agentloom-team-server restore FILE`, which explains; then with `--yes` |
 
-**The machine is gone.** Prepare a new one with section 2, using the copied `team.toml`. Point the domain at it, copy the
-newest backup over and run `agentloom-team-server restore FILE --yes`. Members keep working with the access they have.
-Computers that were stopped after that backup work again: look at `member list` and stop them once more.
+A restore first loads the file into a database of its own and says what it holds; the services stop only then. If anything
+breaks off, the state before comes back.
+
+**The machine is gone.** First fetch the last backup made **before** the loss and the copied `team.toml`: a new server makes
+and copies backups of its own, which are empty. Then prepare a new machine with section 2, using that `team.toml`, point the
+domain at it, and run `agentloom-team-server restore FILE --yes`. Look at the line that says what the file holds. Members keep
+working with the access they have. Computers that were stopped after that backup work again: look at `member list` and stop
+them once more.
 
 ---
 
@@ -132,7 +137,7 @@ agentloom-team-server upgrade 0.14.0
 ```
 
 It installs the new version beside the old one, makes a backup, switches, and checks that every service answers. If one
-does not, it goes back to the version before. Read the
+does not, it goes back to the version before, with the settings it ran with. Read the
 [changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md) first. Ubuntu's own updates are yours to
 install, as on any server.
 
@@ -140,17 +145,16 @@ install, as on any server.
 
 ## 6. Search by meaning (optional)
 
-Search matches words, and no text leaves the server. To find things that are said in other words, set
+Search matches words, in any language, and no text leaves the server. To find things that are said in other words, set
 `embedding_model = "text-embedding-3-small"` under `[search]`, then:
 
 ```bash
 agentloom-team-server set-secret OPENAI_API_KEY
-agentloom-team-server install
-agentloom-team-server reindex
+agentloom-team-server reindex                     # tries the key first; if it does not work, nothing changes
 ```
 
 From then on every published item and every search is sent to OpenAI. Ask the team before you turn it on. To go back, remove
-the line and run `install` and `reindex` again.
+the line and run `reindex` again.
 
 ---
 
@@ -165,7 +169,8 @@ answer or a backup is late, at most once a day for each problem.
 | `https does not work` | Open ports 80 and 443 in the provider's firewall, then run `install` again |
 | `mail: no password` or nobody receives codes | `set-secret EMAIL_APP_PASSWORD`, `install`, `test-mail`; look in the spam folder |
 | A service `does not answer` | `journalctl -u agentloom-team-mcp -n 50` (also `-session`, `-web`) |
-| `settings: team.toml changed` | Run `install` |
+| `settings: team.toml or a secret changed` | Run `install` |
+| `database: a restore broke off` | The services stay stopped until `restore FILE --yes --discard-present` has succeeded. The message of the broken restore names the file with the last whole state |
 | `backup copy: only on this machine` | Section 4 |
 
 ---

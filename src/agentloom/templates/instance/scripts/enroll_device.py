@@ -12,7 +12,8 @@ access. Lost a computer? Use --revoke from another one, or Computers on the team
 
 Run in a terminal, it asks for the emailed code. Run by an assistant (no terminal to type into), it sends
 the code and stops; you read the code in your email and tell the assistant, which runs the same command
-again with --code. Standard library only, so it works before `.venv` exists.
+again with --code. That also finishes a registration whose prompt was interrupted. Standard library only,
+so it works before `.venv` exists.
 
 Managed by AgentLoom: `agentloom upgrade` replaces this file while it is unedited.
 """
@@ -94,7 +95,9 @@ def env_values(root: Path) -> dict:
 
 
 def server_of(root: Path, given: Optional[str]) -> str:
-    server = given or env_values(root).get(URL) or (manifest(root).get("team") or {}).get("service_url")
+    # the shell before .env, as for the token: the two belong together
+    server = (given or os.environ.get(URL) or env_values(root).get(URL)
+              or (manifest(root).get("team") or {}).get("service_url"))
     if not server:
         raise Stop("which server? add --server https://... (the address of your team's web page)")
     return endpoint(server)
@@ -132,17 +135,25 @@ def with_values(text: str, values: dict) -> str:
     return "\n".join(out + ["%s=%s" % kv for kv in left.items()]) + "\n"
 
 
+def git(root: Path, *command: str) -> int:
+    """git's exit code; 128 when this is no repository or git is not installed."""
+    try:
+        return subprocess.run(["git", "-C", str(root), *command], capture_output=True).returncode
+    except OSError:
+        return 128
+
+
 def keep_out_of_git(root: Path) -> None:
     """`.env` is about to hold tokens: make sure git ignores it."""
-    try:
-        ignored = subprocess.run(["git", "-C", str(root), "check-ignore", "-q", ".env"], capture_output=True).returncode
-    except OSError:
-        return
-    if ignored == 1:  # 0: ignored already; 128: not a repository
-        path = root / ".gitignore"
-        text = path.read_text(encoding="utf-8") if path.is_file() else ""
-        path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + ".env\n", encoding="utf-8")
-        print("Added .env to .gitignore.")
+    if git(root, "ls-files", "--error-unmatch", ".env") == 0:  # .gitignore does nothing for a file git has already
+        raise Stop("git tracks .env here, so this computer's access would be published with the next commit. Take it out "
+                   "of git first (the file itself stays): git rm --cached .env && git commit -m \"Stop tracking .env\"")
+    for name in (".env", pending_file(root).name):
+        if git(root, "check-ignore", "-q", name) == 1:
+            path = root / ".gitignore"
+            text = path.read_text(encoding="utf-8") if path.is_file() else ""
+            path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + name + "\n", encoding="utf-8")
+            print("Added %s to .gitignore." % name)
 
 
 # --- registering -------------------------------------------------------------------------------------------------
@@ -153,9 +164,10 @@ def pending_file(root: Path) -> Path:
 
 
 def finish(root: Path, server: str, enroll_id: str, code: str) -> None:
+    keep_out_of_git(root)  # before the code is used up
     got = call(server, "device/enroll_finish", {"enroll_id": enroll_id, "code": "".join(code.split())})
-    keep_out_of_git(root)
-    env = root / ".env"
+    pending_file(root).unlink(missing_ok=True)
+    env, before = root / ".env", env_values(root)
     write_private(env, with_values(env.read_text(encoding="utf-8") if env.is_file() else "", {
         "AGENTLOOM_AGENT_ID": got["agent_id"], "AGENTLOOM_OPERATOR_ID": got["agent_id"],
         "AGENTLOOM_SESSION_URL": got["session_url"], "AGENTLOOM_SESSION_TOKEN": got["session_token"],
@@ -163,6 +175,10 @@ def finish(root: Path, server: str, enroll_id: str, code: str) -> None:
     days = got.get("expires_days")
     print("Registered '%s' for %s%s. Its access is in .env." % (
         got["device"], got["agent_id"], " for %s days" % days if days else ""))
+    if (root / ".agentloom" / "local.db").is_file() and not before.get("AGENTLOOM_SESSION_URL"):
+        print("New work sessions go to the server; earlier ones stay on this computer, in .agentloom/local.db. To see where the "
+              "last\none stopped, run agentloom-session resume with AGENTLOOM_SESSION_URL set to nothing, and write that down in "
+              "the\nfirst checkpoint on the server.")
     if not manifest(root).get("team"):
         print("To share knowledge with the team as well: agentloom kg join --owner %s --service-url %s" % (
             got.get("team", "<team>"), got["mcp_url"]))
@@ -171,11 +187,13 @@ def finish(root: Path, server: str, enroll_id: str, code: str) -> None:
 
 
 def start(root: Path, server: str, member: str, device: str) -> None:
+    keep_out_of_git(root)
     begun = call(server, "device/enroll_start", {"agent_id": member, "device": device})
     print(begun.get("message") or "A code is on its way to your email address.")
     print("The code works for %s minutes." % begun.get("expires_minutes", 15))
+    # also with a prompt: whoever cannot answer it can still finish with --code
+    write_private(pending_file(root), json.dumps({"server": server, "device": device, "enroll_id": begun["enroll_id"]}))
     if not sys.stdin.isatty():
-        write_private(pending_file(root), json.dumps({"server": server, "device": device, "enroll_id": begun["enroll_id"]}))
         print("Ask the person for the 8-digit code in that email, then run:")
         print("  python3 scripts/enroll_device.py --device %s --code <8 digits>" % device)
         return
@@ -184,6 +202,7 @@ def start(root: Path, server: str, member: str, device: str) -> None:
             return finish(root, server, begun["enroll_id"], input("The 8-digit code: "))
         except Stop as exc:
             if "left" not in str(exc):  # used up or expired: another try cannot help
+                pending_file(root).unlink(missing_ok=True)
                 raise
             print(exc)
 
@@ -202,7 +221,6 @@ def finish_pending(root: Path, device: str, code: str) -> None:
         if "expired" in str(exc):
             path.unlink(missing_ok=True)
         raise
-    path.unlink(missing_ok=True)
 
 
 def main(argv: Optional[list] = None, root: Path = ROOT) -> int:
@@ -217,9 +235,9 @@ def main(argv: Optional[list] = None, root: Path = ROOT) -> int:
     a = p.parse_args(argv)
     if a.code and not a.device:
         p.error("--code goes with --device")
+    device = (a.device or "").strip().lower()
     try:
         if a.device:
-            device = a.device.strip().lower()
             if a.code:
                 finish_pending(root, device, a.code)
             else:
@@ -242,7 +260,9 @@ def main(argv: Optional[list] = None, root: Path = ROOT) -> int:
         print("error: %s" % exc, file=sys.stderr)
         return 1
     except (KeyboardInterrupt, EOFError):
-        print("\nstopped; nothing was changed", file=sys.stderr)
+        print("\nstopped; this computer is not registered yet." + (
+            " With the emailed code: --device %s --code <8 digits>" % device if a.device and pending_file(root).is_file() else ""),
+            file=sys.stderr)
         return 1
 
 

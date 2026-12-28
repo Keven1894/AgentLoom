@@ -70,6 +70,16 @@ def test_only_an_instance_in_a_team_gets_the_script(tmp_path, member):
     assert (solo / SCRIPT).is_file() and not lifecycle.upgrade(solo, check=True).stale
 
 
+def test_a_partner_from_before_gets_the_script_its_new_instructions_name(member):
+    manifest = load_manifest(member)
+    del manifest["managed_files"][SCRIPT]
+    lifecycle.write_manifest(member, manifest)
+    (member / SCRIPT).rename(member / "moved-away.py")  # as AgentLoom 3.11 left it
+    assert SCRIPT in (member / "docs/setup-check.md").read_text()
+    lifecycle.upgrade(member)
+    assert (member / SCRIPT).is_file() and SCRIPT in load_manifest(member)["managed_files"]
+
+
 def test_join_leaves_an_own_script_of_that_name_alone(tmp_path):
     root = tmp_path / "solo"
     lifecycle.init(root, name="solo", layer0="none", verify=False)
@@ -111,6 +121,28 @@ def test_a_person_types_the_code_and_may_mistype_it(member, server, monkeypatch,
     assert not server.pending_file(member).exists()
 
 
+def test_an_interrupted_prompt_can_be_finished_later(member, server, monkeypatch, capsys):
+    """An editor's assistant may run this in a real terminal, where nobody can answer it."""
+    monkeypatch.setattr("sys.stdin", type("Tty", (), {"isatty": lambda self: True})())
+
+    def nobody(prompt):
+        raise KeyboardInterrupt
+    monkeypatch.setattr("builtins.input", nobody)
+    assert server.main(["--device", "laptop"], root=member) == 1
+    assert "--device laptop --code" in capsys.readouterr().err
+    assert server.main(["--device", "laptop", "--code", "12345678"], root=member) == 0
+    assert "als_MCP_SECRET" in (member / ".env").read_text() and not (member / ".env.enroll-pending").exists()
+
+
+def test_earlier_local_sessions_are_not_silently_out_of_sight(member, server, monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", type("Pipe", (), {"isatty": lambda self: False})())
+    (member / ".agentloom/local.db").write_bytes(b"")
+    for _ in range(2):
+        server.main(["--device", "laptop"], root=member)
+        assert server.main(["--device", "laptop", "--code", "12345678"], root=member) == 0
+    assert capsys.readouterr().out.count("earlier ones stay on this computer") == 1  # not again at the renewal
+
+
 def test_list_and_revoke_use_this_computers_token(member, server, capsys):
     assert server.main(["--list"], member) == 1
     assert "not registered yet" in capsys.readouterr().err
@@ -129,6 +161,32 @@ def test_a_wrong_member_or_an_open_address_is_refused_before_anything_is_sent(me
     assert server.calls == []
 
 
+def test_the_address_and_the_token_come_from_the_same_place(member, server, monkeypatch):
+    (member / ".env").write_text("AGENTLOOM_MCP_URL=https://a.example.org/mcp\nAGENTLOOM_MCP_TOKEN=for-a\n")
+    monkeypatch.setenv("AGENTLOOM_MCP_URL", "https://b.example.org/mcp")
+    monkeypatch.setenv("AGENTLOOM_MCP_TOKEN", "for-b")
+    assert server.main(["--list"], root=member) == 0
+    assert (server.calls[-1][0], server.calls[-1][3]) == ("https://b.example.org/mcp", "for-b")
+    monkeypatch.delenv("AGENTLOOM_MCP_URL")
+    monkeypatch.delenv("AGENTLOOM_MCP_TOKEN")
+    assert server.main(["--list"], root=member) == 0
+    assert (server.calls[-1][0], server.calls[-1][3]) == ("https://a.example.org/mcp", "for-a")
+
+
+def test_a_tracked_env_file_never_gets_a_token(member, server, capsys):
+    """.gitignore does nothing for a file git has already: the next commit would publish the access."""
+    git = lambda *a: subprocess.run(["git", "-C", str(member), "-c", "user.name=t", "-c", "user.email=t@example.com", *a],  # noqa: E731
+                                    check=True, capture_output=True)
+    git("init", "-q")
+    (member / ".env").write_text("AGENTLOOM_AGENT_ID=ana\n")
+    git("add", "-f", ".env")
+    git("commit", "-qm", "with .env")
+    assert server.main(["--device", "laptop"], root=member) == 1
+    assert "git rm --cached .env" in capsys.readouterr().err and not server.calls
+    git("rm", "-q", "--cached", ".env")
+    assert server.main(["--device", "laptop"], root=member) in (0, 1) and server.calls  # asked now
+
+
 def test_env_is_kept_out_of_git(tmp_path, member, server):
     subprocess.run(["git", "init", "-q", str(member)], check=True)
     server.keep_out_of_git(member)  # init already ignores it
@@ -136,7 +194,7 @@ def test_env_is_kept_out_of_git(tmp_path, member, server):
     assert before.splitlines().count(".env") == 1 and ".env.enroll-pending" in before
     (member / ".gitignore").write_text("build", encoding="utf-8")
     server.keep_out_of_git(member)
-    assert (member / ".gitignore").read_text(encoding="utf-8") == "build\n.env\n"
+    assert (member / ".gitignore").read_text(encoding="utf-8") == "build\n.env\n.env.enroll-pending\n"
 
 
 @pytest.mark.parametrize("status,body,said", [

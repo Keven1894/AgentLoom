@@ -71,8 +71,9 @@ emails the person a code and writes this computer's own access to `.env`), and r
 agentloom-session checkpoint --next "the single most useful next action"
 ```
 
-Write `--next` as an instruction to a competent stranger. When a stream of work is
-finished rather than paused, `agentloom-session park`.
+Write `--next` as an instruction to a competent stranger. If you resumed with `--lane`,
+pass the same `--lane` here. When a stream of work is finished rather than paused,
+`agentloom-session park`.
 
 ---
 

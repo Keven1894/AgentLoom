@@ -230,6 +230,8 @@ def describe(root: Path, manifest: Optional[dict[str, Any]], how: str) -> str:
         f"manifest      : {root / MANIFEST_RELPATH if manifest else 'none (canonical names assumed)'}",
         f"graphs        : {kg_dir}",
     ]
+    if manifest:
+        lines.insert(1, f"instance      : {manifest['instance']['id']}")
     for logical, fname in kg_files_for(manifest).items():
         if not fname:
             state = "absent (declared null)"

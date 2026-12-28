@@ -162,7 +162,9 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
     ``include_unmanaged`` adds template files the manifest does not list yet
     (``init``); an adopted instance only gets the files it already recorded, so
     ``upgrade`` never pushes new framework files into a repository that did not
-    ask for them. ``add`` names the ones it asked for (``upgrade --add``).
+    ask for them. ``add`` names the ones it asked for (``upgrade --add``). An
+    instance in a team also gets the enrollment script: its instructions, and the
+    hints of ``doctor`` and ``kg sync``, tell people to run it.
     """
     recorded = set((manifest.get("managed_files") or {}).keys()) | add
     want = lambda path: include_unmanaged or path in recorded  # noqa: E731
@@ -177,7 +179,7 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
                             "agentloom:check-setup"))
     if want(SETUP_CHECK_DOC):
         out.append(Expected(SETUP_CHECK_DOC, _template("docs/setup-check.md", manifest), "agentloom:setup-check"))
-    if ENROLL_SCRIPT in recorded or (include_unmanaged and manifest.get("team")):
+    if ENROLL_SCRIPT in recorded or (manifest.get("team") and (include_unmanaged or recorded)):
         out.append(Expected(ENROLL_SCRIPT, (TEMPLATES / "scripts" / "enroll_device.py").read_text(encoding="utf-8"),
                             "agentloom:enroll-device"))
     skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")

@@ -6,7 +6,7 @@ cadences.
 
 ## Unreleased
 
-## 3.12.0 — 2026-12-27
+## 3.12.0 — 2026-12-28
 
 AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 
@@ -17,12 +17,13 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 - The bootstrap of an instance in a team tells the agent to run `agentloom-team check` at the start of a session, and says
   who can read what the instance publishes: on a server with sharing labels nobody, until its person shares an item. The
   old text said that the owner reads everything, which is true only without labels.
+- `agentloom show` prints the instance's id, which is also the person's member id on a team server.
 
 ### Added
 - **`scripts/enroll_device.py`**, written by `agentloom init --team-of` and `agentloom kg join`: registers this computer with
   a team server. A code is emailed to the person; the tokens go straight into `.env` and are never printed. `--list` and
   `--revoke NAME` show and stop computers. Standard library only, so it works before `.venv` exists. An existing partner gets
-  it by running `agentloom kg join` again with the same owner and address.
+  it with `agentloom upgrade`. It writes nothing while git tracks `.env`: the next commit would publish the access.
 - **Manual: [Working as a Team](docs/manual/08-working-as-a-team.md) and
   [Run a Team Server](docs/manual/09-run-a-team-server.md)**, and what AgentLoom gives you, on the first page of the manual and
   on the landing page.

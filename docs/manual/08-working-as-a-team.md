@@ -38,7 +38,7 @@ python3 -m venv .venv                       # Windows: py -3 -m venv .venv, and 
 .venv/bin/agentloom init . --name ana --team-of acme --service-url https://team.example.com
 ```
 
-`ana` is your member id, `acme` the team's id. Your instance's id and your member id must be the same.
+`ana` is your member id, `acme` the team's id. Your agent's id and your member id must be the same.
 
 Register this computer. A code goes to your email; type it in:
 
@@ -54,8 +54,11 @@ git init -b main && git add -A && git commit -m "My agent"
 git remote add origin <address of your empty private repository> && git push -u origin main
 ```
 
-**You already have an AgentLoom agent?** Install the current release in its `.venv`, then
-`agentloom kg join --owner acme --service-url https://team.example.com` and register the computer as above.
+**You already have an AgentLoom agent?** It keeps its id: `agentloom show` prints it, and the administrator adds you under
+that id. Install the current release in its `.venv`, run `agentloom upgrade`, then
+`agentloom kg join --owner acme --service-url https://team.example.com`, and register the computer as above. Its earlier work
+sessions stay on your computer and are not sent to the server. So look where you stopped (`agentloom-session resume`)
+before you register, and write that into the first checkpoint afterwards.
 
 **A coding assistant can do all of this for you.** It cannot read your email: when it runs the registration, it stops and
 asks you for the code.
@@ -113,9 +116,13 @@ Nothing in this lane yet, but you have worked in this repository before. Most re
   lane:    dev/ana-laptop  (updated 2026-12-27T16:20)
   next:    Send the revised price list to Ben
 To continue it here:  agentloom-session resume --lane dev/ana-laptop
+                      and pass --lane dev/ana-laptop to the later commands too
+To start fresh:       work as usual; the next checkpoint opens this lane
 ```
 
-For work that always moves between computers, use one named lane on both: `--lane price-list`. More about lanes:
+Without `--lane`, a checkpoint always goes to the lane of the computer you are on. Back at the first computer, `resume` says
+when there is newer work on the other one. For work that always moves between computers, use one named lane on both:
+`--lane price-list`. More about lanes:
 [Module 4](04-memory-and-retrieval.md#1-daily-layer-0-workflows-cross-machine-cross-ide-continuity).
 
 ---
