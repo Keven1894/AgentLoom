@@ -86,14 +86,15 @@ Open `https://team.example.com` on your phone and sign in with your own address.
 
 ```bash
 agentloom-team-server member add ben --name "Ben Example" --email ben@example.com
+agentloom-team-server member invite ana           # prints what to send to somebody who is in team.toml already
 agentloom-team-server member list                 # and which computers each one has registered
 agentloom-team-server member revoke ben laptop    # stop one computer; without a name: all of them, and the web page
 agentloom-team-server member remove ben           # Ben has left
 ```
 
-`member add` prints what to send to the new person. They register their own computers with a code from their email; you
-never handle anybody's access. Removing someone ends their access at once and deletes their published knowledge and shares.
-Their messages stay in their colleagues' conversations.
+`member add` prints what to send to the new person, and so does `member invite`. They register their own computers with a code
+from their email; you never handle anybody's access. Removing someone ends their access at once and deletes their published
+knowledge and shares. Their messages stay in their colleagues' conversations.
 
 **Never give a used id to another person.** Old messages and work sessions belong to the id. `member add` refuses an id
 under which the server still has anything, unless you say `--same-person`.
