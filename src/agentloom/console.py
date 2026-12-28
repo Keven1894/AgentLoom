@@ -13,11 +13,13 @@ def use_utf8() -> None:
     """Read and write UTF-8 through pipes, and have the programs that this one starts do the same.
 
     On Windows a pipe has the encoding of the country (cp1252, cp936), and agents read our output through pipes, in
-    UTF-8: a single character outside that encoding ended the program. An encoding that somebody asked for stays.
+    UTF-8: a single character outside that encoding ended the program. A terminal keeps its own encoding, and so does
+    what somebody asked for.
     """
     if os.environ.get("PYTHONIOENCODING"):
         return
     for stream in (sys.stdin, sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower() != "utf-8":
+        if hasattr(stream, "reconfigure") and not stream.isatty():
             stream.reconfigure(encoding="utf-8", errors=stream.errors)
-    os.environ["PYTHONIOENCODING"] = "utf-8"
+            if stream is sys.stdout:
+                os.environ["PYTHONIOENCODING"] = "utf-8"

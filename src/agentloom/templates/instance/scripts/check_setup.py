@@ -233,7 +233,7 @@ def run(root: Path) -> tuple:
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):  # on Windows a pipe has another encoding, and an assistant reads UTF-8
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding=stream.encoding if stream.isatty() else "utf-8", errors="replace")
     root = Path(__file__).resolve().parent.parent
     name, results, ok = run(root)
     print("=== AgentLoom setup check: %s ===" % name)

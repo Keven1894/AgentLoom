@@ -173,7 +173,7 @@ the disk is nearly full, or `team.toml` cannot be read. Each problem at most onc
 | `domain ... has no DNS record` | Create the A record and wait until `dig +short team.example.com` shows the machine's address |
 | `https does not work: there is no certificate for it yet` | Open ports 80 and 443 in the provider's firewall, then run `install` again: it asks for the certificate at once. `journalctl -u caddy -n 50` names the reason |
 | `mail: no password`, or `test-mail` says that the password was refused | `set-secret EMAIL_APP_PASSWORD`, `install`, `test-mail`. Gmail wants an app password, not the one you sign in with |
-| `test-mail` gives up after a while (`TimeoutError`) | The provider blocks outgoing mail: section 1 |
+| `test-mail` says that nothing answers at the mail server | The machine's provider blocks outgoing mail: section 1 |
 | `test-mail` works, but nobody receives codes | Look in the spam folder; compare the addresses in `team.toml` |
 | A service `does not answer` | `journalctl -u agentloom-team-mcp -n 50` (also `-session`, `-web`) |
 | `database: does not answer` | `systemctl status mysql`, `journalctl -u mysql -n 50`; look at `df -h` too |

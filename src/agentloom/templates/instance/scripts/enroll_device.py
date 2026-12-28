@@ -255,7 +255,7 @@ def finish_pending(root: Path, device: str, code: str) -> None:
 def main(argv: Optional[list] = None, root: Path = ROOT) -> int:
     for stream in (sys.stdout, sys.stderr):  # on Windows a pipe has another encoding, and an assistant reads UTF-8
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding=stream.encoding if stream.isatty() else "utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     what = p.add_mutually_exclusive_group(required=True)
     what.add_argument("--device", help="a short name for this computer, such as work-laptop")

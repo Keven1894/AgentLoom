@@ -1,10 +1,21 @@
 """Our programs talk UTF-8 through pipes, also where the system's own encoding is another one (Windows)."""
 
+import io
 import os
 import subprocess
 import sys
 
-from agentloom import lifecycle
+from agentloom import console, lifecycle
+
+
+def test_a_terminal_keeps_its_encoding(monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "")
+    monkeypatch.setattr(sys, "stdin", None)  # a service has none
+    for name in ("stdout", "stderr"):
+        monkeypatch.setattr(sys, name, io.TextIOWrapper(io.BytesIO(), encoding="gb18030"))
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True, raising=False)
+    console.use_utf8()
+    assert (sys.stdout.encoding, sys.stderr.encoding, os.environ["PYTHONIOENCODING"]) == ("gb18030", "utf-8", "")
 
 
 def test_programs_work_where_pipes_have_another_encoding(tmp_path):
