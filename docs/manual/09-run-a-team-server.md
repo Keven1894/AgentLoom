@@ -172,7 +172,7 @@ the disk is nearly full, or `team.toml` cannot be read. Each problem at most onc
 | A service `does not answer` | `journalctl -u agentloom-team-mcp -n 50` (also `-session`, `-web`) |
 | `database: does not answer` | `systemctl status mysql`, `journalctl -u mysql -n 50`; look at `df -h` too |
 | `settings: team.toml or a secret changed` | Run `install` |
-| `settings:` with a line of `team.toml` | Correct that line, then run `install`. Until then the server goes on with the last settings that could be read |
+| `settings:` with a line of `team.toml` | Correct that line, then run `install`. Until then the server goes on with the settings it has, but its services do not start again after a restart |
 | `database: a restore broke off` | The services stay stopped until `restore FILE --yes --discard-present` has succeeded. The message of the broken restore names the file with the last whole state |
 | `backup copy: only on this machine` | Section 4 |
 
