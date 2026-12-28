@@ -42,7 +42,8 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 ### Fixed
 - **Windows: all commands read and write UTF-8 through pipes.** They used the encoding of the country, and assistants run them
   through pipes: one character outside it ended `agentloom doctor`, `agentloom kg search` or `propose_node` with an error, and
-  other text arrived garbled. Commands that the framework prints say `py -3` there, not `python3`.
+  other text arrived garbled. A terminal keeps its encoding and shows `?` for what it does not have. Commands that the
+  framework prints say `py -3` there, not `python3`.
 - **`agentloom doctor` asks a session service whether it works** with this computer's access, and names the reason when it does
   not. Every computer in a team got four warnings that nothing had been verified, at every start of a session.
 - **`agentloom init` puts `.venv/` in `.gitignore`**, and so does `agentloom kg join` for an older instance. Without it the

@@ -12,10 +12,12 @@ def test_a_terminal_keeps_its_encoding(monkeypatch):
     monkeypatch.setenv("PYTHONIOENCODING", "")
     monkeypatch.setattr(sys, "stdin", None)  # a service has none
     for name in ("stdout", "stderr"):
-        monkeypatch.setattr(sys, name, io.TextIOWrapper(io.BytesIO(), encoding="gb18030"))
+        monkeypatch.setattr(sys, name, io.TextIOWrapper(io.BytesIO(), encoding="cp1252"))
     monkeypatch.setattr(sys.stdout, "isatty", lambda: True, raising=False)
     console.use_utf8()
-    assert (sys.stdout.encoding, sys.stderr.encoding, os.environ["PYTHONIOENCODING"]) == ("gb18030", "utf-8", "")
+    assert (sys.stdout.encoding, sys.stderr.encoding, os.environ["PYTHONIOENCODING"]) == ("cp1252", "utf-8", "")
+    print("ä →", end="", flush=True)
+    assert sys.stdout.buffer.getvalue() == b"\xe4 ?"
 
 
 def test_programs_work_where_pipes_have_another_encoding(tmp_path):

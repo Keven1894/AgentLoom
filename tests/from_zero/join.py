@@ -74,9 +74,13 @@ def team_server(folder: Path, box: list):
         tokens, MemoryAuditSink(), guarded_agents=everyone, device_lane_agents=everyone, private_sessions=True), port=0)}
 
     class Front(BaseHTTPRequestHandler):
+        away = False
+
         def do_POST(self):  # noqa: N802
             name = self.path.split("/")[1]
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.away:
+                return self.send_error(502)  # what Caddy answers while the services behind it are stopped
             inner = http.client.HTTPConnection("127.0.0.1", parts[name].server_address[1], timeout=60)
             inner.request("POST", self.path.removeprefix("/session"), body, {
                 k: v for k, v in self.headers.items() if k.lower() in ("authorization", "content-type", "accept")})
@@ -91,21 +95,12 @@ def team_server(folder: Path, box: list):
         def log_message(self, *a):
             pass
 
-    fronts = [ThreadingHTTPServer(("127.0.0.1", 0), Front)]
-    where = fronts[0].server_address
-
-    def reachable(yes: bool) -> None:
-        if yes:
-            fronts.append(ThreadingHTTPServer(where, Front))
-            threading.Thread(target=fronts[-1].serve_forever, daemon=True).start()
-        else:
-            fronts[-1].shutdown()
-            fronts[-1].server_close()
-
-    for server in (*parts.values(), fronts[0]):
+    front = ThreadingHTTPServer(("127.0.0.1", 0), Front)
+    for server in (*parts.values(), front):
         threading.Thread(target=server.serve_forever, daemon=True).start()
-    TeamConfig.url = property(lambda self: "http://%s:%s" % where)
-    return "http://%s:%s" % where, reachable
+    url = "http://%s:%s" % front.server_address
+    TeamConfig.url = property(lambda self: url)
+    return url, lambda yes: setattr(Front, "away", not yes)
 
 
 class Computer:
