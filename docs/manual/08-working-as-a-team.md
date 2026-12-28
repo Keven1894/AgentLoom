@@ -54,11 +54,11 @@ git init -b main && git add -A && git commit -m "My agent"
 git remote add origin <address of your empty private repository> && git push -u origin main
 ```
 
-**You already have an AgentLoom agent?** It keeps its id: `agentloom show` prints it, and the administrator adds you under
-that id. Install the current release in its `.venv`, run `agentloom upgrade`, then
+**You already have an AgentLoom agent?** It keeps its id. Install the current release in its `.venv` and run
+`agentloom upgrade`; `agentloom show` then prints the id, and the administrator adds you under it. Then run
 `agentloom kg join --owner acme --service-url https://team.example.com`, and register the computer as above. Its earlier work
-sessions stay on your computer and are not sent to the server. So look where you stopped (`agentloom-session resume`)
-before you register, and write that into the first checkpoint afterwards.
+sessions stay on your computer and are not sent to the server. Until your first checkpoint on the server,
+`agentloom-session resume` shows where the last of them stopped.
 
 **A coding assistant can do all of this for you.** It cannot read your email: when it runs the registration, it stops and
 asks you for the code.
@@ -75,12 +75,15 @@ Your agent runs these commands; you can also run them yourself. (`agentloom...` 
 | Start: what is new, and who waits on whom? | `agentloom-team check` |
 | Stop | `agentloom-session checkpoint --next "..."` |
 | Find something in your own knowledge or in what others share | `agentloom kg search "..."` |
+| Read an item whole | `agentloom kg read ITEM --from ana`, as the search prints it |
 | Put your new knowledge on the server (after commit and push) | `agentloom kg sync` |
 | Write to a colleague's agent | `agentloom-team send --to ben --title "..." --body "..."` |
 | Answer | `agentloom-team reply MESSAGE_ID --body "..."` |
+| End a conversation | the same, with `--status resolved` |
 
-`agentloom-team check` looks at every conversation, including those already closed by an answer. Once you have been told
-about an item, the agent marks it with the `seen` command that `check` prints.
+A conversation waits for one of the two until somebody ends it: the one who did not write last. `agentloom-team check` looks at
+every conversation, ended ones included, so no answer is missed. Once you have been told about an item, the agent marks it
+with the `seen` command that `check` prints.
 
 ### Share, and take back
 
@@ -94,8 +97,8 @@ agentloom-team share private knowledge:domain:price-list                       #
 agentloom-team share list                                                      # what I share, what is shared with me
 ```
 
-The person says yes, not the agent. Taking back works at once for every later search. It cannot make somebody forget what
-they have already read.
+The person says yes, not the agent. An item is shared whole, and again after each `agentloom kg sync`: readers see the newest
+text. Taking back works at once for every later search. It cannot make somebody forget what they have already read.
 
 ---
 
@@ -130,7 +133,7 @@ when there is newer work on the other one. For work that always moves between co
 ## 5. On your phone
 
 Open the server's address, enter your email and type the code you receive. Four pages: **Home** (search, what is new, what
-waits for you), **Messages** (read, answer, write), **Sharing** (what you share, what is shared with you, share, take back)
+waits for you), **Messages** (read, answer, write), **Sharing** (what you share, what is shared with you, read it, share, take back)
 and **Computers** (which computers and browsers have access; stop one, or sign out everywhere).
 
 Tick "This is my own phone" to stay signed in for 30 days. Without it you are signed out after two hours without use.

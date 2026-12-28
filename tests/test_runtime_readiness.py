@@ -1,7 +1,8 @@
-"""Check Runtime readiness without creating a store or contacting a service."""
+"""Check Runtime readiness without creating a store; a service is contacted by ``doctor`` only."""
 
 import os
 import sqlite3
+import threading
 
 import pytest
 
@@ -60,8 +61,41 @@ def test_framework_reports_features_separately_from_version_or_service_readiness
     assert checks["guarded checkpoints"][0] == "ok"
     assert "MySQL" in checks["explicit archives"][1]
     assert "pending" in checks["catalog releases"][1]
-    remote = dict(backend="remote", groups={}, features=features)
-    assert all(status == "warn" for _, status, _ in lifecycle._runtime_feature_checks(remote))
+    mysql = dict(backend="mysql", groups={}, features=features)
+    assert all(status == "warn" for _, status, _ in lifecycle._runtime_feature_checks(mysql))
+
+
+@pytest.fixture
+def service(local_settings):
+    """The Runtime's own session service on a local port."""
+    from agentloom_runtime.db import migrate
+    from agentloom_runtime.session.service import SessionService, serve
+    from agentloom_runtime.session.tokens import MemoryAuditSink, MemoryTokenStore
+
+    migrate.apply_migrations("session")
+    tokens = MemoryTokenStore()
+    server = serve(SessionService(tokens, MemoryAuditSink(), guarded_agents=frozenset({"ana"})), "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}", tokens.issue("ana")[0]
+    server.shutdown()
+    server.server_close()
+
+
+def test_doctor_asks_a_session_service_whether_it_works(tmp_path, service, monkeypatch):
+    url, token = service
+    monkeypatch.setenv("AGENTLOOM_AGENT_ID", "ana")
+
+    def checks(access, offline=False):
+        monkeypatch.setenv("AGENTLOOM_SESSION_URL", url)
+        monkeypatch.setenv("AGENTLOOM_SESSION_TOKEN", access)
+        return lifecycle._session_checks(tmp_path, {"backend": "remote", "groups": {}, "features": {}}, offline=offline)
+
+    assert checks(token) == [("session store", "ok", f"{url} takes this computer's checkpoints")]
+    (name, state, detail), = checks("als_WRONG_TOKEN")
+    assert (name, state) == ("session store", "fail") and url in detail and "als_WRONG_TOKEN" not in detail
+    assert checks(token, offline=True)[0][1] == "info"
+    url = "http://127.0.0.1:9"
+    assert "unreachable" in checks(token)[0][2]
 
 
 def test_upgrade_does_not_apply_migrations_on_a_shared_target(tmp_path, monkeypatch):

@@ -25,8 +25,11 @@ installed Runtime capabilities separately from the session and release schemas:
 
 - For **SQLite**, it reads an existing migration ledger in read-only mode
   without creating a missing database or migration table.
-- For a **shared database** (MySQL) or **remote session service**, it reports
-  that the target still needs verification by the deployment operator.
+- For a **shared database** (MySQL), it reports that the target still needs
+  verification by the deployment operator.
+- For a **session service**, `agentloom doctor` asks it whether it takes this
+  computer's checkpoints, and names the reason when it does not. With
+  `--offline` it does not ask, and says so.
 - `agentloom upgrade` applies pending `session` migrations automatically only
   for a local SQLite store. Apply `events`, `owner`, `business`, and any
   shared-store migrations explicitly after inspection.

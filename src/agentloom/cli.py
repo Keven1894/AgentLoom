@@ -52,7 +52,10 @@
         uncommitted or unpushed work and for a clone behind the last sync (exit 3).
 
     agentloom kg search "<query>" [--top-k N] [--json]
-        This instance's knowledge plus what the owner shared with it; each hit names its instance.
+        This instance's knowledge plus what others shared with it; each hit names its instance.
+
+    agentloom kg read ITEM [--from MEMBER] [--kind kg_node|plan_doc] [--json]
+        One item with its whole text, from a service with sharing labels (agentloom-runtime 0.13 or later).
 
     agentloom ui [--root DIR] [--port 8760] [--no-browser]
         The workbench: a local, read-only page for the instance (overview, knowledge
@@ -71,6 +74,7 @@ import argparse
 import hashlib
 import json
 import re
+import shlex
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -397,6 +401,9 @@ def cmd_kg_sync(args: argparse.Namespace) -> int:
     try:
         out = team.sync(root, manifest, dry_run=args.dry_run, force=args.force, allow_empty=args.allow_empty)
     except team.TeamError as exc:
+        if exc.code == "nothing":  # not a failure: a new instance has not learned anything yet
+            print(f"[agentloom kg sync] nothing to publish: {exc.message}")
+            return 0
         print(f"[agentloom kg sync] refused ({exc.code}): {exc.message}", file=sys.stderr)
         return 3 if exc.code in ("stale", "dirty", "unpushed") else 2
     s = out.summary
@@ -414,7 +421,7 @@ def cmd_kg_search(args: argparse.Namespace) -> int:
 
     root, manifest = _team_root(args)
     try:
-        reply = team.search(root, manifest, args.query, top_k=args.top_k)
+        reply = team.search(root, manifest, args.query, top_k=args.top_k, excerpt_chars=None if args.json else 600)
     except team.TeamError as exc:
         print(f"[agentloom kg search] {exc.code}: {exc.message}", file=sys.stderr)
         return 2
@@ -424,12 +431,32 @@ def cmd_kg_search(args: argparse.Namespace) -> int:
     results = reply.get("results") or []
     print(f"[agentloom kg search] {len(results)} result(s) ({reply.get('view', '?')} view)")
     for r in results:
-        score = r.get("score")
-        print(f"\n[{r.get('instance_id')}] {r.get('topic') or r.get('node_id')}"
-              + (f"  ({score:.2f})" if isinstance(score, (int, float)) else ""))
+        score, item, title = r.get("score"), r.get("node_id"), r.get("topic") or r.get("node_id")
+        print(f"\n[{r.get('instance_id')}] {title}" + (f"  ({score:.2f})" if isinstance(score, (int, float)) else "")
+              + (f"  {item}" if item and item != title else ""))
         excerpt = " ".join(str(r.get("excerpt") or "").split())
         if excerpt:
-            print(f"  {excerpt[:400]}")
+            print(f"  {excerpt[:600]}")
+        if r.get("whole") is False:  # a service without ``kg/read`` does not say
+            print(f"  All of it: agentloom kg read {shlex.quote(str(item))} --from {r.get('instance_id')}"
+                  + (f" --kind {r['kind']}" if r.get("kind", "kg_node") != "kg_node" else ""))
+    return 0
+
+
+def cmd_kg_read(args: argparse.Namespace) -> int:
+    from agentloom import team
+
+    root, manifest = _team_root(args)
+    try:
+        reply = team.read(root, manifest, args.item, member=args.member, kind=args.kind)
+    except team.TeamError as exc:
+        print(f"[agentloom kg read] {exc.code}: {exc.message}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(reply, indent=2, ensure_ascii=False))
+        return 0
+    print(f"[{reply['instance_id']}] {reply.get('topic') or reply['item_id']}  {reply['item_id']}  "
+          f"({', '.join(reply.get('audience') or [])})\n\n{reply['text']}")
     return 0
 
 
@@ -586,6 +613,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_search.add_argument("--json", action="store_true", help="print the service's reply as JSON")
     p_search.add_argument("--root", help="instance root (default: as the tools resolve it)")
     p_search.set_defaults(func=cmd_kg_search)
+    p_read = kg_sub.add_parser("read", help="print one item whole: your own, or one that is shared with you")
+    p_read.add_argument("item", help="its id, as `agentloom kg search` and `agentloom-team share list` print it")
+    p_read.add_argument("--from", dest="member", metavar="MEMBER", help="whose it is, when several people share one id with you")
+    p_read.add_argument("--kind", choices=["kg_node", "plan_doc"], help="plan_doc for a plan document (default: kg_node)")
+    p_read.add_argument("--json", action="store_true", help="print the service's reply as JSON")
+    p_read.add_argument("--root", help="instance root (default: as the tools resolve it)")
+    p_read.set_defaults(func=cmd_kg_read)
     p_join = kg_sub.add_parser("join", help="make an existing instance a partner in a team")
     p_join.add_argument("--owner", required=True, help="instance id of the owner that runs the service")
     p_join.add_argument("--service-url", help="the owner's MCP endpoint")

@@ -336,6 +336,79 @@ def test_a_token_without_the_sync_scope_is_named(world, capsys):
     assert code == 0
 
 
+@needs_team_runtime
+def test_a_new_instance_with_nothing_of_its_own_is_not_a_failure(world, capsys):
+    root = world["root"]
+    graph = root / "agents" / "knowledge-graphs" / "domain-skills-graph.json"
+    data = json.loads(graph.read_text(encoding="utf-8"))
+    graph.write_text(json.dumps({**data, "skills": [s for s in data["skills"] if s["id"].endswith(":root")]}), encoding="utf-8")
+    _commit_push(root, "nothing left")
+    code, out = _run(capsys, "kg", "sync", "--root", str(root))
+    assert code == 0 and "nothing to publish" in out and "refused" not in out
+    sync_rows = [c for c in team.doctor_checks(root, load_manifest(root)) if c[0] == "team sync"]
+    assert sync_rows == [("team sync", "info", "nothing of its own to publish yet")]
+
+
+@pytest.fixture
+def colleague(world):
+    """The same store behind a service with per-item sharing; Bob shares a page in two parts with Alice."""
+    from agentloom_runtime.db import connect
+    from agentloom_runtime.kg.spaces import Spaces
+    from agentloom_runtime.service import ServicePolicy, ToolService
+    from agentloom_runtime.service.mcp_http import serve
+    from agentloom_runtime.service.team_tools import team_tools
+
+    settings = runtime_team.TeamSettings(owner_instance="acme", embedding_model=runtime_team.KEYWORDS)
+    spaces = Spaces(connect, team=lambda: ("acme", "alice", "bob"))
+    item = {"source_file": "g.json", "node_id": "knowledge:domain:handbook", "node_type": "concept", "topic": "Repair handbook"}
+    conn = connect()
+    runtime_team.sync_instance(conn, "bob", [
+        {**item, "chunk_id": "h", "content": "Concept: Repair handbook\n\nStep by step."},
+        {**item, "chunk_id": "h#0001", "content": "Concept: Repair handbook\n\nThe spare key hangs behind the blue cabinet."},
+    ], settings=settings, commit_sha="b" * 40)
+    conn.close()
+    spaces.assign("bob", ["knowledge:domain:handbook"], "person:alice", confirm=True)
+    tools = team_tools(settings, connect=connect, token_store=world["store"], audience=AUD, spaces=spaces)
+    server = serve(ToolService(tools, ServicePolicy(mode="enforce", audience=AUD), world["store"]), "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    (world["root"] / ".env").write_text(f"{team.TOKEN_ENV}={world['token']}\n"
+                                        f"{team.URL_ENV}=http://127.0.0.1:{server.server_address[1]}\n", encoding="utf-8")
+    yield world
+    server.shutdown()
+
+
+@needs_team_runtime
+def test_what_a_colleague_shares_is_found_and_read_whole(colleague, capsys):
+    root = str(colleague["root"])
+    code, out = _run(capsys, "kg", "search", "where is the spare key", "--root", root)
+    assert code == 0 and "[bob] Repair handbook" in out and "blue cabinet" in out
+    command = "kg read knowledge:domain:handbook --from bob"
+    assert f"agentloom {command}" in out
+    code, out = _run(capsys, *command.split(), "--root", root)
+    assert code == 0 and out.startswith("[bob] Repair handbook  knowledge:domain:handbook  (person:alice)\n\n")
+    assert out.endswith("Step by step.\n\nThe spare key hangs behind the blue cabinet.\n")
+    assert json.loads(_run(capsys, *command.split(), "--json", "--root", root)[1])["text"].startswith("Step")
+    code, out = _run(capsys, "kg", "read", "knowledge:domain:salaries", "--root", root)
+    assert code == 2 and "not_found" in out
+    code, out = _run(capsys, *command.split(), "--kind", "plan_doc", "--root", root)
+    assert code == 2 and "not_found" in out, "the kind is part of the question"
+
+
+def test_the_rest_of_a_plan_document_is_asked_for_as_one(tmp_path, monkeypatch, capsys):
+    hit = {"instance_id": "bob", "node_id": "docs/plan/todo/summer hours.md", "kind": "plan_doc", "excerpt": "...", "whole": False}
+    monkeypatch.setattr(team, "search", lambda *a, **k: {"results": [hit, {**hit, "whole": True}, {"instance_id": "bob"}]})
+    lifecycle.init(tmp_path / "x", layer0="none", verify=False)
+    out = _run(capsys, "kg", "search", "hours", "--root", str(tmp_path / "x"))[1]
+    assert out.count("All of it:") == 1
+    assert "agentloom kg read 'docs/plan/todo/summer hours.md' --from bob --kind plan_doc" in out
+
+
+@needs_team_runtime
+def test_a_server_that_cannot_send_whole_items_is_named(world, capsys):
+    code, out = _run(capsys, "kg", "read", "skill:domain:tides", "--root", str(world["root"]))
+    assert code == 2 and "agentloom-runtime 0.13 or later, and sharing labels" in out and world["token"] not in out
+
+
 def test_an_instance_outside_a_team_has_no_team_checks(tmp_path):
     root = tmp_path / "solo"
     lifecycle.init(root, layer0="none", verify=False)

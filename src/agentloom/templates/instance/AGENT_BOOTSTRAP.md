@@ -51,8 +51,9 @@ emails the person a code and writes this computer's own access to `.env`), and r
 - **At the start of a session, after `resume`:** `agentloom-team check` prints new team
   messages in every thread. Tell the person first, then run the `seen` command it prints.
 - **Search before you answer a project fact:** `agentloom kg search "<question>"`. It
-  returns this instance's knowledge and what `{owner}` shared with it; each hit names the
-  instance it came from.
+  returns this instance's knowledge and what others shared with it; each hit names the
+  instance it came from. A hit is an excerpt: `agentloom kg read <item> --from <instance>`
+  prints all of it.
 - **Publish after `agents/` changes** (an accepted proposal, a new skill): commit, push,
   then `agentloom kg sync`. It refuses uncommitted or unpushed work, and a clone that is
   behind the last sync. Pull and sync again; `--force` is the person's decision, not yours.

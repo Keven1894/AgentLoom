@@ -27,12 +27,16 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 - **Manual: [Working as a Team](docs/manual/08-working-as-a-team.md) and
   [Run a Team Server](docs/manual/09-run-a-team-server.md)**, and what AgentLoom gives you, on the first page of the manual and
   on the landing page.
+- **`agentloom kg read ITEM [--from MEMBER]`** prints one item whole: the instance's own, or one that a colleague shares.
+  `agentloom kg search` prints excerpts; it now shows each item's title with its id, and the command that reads all of it.
 - `agentloom cite` knows the version DOIs of AgentLoom 3.11.1 and of agentloom-runtime 0.8.1 to 0.12.0.
 
 ### Fixed
+- **`agentloom doctor` asks a session service whether it works** with this computer's access, and names the reason when it does
+  not. Every computer in a team got four warnings that nothing had been verified, at every start of a session.
 - **`agentloom init` puts `.venv/` in `.gitignore`.** Without it the first `git add -A` committed the whole environment.
-- `agentloom kg sync` from an instance that has nothing of its own to publish yet says so, instead of `an empty set would
-  delete every row of this instance`.
+- `agentloom kg sync` from an instance that has nothing of its own to publish yet says so and succeeds, instead of `an empty set
+  would delete every row of this instance`. `agentloom doctor` does not ask for a sync then.
 - The quickstart installed v3.7.0. A test now compares the version in every install command of the docs with the package.
 - The manual's menu had no entry for four guides: a team of instances, revising knowledge-graph nodes, runtime readiness and
   workspace routing.

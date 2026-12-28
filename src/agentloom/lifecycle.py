@@ -579,18 +579,38 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     return report
 
 
+def _ask_runtime(root: Path, *args: str) -> Optional[dict[str, Any]]:
+    probe = _run_module(root, "agentloom.runtime_readiness", *args, capture=True)
+    try:
+        data = json.loads(probe.stdout) if probe.returncode == 0 else None
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _runtime_readiness(root: Path) -> dict[str, Any]:
     if not runtime_available():
         return {}
-    probe = _run_module(root, "agentloom.runtime_readiness", capture=True)
-    if probe.returncode == 0:
-        try:
-            data = json.loads(probe.stdout)
-            if isinstance(data, dict):
-                return data
-        except ValueError:
-            pass
-    return {"backend": "unknown", "features": {}, "groups": {}}
+    return _ask_runtime(root) or {"backend": "unknown", "features": {}, "groups": {}}
+
+
+def _session_checks(root: Path, readiness: dict[str, Any], *, offline: bool) -> list[tuple[str, str, str]]:
+    """The session store and what it can do. A session service is asked: only it knows whether it works."""
+    if not readiness:
+        return [("session store", "warn", "install agentloom[runtime] to use session memory")]
+    if readiness["backend"] != "remote":
+        ready = readiness["groups"].get("session") == "ready"
+        detail = "local session schema is ready" if ready else "session schema is pending or unverified"
+        return [("session store", "ok" if ready else "warn", detail), *_runtime_feature_checks(readiness)]
+    if offline:
+        return [("session store", "info", "a session service; not asked (--offline)")]
+    answer = _ask_runtime(root, "--service")
+    if answer is None:
+        return [("session store", "warn", "a session service; this Runtime cannot ask it whether it works")]
+    if answer["problem"]:
+        url, problem = answer["url"], answer["problem"]
+        return [("session store", "fail", problem if url in problem else f"{url}: {problem}")]
+    return [("session store", "ok", f"{answer['url']} takes this computer's checkpoints")]
 
 
 def _layer0_migrations(root: Path, *, check: bool) -> str:
@@ -639,13 +659,13 @@ def _runtime_feature_checks(readiness: dict[str, Any]) -> list[tuple[str, str, s
             if groups.get("session") == "ready":
                 state, detail = "ok", "local checkpoint schema and client are ready"
             else:
-                state, detail = "warn", "client supports guarded writes; verify the configured store or service"
+                state, detail = "warn", "client supports guarded writes; verify the configured store"
         elif groups.get(group) == "ready":
             state, detail = "ok", "local schema is ready; verify deployment configuration before enabling publishing"
         elif groups.get(group) == "pending":
             state, detail = "warn", f"local schema pending; inspect and explicitly install the {group} group"
         else:
-            state, detail = "warn", "client capability found; the target migration or service is unverified"
+            state, detail = "warn", "client capability found; the target migration is unverified"
         checks.append((feature, state, detail))
     return checks
 
@@ -915,14 +935,7 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
                        "(python -m agentloom.kg.accept_proposal --proposal <file>): " + ", ".join(report.proposals)))
     for line in report.news:
         checks.append(("news", "info", line))
-    readiness = _runtime_readiness(root)
-    if readiness:
-        state = readiness["groups"].get("session")
-        detail = "local session schema is ready" if state == "ready" else "session schema is pending or unverified"
-        checks.append(("session store", "ok" if state == "ready" else "warn", detail))
-        checks.extend(_runtime_feature_checks(readiness))
-    else:
-        checks.append(("session store", "warn", "install agentloom[runtime] to use session memory"))
+    checks.extend(_session_checks(root, _runtime_readiness(root), offline=offline))
 
     from agentloom.team import doctor_checks as team_checks
 

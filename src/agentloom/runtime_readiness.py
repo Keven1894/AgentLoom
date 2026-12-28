@@ -1,10 +1,12 @@
-"""Read the installed Runtime's capabilities and existing SQLite migration ledger."""
+"""Read the installed Runtime's capabilities and existing SQLite migration ledger; with ``--service``, ask the
+session service whether it takes this computer's work."""
 
 from __future__ import annotations
 
 import json
 import os
 import sqlite3
+import sys
 from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
@@ -56,8 +58,22 @@ def inspect_runtime() -> dict[str, Any]:
     return state
 
 
+def inspect_service() -> dict[str, Any]:
+    """One call with this computer's access; it changes nothing. ``problem`` is None when checkpoints will work."""
+    from agentloom_runtime.config import load_env
+    from agentloom_runtime.session.remote import RemoteStore
+
+    load_env()
+    store = RemoteStore.from_env()
+    try:
+        store.require_checkpoint_events(os.environ.get("AGENTLOOM_AGENT_ID", ""))
+    except RuntimeError as exc:  # no answer, no access, or a service without guarded checkpoints
+        return {"url": store.url, "problem": str(exc)}
+    return {"url": store.url, "problem": None}
+
+
 def main() -> None:
-    print(json.dumps(inspect_runtime()))
+    print(json.dumps(inspect_service() if "--service" in sys.argv[1:] else inspect_runtime()))
 
 
 if __name__ == "__main__":

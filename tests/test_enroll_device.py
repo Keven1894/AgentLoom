@@ -140,7 +140,9 @@ def test_earlier_local_sessions_are_not_silently_out_of_sight(member, server, mo
     for _ in range(2):
         server.main(["--device", "laptop"], root=member)
         assert server.main(["--device", "laptop", "--code", "12345678"], root=member) == 0
-    assert capsys.readouterr().out.count("earlier ones stay on this computer") == 1  # not again at the renewal
+    said = capsys.readouterr().out
+    assert said.count("earlier ones stay on this computer") == 1, "not again at the renewal"
+    assert "agentloom-session resume shows where" in said
 
 
 def test_list_and_revoke_use_this_computers_token(member, server, capsys):

@@ -176,9 +176,8 @@ def finish(root: Path, server: str, enroll_id: str, code: str) -> None:
     print("Registered '%s' for %s%s. Its access is in .env." % (
         got["device"], got["agent_id"], " for %s days" % days if days else ""))
     if (root / ".agentloom" / "local.db").is_file() and not before.get("AGENTLOOM_SESSION_URL"):
-        print("New work sessions go to the server; earlier ones stay on this computer, in .agentloom/local.db. To see where the "
-              "last\none stopped, run agentloom-session resume with AGENTLOOM_SESSION_URL set to nothing, and write that down in "
-              "the\nfirst checkpoint on the server.")
+        print("New work sessions go to the server; earlier ones stay on this computer, in .agentloom/local.db. Until your first\n"
+              "checkpoint on the server, agentloom-session resume shows where the last of them stopped.")
     if not manifest(root).get("team"):
         print("To share knowledge with the team as well: agentloom kg join --owner %s --service-url %s" % (
             got.get("team", "<team>"), got["mcp_url"]))

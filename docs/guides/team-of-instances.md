@@ -96,7 +96,8 @@ agentloom kg search "how are the tide gauges calibrated"
 
 The results are this instance's own knowledge plus what others share with it. Each hit names the
 instance it came from. Nothing that was not shared with this instance is visible, whether it belongs
-to the owner or to another partner. `--json` prints the
+to the owner or to another partner. A hit is an excerpt; on a service with sharing labels,
+`agentloom kg read <item> --from <instance>` prints the item whole. `--json` prints the
 service's reply as it is.
 
 ## What the owner can see
@@ -117,8 +118,11 @@ chunk without echoing the match.
 - **team service**: the endpoint answers and the token is accepted for `kg:sync`, or what is
   wrong (no token, no URL, token refused, token without the scope). Neither the token nor the URL
   is printed.
-- **team sync**: whether `agents/` changed since the commit of the last sync, never synced, or the
-  last sync's commit is not in this clone (pull).
+- **team sync**: whether `agents/` changed since the commit of the last sync, never synced, nothing of
+  its own to publish yet, or the last sync's commit is not in this clone (pull).
+
+The row **session store** says whether the session service, if the instance uses one, takes this
+computer's checkpoints.
 
 ## Leaving
 

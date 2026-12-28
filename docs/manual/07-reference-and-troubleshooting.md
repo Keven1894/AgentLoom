@@ -105,6 +105,7 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | `agentloom init ... --team-of OWNER [--service-url URL]` / `agentloom kg join --owner OWNER` | Make the instance a partner in a team of instances ([guide](../guides/team-of-instances.md)) |
 | `agentloom kg sync [--dry-run] [--force]` | Publish `agents/` at `HEAD` to the team store (exit 3 when refused: dirty, unpushed, stale) |
 | `agentloom kg search "<query>" [--top-k N] [--json]` | Search this instance's knowledge plus what others shared with it |
+| `agentloom kg read ITEM [--from MEMBER] [--kind KIND] [--json]` | Print one item whole: this instance's own, or one that is shared with it |
 | `python3 scripts/enroll_device.py --device NAME` / `--list` / `--revoke NAME` | Register this computer with the team server by an emailed code, list your computers, stop one |
 
 ### `agentloom-team` & `agentloom-team-server` (from `agentloom-runtime`)

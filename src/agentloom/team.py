@@ -274,12 +274,37 @@ def sync(root: Path, manifest: Optional[Mapping[str, Any]], *, dry_run: bool = F
 
 
 def search(root: Path, manifest: Optional[Mapping[str, Any]], query: str, *, top_k: int = 5,
-           environ: Optional[Mapping[str, str]] = None) -> dict:
+           excerpt_chars: Optional[int] = None, environ: Optional[Mapping[str, str]] = None) -> dict:
     config = require(root, manifest, environ)
-    reply = call(config.client(timeout_s=60.0), "kg/search", {"query": query, "top_k": top_k})
+    reply = call(config.client(timeout_s=60.0), "kg/search", {
+        "query": query, "top_k": top_k, **({"max_content_chars": excerpt_chars} if excerpt_chars else {})})
     if reply.get("success") is False:
         raise TeamError("refused", str(reply.get("error") or "kg/search failed"))
     return reply
+
+
+def read(root: Path, manifest: Optional[Mapping[str, Any]], item: str, *, member: Optional[str] = None,
+         kind: Optional[str] = None, environ: Optional[Mapping[str, str]] = None) -> dict:
+    """One item with its whole text: this instance's own, or one that is shared with it."""
+    config = require(root, manifest, environ)
+    which = {"item": item, **({"from": member} if member else {}), **({"kind": kind} if kind else {})}
+    try:
+        reply = call(config.client(timeout_s=60.0), "kg/read", which)
+    except TeamError as exc:
+        if "unknown tool" in exc.message.lower():
+            raise TeamError("no_such_tool", f"the service of {config.owner} does not send whole items: that takes "
+                                            "agentloom-runtime 0.13 or later, and sharing labels") from None
+        raise
+    if reply.get("success") is False:
+        raise TeamError(str(reply.get("code") or "refused"), str(reply.get("error") or "kg/read failed"))
+    return reply
+
+
+def has_own_knowledge(root: Path) -> bool:
+    try:
+        return bool(collect_chunks(root))
+    except TeamError:
+        return True  # it cannot be built, so there is something to look at
 
 
 # --- doctor ------------------------------------------------------------------------------------
@@ -314,7 +339,8 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
     last = (status.get("state") or {}).get("last_commit")
     dirty = uncommitted(root)
     if not last:
-        checks.append(("team sync", "warn", "never synced: commit, push, `agentloom kg sync`"))
+        checks.append(("team sync", "warn", "never synced: commit, push, `agentloom kg sync`") if has_own_knowledge(root)
+                      else ("team sync", "info", "nothing of its own to publish yet"))
     else:
         changed = changed_since(root, last)
         if changed is None:
