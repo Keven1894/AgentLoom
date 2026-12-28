@@ -160,8 +160,9 @@ the line and run `reindex` again.
 
 ## 7. Looking after it
 
-`agentloom-team-server check` shows what works and what does not. The hourly check mails the contact when a service does not
-answer or a backup is late, at most once a day for each problem.
+`agentloom-team-server check` shows what works and what does not. The hourly check mails the contact when something needs
+attention: a service, the database or the public address does not answer, the certificate was not renewed, a backup is late,
+the disk is nearly full, or `team.toml` cannot be read. Each problem at most once a day, from the second hour on.
 
 | You see | Do |
 |---|---|
@@ -169,7 +170,9 @@ answer or a backup is late, at most once a day for each problem.
 | `https does not work` | Open ports 80 and 443 in the provider's firewall, then run `install` again |
 | `mail: no password` or nobody receives codes | `set-secret EMAIL_APP_PASSWORD`, `install`, `test-mail`; look in the spam folder |
 | A service `does not answer` | `journalctl -u agentloom-team-mcp -n 50` (also `-session`, `-web`) |
+| `database: does not answer` | `systemctl status mysql`, `journalctl -u mysql -n 50`; look at `df -h` too |
 | `settings: team.toml or a secret changed` | Run `install` |
+| `settings:` with a line of `team.toml` | Correct that line, then run `install`. Until then the server goes on with the last settings that could be read |
 | `database: a restore broke off` | The services stay stopped until `restore FILE --yes --discard-present` has succeeded. The message of the broken restore names the file with the last whole state |
 | `backup copy: only on this machine` | Section 4 |
 
