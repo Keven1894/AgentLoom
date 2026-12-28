@@ -11,7 +11,7 @@ One small machine serves one team. One command installs everything; the only fil
 
 | You need | Notes |
 |---|---|
-| A machine with **Ubuntu 24.04 or later**, used for nothing else | 2 GB of memory is enough for a small team; about 700 MB is in use when idle. At a cloud provider, or your own hardware |
+| A machine with **Ubuntu 24.04 or 26.04**, used for nothing else | 2 GB of memory is enough for a small team; about 700 MB is in use when idle. At a cloud provider, or your own hardware |
 | Permission for that machine to **send mail** | Some providers block it, on port 587 too: [DigitalOcean](https://docs.digitalocean.com/support/why-is-smtp-blocked/) on every machine, Linode on new accounts. Ask yours before you decide, or use a mail service that also listens on another port, such as 2525 |
 | Root access to it (`sudo`) | |
 | A **domain name** for it, such as `team.example.com` | An A record that points at the machine's fixed public address. At Cloudflare, *DNS only*, not *Proxied* |
@@ -142,8 +142,11 @@ agentloom-team-server upgrade 0.14.0
 
 It installs the new version beside the old one, makes a backup, switches, and checks that every service answers. If one
 does not, it goes back to the version before, with the settings it ran with. Read the
-[changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md) first. Ubuntu's own updates are yours to
-install, as on any server.
+[changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md) first.
+
+Ubuntu's own updates are yours to install, as on any server. **Do not turn the machine into a newer Ubuntu release in place**
+(`do-release-upgrade`): that replaces the Python the server runs on. Take a new machine and move to it as in section 4, "The
+machine is gone", with a backup made just before.
 
 ---
 
