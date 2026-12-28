@@ -54,6 +54,22 @@ This directory contains **production-validated case studies** demonstrating the 
 - A governed service on an external protocol (GAS): the release boundary is encoded in the descriptor, enforced in the agent, and tested by a declared-refusal evaluation
 - An honest-limits table tied to the adoption roadmap
 
+### [BenchOps — AI Benchmark & Evaluation Curation](benchops-benchmark-curation.md)
+
+**Domain:** AI Benchmark & Evaluation Curation  
+**Author:** Junhao Chen (`@yisuanwang`, SIGS, Tsinghua University)  
+**Framework versions:** AgentLoom 3.11.1 · agentloom-runtime 0.12.0  
+**Framework Stage:** Stages 0–3 applied (Stage 4 not used)  
+**Status:** Reproducible Pilot / Independent External Conformance Binding (`2026-12-28`)  
+**Evidence:** E2–E3, GOLD deterministic assertions; reproducible offline via `scripts/case_studies/benchops_repro.py`
+
+**Key Contributions:**
+- Independent external domain binding exercising AgentLoom 3.11.1 + `agentloom-runtime` 0.12.0 across two governed instances (`benchops-curator` and `benchops-auditor`)
+- End-to-end cross-instance skill sharing (`export` → `install` → `quiz` → `receipt` → `ledger`) with 6/6 export leak refusals and graded quiz rejection/acceptance
+- Governed KG revisions (`agentloom.kg.revisions`) verified against 7 negative controls (dirty worktree, untrusted branch, 5 path/field/permission vectors) plus multi-bot deduplication
+- Stage-3 runtime boundary verification: multi-device `SessionService` fork-conflict preservation, 24/24 follower outbound blocks via `RoleResolver`/`EffectGate`, caller-scoped federated retrieval with `missing_layers`, and atomic pinned release rollback
+- Repeated ($k = 5$) governance-gate pass rate and latency measurements (KG, Tier-A, skill contract) plus honest limits
+
 ---
 
 ## Submitting a Case Study
