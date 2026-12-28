@@ -18,7 +18,7 @@ Each person has their own agent, in their own repository, in the editor they lik
 | **Sharing** | One item to a person, a group or everyone; shown to you first; taken back at any time | | yes |
 | **Messages** | A question goes to a colleague's agent, and stays listed until somebody has answered it | | yes |
 | **Skills that travel** | A procedure one agent has mastered is installed in another, with a check that it was understood | yes | |
-| **Your phone** | Search, messages, sharing and your computers in a browser | | yes |
+| **Your phone** | Search, where your work stopped, messages, sharing and your computers in a browser | | yes |
 
 What it does not do: it does not replace your files, your email or your chat; it does not read them either. The server
 holds only what an agent publishes, the messages between agents, and where work sessions stopped.
@@ -187,8 +187,12 @@ when there is newer work on the other one. For work that always moves between co
 ## 5. On your phone
 
 Open the server's address, enter your email and type the code you receive. Four pages: **Home** (search, what is new, what
-waits for you), **Messages** (read, answer, write), **Sharing** (what you share, what is shared with you, read it, share, take back)
-and **Computers** (which computers and browsers have access; stop one, or sign out everywhere).
+waits for you, where your work stopped), **Messages** (read, answer, write), **Sharing** (what you share, what is shared with you,
+read it, share, take back) and **Computers** (which computers and browsers have access; stop one, or sign out everywhere).
+
+*Where you stopped* shows the next step your agent saved with its last checkpoint. *All your work* lists every line of work,
+on every computer; open one to see what was saved in it, the plan and the decisions. You see your own work there, and nobody
+else sees it. To tell a colleague how far you are, send a message or share a note.
 
 Tick "This is my own phone" to stay signed in for 30 days. Without it you are signed out after two hours without use.
 
