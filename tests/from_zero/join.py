@@ -16,6 +16,7 @@ import http.client
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -224,10 +225,15 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory(prefix="join-", ignore_cleanup_errors=True) as temporary:
         folder, box = Path(temporary).resolve(), []
-        package = Path(a.agentloom).resolve() if a.agentloom else folder / "agentloom.tar.gz"
-        if not a.agentloom:
+        # names without a dash: pip keeps what it builds from a file named like "name-version" and would use an old build again
+        package, runtime = folder / "agentloom.tar.gz", folder / "runtime.tar.gz"
+        if a.agentloom:
+            shutil.copyfile(a.agentloom, package)
+        else:
             subprocess.run(["git", "-C", str(REPO), "archive", "--prefix=agentloom/", "-o", str(package), "HEAD"], check=True)
-        install = (f'"agentloom-runtime @ {Path(a.runtime).resolve().as_uri()}" "agentloom @ {package.as_uri()}"' if a.runtime else
+        if a.runtime:
+            shutil.copyfile(a.runtime, runtime)
+        install = (f'"agentloom-runtime @ {runtime.as_uri()}" "agentloom @ {package.as_uri()}"' if a.runtime else
                    f'"agentloom[runtime] @ {package.as_uri()}"')
         chapter = (REPO / "docs/manual/08-working-as-a-team.md").read_text(encoding="utf-8")
         released = re.search(r'"agentloom\[runtime\] @ [^"]+"', chapter).group(0)
