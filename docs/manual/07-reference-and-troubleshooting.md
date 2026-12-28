@@ -60,7 +60,8 @@ Start every diagnosis with the two built-in health checks:
 
 ```bash
 agentloom doctor               # instance manifest, versions, packs, graphs, validators, skills
-agentloom-session doctor       # Layer 0 store, .env resolution, migrations, identity, embeddings
+agentloom-session doctor       # Layer 0 store, .env resolution, migrations, identity, embeddings;
+                               # with a team server: whether it takes this computer's work
 ```
 
 ![AgentLoom doctor diagnostic triage decision flow](assets/diagrams/m7-doctor-triage.png)
@@ -138,7 +139,7 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | Command | Purpose |
 |---|---|
 | `agentloom-session init [--group session\|core\|service\|all]` | Apply checksummed schema migrations (SQLite or MySQL) |
-| `agentloom-session doctor` | Diagnose package path, `.env`, DB connectivity, migrations, identity, and embeddings |
+| `agentloom-session doctor` | Diagnose package path, `.env`, DB connectivity, migrations, identity, and embeddings; with a team server, ask it whether it takes this computer's work |
 | `agentloom-session resume [--lane NAME]` | Recover the latest checkpoint, open plan, and working-tree state |
 | `agentloom-session checkpoint --next "..." [--plan PATH] [--decision "..."]` | Save a terse resume point for the next session |
 | `agentloom-session park [--lane NAME]` | Mark a finished work stream as parked so it stops appearing active |

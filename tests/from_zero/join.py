@@ -202,6 +202,7 @@ def day(ana: Computer, ben: Computer, reachable) -> None:
     for person in (ana, ben):
         report = person.ours("agentloom", "doctor")
         assert not re.search(r"^\[(FAIL|warn)", report, re.M), report
+        assert "takes this computer's checkpoints" in person.ours("agentloom-session", "doctor")  # the rule files name it
 
     reachable(False)
     assert "spooled locally" in ana.ours("agentloom-session", "checkpoint", "--next", LATER)
