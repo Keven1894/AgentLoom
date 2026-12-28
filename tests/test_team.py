@@ -104,6 +104,22 @@ def test_join_turns_an_existing_instance_into_a_partner(tmp_path):
     assert added_again == []
 
 
+def test_join_keeps_the_environment_of_one_computer_out_of_git(tmp_path, capsys):
+    """Instances made before 3.12 did not ignore it; a copy of it on another computer does not start."""
+    root = tmp_path / "solo"
+    lifecycle.init(root, layer0="none", verify=False)
+    ignore = root / ".gitignore"
+    ignore.write_text(".env\nmine", encoding="utf-8")
+    (root / ".venv" / "bin").mkdir(parents=True)
+    (root / ".venv" / "bin" / "python").write_text("", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    join = ("kg", "join", "--root", str(root), "--owner", "lab-owner", "--service-url", "https://lab.example.test/mcp")
+    assert "git rm" not in _run(capsys, *join)[1]
+    assert ignore.read_text(encoding="utf-8").splitlines()[:3] == [".env", "mine", ".venv/"]
+    subprocess.run(["git", "-C", str(root), "add", "-f", ".venv"], check=True)
+    assert "git rm -r -q --cached .venv" in _run(capsys, *join)[1]
+
+
 def test_join_keeps_an_edited_bootstrap(tmp_path):
     root = tmp_path / "alice"
     lifecycle.init(root, name="alice", layer0="none", verify=False)

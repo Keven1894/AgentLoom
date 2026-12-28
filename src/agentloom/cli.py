@@ -402,7 +402,7 @@ def cmd_kg_sync(args: argparse.Namespace) -> int:
         out = team.sync(root, manifest, dry_run=args.dry_run, force=args.force, allow_empty=args.allow_empty)
     except team.TeamError as exc:
         if exc.code == "nothing":  # not a failure: a new instance has not learned anything yet
-            print(f"[agentloom kg sync] nothing to publish: {exc.message}")
+            print(f"[agentloom kg sync] {exc.message}")
             return 0
         print(f"[agentloom kg sync] refused ({exc.code}): {exc.message}", file=sys.stderr)
         return 3 if exc.code in ("stale", "dirty", "unpushed") else 2
@@ -462,7 +462,7 @@ def cmd_kg_read(args: argparse.Namespace) -> int:
 
 def cmd_kg_join(args: argparse.Namespace) -> int:
     from agentloom.lifecycle import join_team
-    from agentloom.team import URL_ENV, access_hint, env_url_conflict
+    from agentloom.team import URL_ENV, access_hint, env_url_conflict, tracks
 
     root = _root(args)
     report, added = join_team(root, args.owner, args.service_url)
@@ -475,6 +475,9 @@ def cmd_kg_join(args: argparse.Namespace) -> int:
             print(f"  {a.action:9} {a.path}")
     if added:
         print(f"  .env      added {', '.join(added)}")
+    if tracks(root, ".venv"):
+        print("  git       has .venv, which does not work on another computer. Take it out of the next commit:\n"
+              "            git rm -r -q --cached .venv")
     print(f"[agentloom kg join] {root}: partner in the team of {args.owner}; "
           f"{len(report.conflicts)} conflict(s)")
     print(f"  next: {access_hint(args.owner)}; then commit, push and `agentloom kg sync`")

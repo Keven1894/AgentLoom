@@ -171,6 +171,10 @@ def uncommitted(root: Path, paths: tuple[str, ...] = KNOWLEDGE_PATHS) -> list[st
     return [line[3:] for line in done.stdout.splitlines() if line.strip()]
 
 
+def tracks(root: Path, path: str) -> bool:
+    return bool(_git(root, "ls-files", "--", path).stdout.strip())
+
+
 def unpushed_reason(root: Path) -> Optional[str]:
     """Why ``HEAD`` is not on its upstream, or None when it is."""
     upstream = _git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
@@ -263,8 +267,8 @@ def sync(root: Path, manifest: Optional[Mapping[str, Any]], *, dry_run: bool = F
         check_tree(root, last, commit)
     chunks = collect(root)
     if not chunks and not last and not allow_empty:
-        raise TeamError("nothing", "this instance has nothing of its own to publish yet: add a skill or a knowledge "
-                                   "page under agents/ first (what the framework brings is not sent)")
+        raise TeamError("nothing", "nothing to publish yet: add a skill or a knowledge page under agents/ first "
+                                   "(what the framework brings is not sent)")
     reply = call(client, "kg/sync", {"chunks": chunks, "commit_sha": commit, "expected_last_commit": last,
                                      "force": force, "dry_run": dry_run, "allow_empty": allow_empty})
     if not reply.get("success"):

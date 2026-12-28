@@ -744,6 +744,15 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9._-]+", "-", text.lower()).strip("-") or "instance"
 
 
+def ignore_local_files(root: Path) -> None:
+    """Keep what belongs to one computer out of git: the environment, the access, files left for a person to merge."""
+    gitignore = root / ".gitignore"
+    lines = (_read(gitignore) or "").splitlines()
+    missing = [entry for entry in (".venv/", ".env", ".env.enroll-pending", "*.agentloom-new") if entry not in lines]
+    if missing:
+        gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
+
+
 def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] = None,
          domain: Optional[str] = None, hosts: tuple[str, ...] = DEFAULT_HOSTS,
          layer0: str = "local", verify: bool = True, packs: tuple[str, ...] = (),
@@ -838,11 +847,7 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
     write_manifest(root, manifest)
     report.created.append(str(MANIFEST_RELPATH).replace("\\", "/"))
 
-    gitignore = root / ".gitignore"
-    lines = (_read(gitignore) or "").splitlines()
-    missing = [entry for entry in (".venv/", ".env", ".env.enroll-pending", "*.agentloom-new") if entry not in lines]
-    if missing:
-        gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
+    ignore_local_files(root)
 
     # Framework-managed files: the upgrade rule creates them and records their hashes.
     report.upgrade = upgrade(root, include_unmanaged=True, co_agenticos=co_root)
@@ -956,4 +961,5 @@ def join_team(root: Path, owner: str, service_url: Optional[str] = None) -> tupl
     manifest["team"] = team_block(owner, service_url)
     write_manifest(root, manifest)
     added = add_env_keys(root, service_url)
+    ignore_local_files(root)  # AgentLoom before 3.12 did not name the environment, and now the instance goes to more computers
     return upgrade(root, add_files=(ENROLL_SCRIPT,)), added
