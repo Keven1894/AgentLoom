@@ -208,3 +208,8 @@ the disk is nearly full, or `team.toml` cannot be read. Each problem at most onc
 **Limits.** One team per machine. No single sign-on. When the machine is down, agents keep working on their own computers;
 search, messages and sharing wait until it is back, and a checkpoint written meanwhile is kept on the computer
 ([Module 8](08-working-as-a-team.md#7-when-something-changes)).
+
+**Closing it for good.** Tell the members first: each notes where their work stopped and
+[goes on alone](08-working-as-a-team.md#7-when-something-changes), with everything they know, which is in their own repository.
+Make a last backup and keep it, because it is all that is left of messages and work sessions. Then delete the machine, its DNS
+record, the app password and the copies elsewhere.

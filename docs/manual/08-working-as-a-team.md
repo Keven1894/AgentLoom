@@ -220,3 +220,8 @@ keep passwords and private matters out of what you publish; the server also refu
   says so; when the server is back, `agentloom-session spool flush` sends it.
 - **You leave the team:** the administrator removes you. Your access, your published knowledge and your shares are gone from
   the server; your repository stays yours.
+- **You go on alone,** after leaving or because the server is closed: while it still answers, note what `agentloom-session
+  resume` says. Then delete the four lines `AGENTLOOM_SESSION_URL`, `AGENTLOOM_SESSION_TOKEN`, `AGENTLOOM_MCP_URL` and
+  `AGENTLOOM_MCP_TOKEN` from `.env`, see that it has `AGENTLOOM_DB_DRIVER=sqlite`, delete the `team` entry from
+  `.agentloom/instance.json`, and run `agentloom-session init` and `agentloom upgrade`. Your knowledge, skills and rules are in
+  your repository, so they are all there; a new record of work sessions begins on this computer.
