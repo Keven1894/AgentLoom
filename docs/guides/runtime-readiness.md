@@ -29,7 +29,8 @@ installed Runtime capabilities separately from the session and release schemas:
   verification by the deployment operator.
 - For a **session service**, `agentloom doctor` asks it whether it takes this
   computer's checkpoints, and names the reason when it does not. With
-  `--offline` it does not ask, and says so.
+  `--offline`, or while session memory is switched to `dormant`, it does not ask,
+  and says so.
 - `agentloom upgrade` applies pending `session` migrations automatically only
   for a local SQLite store. Apply `events`, `owner`, `business`, and any
   shared-store migrations explicitly after inspection.

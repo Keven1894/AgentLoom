@@ -59,17 +59,26 @@ def inspect_runtime() -> dict[str, Any]:
 
 
 def inspect_service() -> dict[str, Any]:
-    """One call with this computer's access; it changes nothing. ``problem`` is None when checkpoints will work."""
+    """One call with this computer's access; it changes nothing. ``problem`` is None when checkpoints will work.
+    ``off`` says why session memory is restricted here; a dormant computer sends nothing at all."""
     from agentloom_runtime.config import load_env
+    from agentloom_runtime.session import mode
+    from agentloom_runtime.session.identity import explicit_lane
     from agentloom_runtime.session.remote import RemoteStore
 
     load_env()
     store = RemoteStore.from_env()
+    answer = {"url": store.url, "problem": None, "mode": mode.session_mode(), "off": mode.notice()}
+    if not mode.can_read():
+        return answer
     try:
-        store.require_checkpoint_events(os.environ.get("AGENTLOOM_AGENT_ID", ""))
+        can = store.require_checkpoint_events(os.environ.get("AGENTLOOM_AGENT_ID", ""))
     except RuntimeError as exc:  # no answer, no access, or a service without guarded checkpoints
-        return {"url": store.url, "problem": str(exc)}
-    return {"url": store.url, "problem": None}
+        return {**answer, "problem": str(exc)}
+    if can.get("default_lane_policy") == "device" and not can.get("default_lane") and explicit_lane() is None:
+        return {**answer, "problem": "every computer has its own lane there, and this one's access names no computer: "
+                                     "register the computer, or set AGENTLOOM_SESSION_LANE in .env"}
+    return answer
 
 
 def main() -> None:

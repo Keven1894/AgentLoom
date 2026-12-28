@@ -205,12 +205,15 @@ def changed_since(root: Path, sha: str, paths: tuple[str, ...] = KNOWLEDGE_PATHS
 
 def collect_chunks(root: Path) -> list[dict[str, Any]]:
     """This instance's chunks without framework-managed files and ``:root`` nodes, built by
-    agentloom-runtime's extractors in a child process (they resolve the root at import time)."""
+    agentloom-runtime's extractors in a child process (they resolve the root at import time). Text that looks like
+    a credential is refused there, so that it is not sent at all."""
     with tempfile.TemporaryDirectory(prefix="agentloom-kg-") as tmp:
         out = Path(tmp) / "chunks.json"
         code = ("import json, sys\n"
-                "from agentloom_runtime.kg.team import collect_partner_chunks\n"
-                "json.dump(collect_partner_chunks(), open(sys.argv[1], 'w', encoding='utf-8'))\n")
+                "from agentloom_runtime.kg.team import TeamSyncRefused, collect_partner_chunks\n"
+                "try: out = collect_partner_chunks()\n"
+                "except TeamSyncRefused as exc: out = {'code': exc.code, 'message': exc.message}\n"
+                "json.dump(out, open(sys.argv[1], 'w', encoding='utf-8'))\n")
         env = dict(os.environ, AGENTLOOM_REPO_ROOT=str(root), PYTHONIOENCODING="utf-8")
         done = subprocess.run([sys.executable, "-c", code, str(out)], cwd=str(root), env=env, capture_output=True,
                               text=True, encoding="utf-8", errors="replace")
@@ -218,7 +221,10 @@ def collect_chunks(root: Path) -> list[dict[str, Any]]:
             tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
             hint = " (needs agentloom-runtime 0.8 or later)" if "collect_partner_chunks" in done.stderr else ""
             raise TeamError("collect", f"could not build the chunk set{hint}: {tail[0][:200]}")
-        return json.loads(out.read_text(encoding="utf-8"))
+        built = json.loads(out.read_text(encoding="utf-8"))
+        if isinstance(built, dict):
+            raise TeamError(built["code"], built["message"])
+        return built
 
 
 # --- sync ---------------------------------------------------------------------------------------------

@@ -72,10 +72,11 @@ It is refused, before anything is sent, when:
 | `dirty` | `agents/` has uncommitted changes | commit |
 | `unpushed` | `HEAD` is not on its upstream branch | push |
 | `stale` | the store was last synced from a commit this clone does not have, or that `HEAD` does not contain | pull (and merge), sync again |
+| `credential` | a page looks like it has a key or a token in it | take it out and replace the key: it is in Git already |
 
-The service checks the stale case again on its side, so an older AgentLoom or a script cannot
-skip it. `--force` skips the three checks; the service records the sync as forced. A refused
-sync exits 3.
+The service checks the last two again on its side, so an older AgentLoom or a script cannot
+skip them. `--force` skips the first three checks; the service records the sync as forced. A sync refused by these
+three exits 3, any other refusal 2.
 
 ### Why the stale check matters: switching computers
 

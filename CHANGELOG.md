@@ -27,7 +27,8 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 - **Manual: [Working as a Team](docs/manual/08-working-as-a-team.md) and
   [Run a Team Server](docs/manual/09-run-a-team-server.md)**, and what AgentLoom gives you, on the first page of the manual and
   on the landing page.
-- **`agentloom kg read ITEM [--from MEMBER]`** prints one item whole: the instance's own, or one that a colleague shares.
+- **`agentloom kg read ITEM [--from MEMBER]`** prints one item whole: the instance's own, or one that a colleague shares
+  (`--kind plan_doc` for a plan document).
   `agentloom kg search` prints excerpts; it now shows each item's title with its id, and the command that reads all of it.
 - `agentloom cite` knows the version DOIs of AgentLoom 3.11.1 and of agentloom-runtime 0.8.1 to 0.12.0.
 
@@ -37,6 +38,8 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 - **`agentloom init` puts `.venv/` in `.gitignore`**, and so does `agentloom kg join` for an older instance. Without it the
   first `git add -A` committed the whole environment, which does not work on a second computer. `kg join` says how to take
   it out when git has it already.
+- `agentloom kg sync` refuses text that looks like a credential before anything is sent, not after. It sends text as UTF-8,
+  which halves a sync in Chinese, and when a large one fails the message names its size.
 - `agentloom kg sync` from an instance that has nothing of its own to publish yet says so and succeeds, instead of `an empty set
   would delete every row of this instance`. `agentloom doctor` does not ask for a sync then.
 - The quickstart installed v3.7.0. A test now compares the version in every install command of the docs with the package.

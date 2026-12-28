@@ -379,7 +379,7 @@ def colleague(world):
     item = {"source_file": "g.json", "node_id": "knowledge:domain:handbook", "node_type": "concept", "topic": "Repair handbook"}
     conn = connect()
     runtime_team.sync_instance(conn, "bob", [
-        {**item, "chunk_id": "h", "content": "Concept: Repair handbook\n\nStep by step."},
+        {**item, "chunk_id": "h", "content": "Concept: Repair handbook\n\nStep by step.\n\n"},
         {**item, "chunk_id": "h#0001", "content": "Concept: Repair handbook\n\nThe spare key hangs behind the blue cabinet."},
     ], settings=settings, commit_sha="b" * 40)
     conn.close()
@@ -408,6 +408,26 @@ def test_what_a_colleague_shares_is_found_and_read_whole(colleague, capsys):
     assert code == 2 and "not_found" in out
     code, out = _run(capsys, *command.split(), "--kind", "plan_doc", "--root", root)
     assert code == 2 and "not_found" in out, "the kind is part of the question"
+
+
+@needs_team_runtime
+def test_a_credential_is_refused_before_anything_is_sent(world, monkeypatch, capsys):
+    root, calls, real = world["root"], [], team.call
+    page = next((root / "agents" / "skills").rglob("*tides*.md"))
+    page.write_text(page.read_text(encoding="utf-8") + "\nKey: glpat-" + "Ab3" * 9 + "\n", encoding="utf-8")
+    _commit_push(root, "a key by mistake")
+    monkeypatch.setattr(team, "call", lambda client, tool, arguments: calls.append(tool) or real(client, tool, arguments))
+    code, out = _run(capsys, "kg", "sync", "--root", str(root))
+    assert code == 2 and "refused (credential)" in out and "GitLab token" in out and "Ab3Ab3" not in out
+    assert calls == ["kg/sync_status"], "the text did not leave the machine"
+
+
+def test_an_item_of_which_the_store_has_only_the_beginning_says_so(tmp_path, monkeypatch, capsys):
+    reply = {"instance_id": "bob", "item_id": "k", "topic": "K", "text": "The first half", "audience": ["company"]}
+    lifecycle.init(tmp_path / "x", layer0="none", verify=False)
+    for cut in (True, False, None):  # None: a service that does not say
+        monkeypatch.setattr(team, "read", lambda *a, **k: {**reply, **({} if cut is None else {"truncated": cut})})
+        assert ("only the beginning" in _run(capsys, "kg", "read", "k", "--root", str(tmp_path / "x"))[1]) is bool(cut)
 
 
 def test_the_rest_of_a_plan_document_is_asked_for_as_one(tmp_path, monkeypatch, capsys):

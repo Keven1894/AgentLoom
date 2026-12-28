@@ -48,6 +48,7 @@ PANELS = ("messages", "message", "tasks", "projects", "team")
 LIST_KEYS = ("messages", "issues", "tasks", "projects", "members", "users", "items", "results", "data")
 TOOLS_TTL_S = 300.0
 MAX_TEXT = 20000
+LARGE = 4 * 2**20  # the most that a service from before agentloom-runtime 0.13 takes in one request
 
 
 class OpError(Exception):
@@ -119,7 +120,9 @@ class OperationalClient:
         token = self.token()
         if not token:
             raise OpError("no_token", f"set {self.config.token_env} in the workbench's environment")
-        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode("utf-8")
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, ensure_ascii=False
+                          ).encode("utf-8", "replace")
+        size = f"; the request was {len(body) / 2**20:.1f} MB, which may be more than it takes" if len(body) > LARGE else ""
         request = urllib.request.Request(self.config.url, data=body, method="POST", headers={
             "Content-Type": "application/json", "Authorization": f"Bearer {token}"})
         try:
@@ -127,9 +130,9 @@ class OperationalClient:
                 reply = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise OpError("unavailable" if exc.code >= 500 else "refused",
-                          f"the service answered HTTP {exc.code}", status=exc.code) from None
+                          f"the service answered HTTP {exc.code}{size}", status=exc.code) from None
         except (urllib.error.URLError, OSError, ValueError):
-            raise OpError("unavailable", "the service did not answer") from None
+            raise OpError("unavailable", f"the service did not answer{size}") from None
         if reply.get("error"):
             raise OpError("error", str((reply["error"] or {}).get("message") or "the service returned an error")[:300])
         return reply.get("result")

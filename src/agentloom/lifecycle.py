@@ -607,10 +607,14 @@ def _session_checks(root: Path, readiness: dict[str, Any], *, offline: bool) -> 
     answer = _ask_runtime(root, "--service")
     if answer is None:
         return [("session store", "warn", "a session service; this Runtime cannot ask it whether it works")]
-    if answer["problem"]:
-        url, problem = answer["url"], answer["problem"]
+    url, problem, off = answer["url"], answer["problem"], answer["off"]
+    if answer["mode"] == "dormant":
+        return [("session store", "info", f"a session service; not asked {off}")]
+    if problem:
         return [("session store", "fail", problem if url in problem else f"{url}: {problem}")]
-    return [("session store", "ok", f"{answer['url']} takes this computer's checkpoints")]
+    if off:
+        return [("session store", "info", f"{url} answers; this computer saves nothing there now {off}")]
+    return [("session store", "ok", f"{url} takes this computer's checkpoints")]
 
 
 def _layer0_migrations(root: Path, *, check: bool) -> str:

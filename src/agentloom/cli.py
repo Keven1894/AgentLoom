@@ -457,6 +457,8 @@ def cmd_kg_read(args: argparse.Namespace) -> int:
         return 0
     print(f"[{reply['instance_id']}] {reply.get('topic') or reply['item_id']}  {reply['item_id']}  "
           f"({', '.join(reply.get('audience') or [])})\n\n{reply['text']}")
+    if reply.get("truncated"):
+        print("\n[agentloom kg read] only the beginning: the team's store has no more of this page")
     return 0
 
 

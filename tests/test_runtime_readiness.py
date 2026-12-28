@@ -12,8 +12,9 @@ from agentloom import lifecycle, runtime_readiness
 @pytest.fixture
 def local_settings(tmp_path, monkeypatch):
     pytest.importorskip("agentloom_runtime")
-    for key in ("DATABASE_URL", "AGENTLOOM_DATABASE_URL", "AGENTLOOM_SESSION_URL"):
+    for key in ("DATABASE_URL", "AGENTLOOM_DATABASE_URL", "AGENTLOOM_SESSION_URL", "AGENTLOOM_SESSION_LANE", "AGENTLOOM_SESSION_MODE"):
         monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("AGENTLOOM_SWITCH_FILE", str(tmp_path / "switch.json"))
     monkeypatch.setenv("AGENTLOOM_DB_DRIVER", "sqlite")
     monkeypatch.setenv("AGENTLOOM_ENV_FILE", os.devnull)
     path = tmp_path / "probe.db"
@@ -74,28 +75,60 @@ def service(local_settings):
 
     migrate.apply_migrations("session")
     tokens = MemoryTokenStore()
-    server = serve(SessionService(tokens, MemoryAuditSink(), guarded_agents=frozenset({"ana"})), "127.0.0.1", 0)
+    everybody = frozenset({"ana"})
+    server = serve(SessionService(tokens, MemoryAuditSink(), guarded_agents=everybody, device_lane_agents=everybody), "127.0.0.1", 0)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}", tokens.issue("ana")[0]
+    yield f"http://127.0.0.1:{server.server_address[1]}", tokens
     server.shutdown()
     server.server_close()
 
 
-def test_doctor_asks_a_session_service_whether_it_works(tmp_path, service, monkeypatch):
-    url, token = service
+@pytest.fixture
+def session_row(tmp_path, monkeypatch):
+    """What ``doctor`` says about the session service at an address, asked with a token."""
     monkeypatch.setenv("AGENTLOOM_AGENT_ID", "ana")
 
-    def checks(access, offline=False):
+    def ask(url, token, offline=False):
         monkeypatch.setenv("AGENTLOOM_SESSION_URL", url)
-        monkeypatch.setenv("AGENTLOOM_SESSION_TOKEN", access)
-        return lifecycle._session_checks(tmp_path, {"backend": "remote", "groups": {}, "features": {}}, offline=offline)
+        monkeypatch.setenv("AGENTLOOM_SESSION_TOKEN", token)
+        (name, state, detail), = lifecycle._session_checks(tmp_path, {"backend": "remote", "groups": {}, "features": {}}, offline=offline)
+        assert name == "session store" and token not in detail
+        return state, detail
 
-    assert checks(token) == [("session store", "ok", f"{url} takes this computer's checkpoints")]
-    (name, state, detail), = checks("als_WRONG_TOKEN")
-    assert (name, state) == ("session store", "fail") and url in detail and "als_WRONG_TOKEN" not in detail
-    assert checks(token, offline=True)[0][1] == "info"
-    url = "http://127.0.0.1:9"
-    assert "unreachable" in checks(token)[0][2]
+    return ask
+
+
+NOBODY = "http://127.0.0.1:9"
+
+
+def test_doctor_asks_a_session_service_whether_it_works(service, session_row):
+    url, tokens = service
+    token = tokens.issue("ana", note="device:ana-laptop")[0]
+    assert session_row(url, token) == ("ok", f"{url} takes this computer's checkpoints")
+    state, detail = session_row(url, "als_WRONG_TOKEN")
+    assert state == "fail" and url in detail
+    assert session_row(NOBODY, token, offline=True)[0] == "info"
+    assert "unreachable" in session_row(NOBODY, token)[1]
+
+
+def test_doctor_says_when_checkpoints_would_be_refused(service, session_row, monkeypatch):
+    url, tokens = service
+    token = tokens.issue("ana")[0]  # from before computers were registered
+    state, detail = session_row(url, token)
+    assert state == "fail" and "names no computer" in detail
+    monkeypatch.setenv("AGENTLOOM_SESSION_LANE", "main")
+    assert session_row(url, token)[0] == "ok"
+
+
+def test_doctor_keeps_to_the_session_switch(service, session_row, monkeypatch):
+    url, tokens = service
+    token = tokens.issue("ana", note="device:ana-laptop")[0]
+    monkeypatch.setenv("AGENTLOOM_SESSION_MODE", "dormant")
+    state, detail = session_row(NOBODY, token)
+    assert state == "info" and "not asked [session memory dormant" in detail
+    monkeypatch.setenv("AGENTLOOM_SESSION_MODE", "incognito")
+    state, detail = session_row(url, token)
+    assert state == "info" and "saves nothing there now [session memory incognito" in detail
 
 
 def test_upgrade_does_not_apply_migrations_on_a_shared_target(tmp_path, monkeypatch):
