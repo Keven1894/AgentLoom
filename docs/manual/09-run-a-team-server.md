@@ -11,11 +11,12 @@ One small machine serves one team. One command installs everything; the only fil
 
 | You need | Notes |
 |---|---|
-| A machine with **Ubuntu 24.04 or later**, used for nothing else | 2 GB of memory is enough for a small team; about 700 MB is in use when idle. Any cloud provider, or your own hardware |
+| A machine with **Ubuntu 24.04 or later**, used for nothing else | 2 GB of memory is enough for a small team; about 700 MB is in use when idle. At a cloud provider, or your own hardware |
+| Permission for that machine to **send mail** | Some providers block it, on port 587 too: [DigitalOcean](https://docs.digitalocean.com/support/why-is-smtp-blocked/) on every machine, Linode on new accounts. Ask yours before you decide, or use a mail service that also listens on another port, such as 2525 |
 | Root access to it (`sudo`) | |
-| A **domain name** for it, such as `team.example.com` | An A record that points at the machine's fixed public address |
+| A **domain name** for it, such as `team.example.com` | An A record that points at the machine's fixed public address. At Cloudflare, *DNS only*, not *Proxied* |
 | Ports **80 and 443** open from the internet, 22 for you | The certificate is requested and renewed through them. Nothing else needs to be open |
-| A **mailbox that may send** | It sends the sign-in codes. Google Workspace or Gmail: an [app password](https://support.google.com/accounts/answer/185833). Any other SMTP server works too |
+| A **mailbox that may send** | It sends the sign-in codes. Google Workspace or Gmail: an [app password](https://support.google.com/accounts/answer/185833). Any other SMTP server that takes a name and a password works too. Microsoft 365 [is ending that way of sending](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835), so take another sender there |
 | Each member's name and email address | The mailbox proves who they are, so it must be theirs alone |
 
 Allow half an hour, most of it for the DNS record and the app password.
@@ -35,6 +36,8 @@ python3 -m venv /opt/agentloom-team/versions/$V
   "agentloom-runtime[server] @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v$V.tar.gz"
 /opt/agentloom-team/versions/$V/bin/agentloom-team-server init
 ```
+
+(`Could not get lock` in the first minutes: a new machine is installing its own updates. Wait a little and repeat the command.)
 
 `init` writes `/etc/agentloom-team/team.toml`. Edit it: the team's id and name, the domain, the mailbox, the members. It
 holds no passwords. An **id** cannot be changed later. A member's id is also the id of their agent: somebody who already has
@@ -70,9 +73,10 @@ agentloom-team-server test-mail
 ```
 
 `install` adds MySQL and Caddy from Ubuntu's own packages, creates the database, starts three services that only this
-machine can reach, puts HTTPS in front of them, and schedules a nightly backup and an hourly check. It ends with a list of
-findings; every line should say `ok`, apart from `backup copy` until you have done section 4. Run it again whenever you
-change the settings or a secret: it changes only what differs, and it finishes what an interrupted run left.
+machine can reach, puts HTTPS in front of them, and schedules a nightly backup and an hourly check. The first time, it
+waits for the domain's certificate, usually some seconds. It ends with a list of findings; every line should say `ok`, apart
+from `backup copy` until you have done section 4. Run it again whenever you change the settings or a secret: it changes only
+what differs, and it finishes what an interrupted run left.
 
 Open `https://team.example.com` on your phone and sign in with your own address. If that works, the server is ready.
 
@@ -167,8 +171,10 @@ the disk is nearly full, or `team.toml` cannot be read. Each problem at most onc
 | You see | Do |
 |---|---|
 | `domain ... has no DNS record` | Create the A record and wait until `dig +short team.example.com` shows the machine's address |
-| `https does not work` | Open ports 80 and 443 in the provider's firewall, then run `install` again |
-| `mail: no password` or nobody receives codes | `set-secret EMAIL_APP_PASSWORD`, `install`, `test-mail`; look in the spam folder |
+| `https does not work: there is no certificate for it yet` | Open ports 80 and 443 in the provider's firewall, then run `install` again: it asks for the certificate at once. `journalctl -u caddy -n 50` names the reason |
+| `mail: no password`, or `test-mail` says that the password was refused | `set-secret EMAIL_APP_PASSWORD`, `install`, `test-mail`. Gmail wants an app password, not the one you sign in with |
+| `test-mail` gives up after a while (`TimeoutError`) | The provider blocks outgoing mail: section 1 |
+| `test-mail` works, but nobody receives codes | Look in the spam folder; compare the addresses in `team.toml` |
 | A service `does not answer` | `journalctl -u agentloom-team-mcp -n 50` (also `-session`, `-web`) |
 | `database: does not answer` | `systemctl status mysql`, `journalctl -u mysql -n 50`; look at `df -h` too |
 | `settings: team.toml or a secret changed` | Run `install` |

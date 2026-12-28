@@ -25,3 +25,28 @@ jobs:
 
       - name: Run pytest
         run: make test
+
+  join:
+    name: Join a team as the manual says (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install what the test's team server runs on
+        run: python -m pip install ".[runtime]"
+
+      - name: Run chapter 8 of the manual, word for word
+        run: python tests/from_zero/join.py
+
+      - name: Register from a Windows computer that does not know the certificate authority yet
+        if: runner.os == 'Windows'
+        run: python tests/from_zero/new_authority.py

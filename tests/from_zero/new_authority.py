@@ -1,0 +1,51 @@
+"""Windows: a computer that has never met the server's certificate authority can still register with it.
+
+Windows fetches an authority when a program of its own first needs it; Python sees only those that are there. GitHub's
+machines know them all, so this one forgets Let's Encrypt first. That needs administrator rights and changes the machine:
+it runs only there, never on somebody's computer.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SITE = "https://valid.x1.test-certs.letsencrypt.org"  # kept by Let's Encrypt for such tests
+SCRIPT = Path(__file__).resolve().parents[2] / "src/agentloom/templates/instance/scripts/enroll_device.py"
+FORGET = """$ErrorActionPreference = 'Stop'
+foreach ($store in 'Root', 'AuthRoot') {
+  Get-ChildItem "Cert:\\LocalMachine\\$store" | Where-Object Subject -match 'ISRG|Internet Security Research Group' |
+    ForEach-Object { Write-Output "forgets $($_.Subject)"; Remove-Item $_.PSPath -ErrorAction SilentlyContinue }
+}"""
+
+
+def known() -> bool:
+    try:
+        urllib.request.urlopen(SITE, timeout=60).close()
+    except urllib.error.URLError as exc:
+        if "CERTIFICATE_VERIFY_FAILED" not in str(exc):
+            raise
+        return False
+    return True
+
+
+def main() -> int:
+    if os.name != "nt" or os.environ.get("GITHUB_ACTIONS") != "true":
+        sys.exit("only for GitHub's Windows machines: it removes certificate authorities")
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True)
+    assert not known(), "this machine still knows the authority, so this proves nothing"
+    done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
+                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
+    print(done.stdout, done.stderr)
+    assert "answered HTTP" in done.stderr, "the script did not get past the certificate"  # no team server there, but an answer
+    assert known()
+    print("A new Windows computer can register.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

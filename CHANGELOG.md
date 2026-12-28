@@ -25,16 +25,24 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 - **`scripts/enroll_device.py`**, written by `agentloom init --team-of` and `agentloom kg join`: registers this computer with
   a team server. A code is emailed to the person; the tokens go straight into `.env` and are never printed. `--list` and
   `--revoke NAME` show and stop computers. Standard library only, so it works before `.venv` exists. An existing partner gets
-  it with `agentloom upgrade`. It writes nothing while git tracks `.env`: the next commit would publish the access.
+  it with `agentloom upgrade`. It writes nothing while git tracks `.env`: the next commit would publish the access. On a new
+  Windows computer it has Windows fetch the authority behind the server's certificate, which Python alone does not; on a Mac
+  whose Python knows no authority yet it says which file to double-click.
 - **Manual: [Working as a Team](docs/manual/08-working-as-a-team.md) and
   [Run a Team Server](docs/manual/09-run-a-team-server.md)**, and what AgentLoom gives you, on the first page of the manual and
   on the landing page.
+- **The manual's commands for joining a team are run as they stand**, on Linux, macOS and Windows, for every pull request
+  (`tests/from_zero/join.py`): two people join, write, share and answer in several languages, lose the server for a moment,
+  and one goes on at a second computer.
 - **`agentloom kg read ITEM [--from MEMBER]`** prints one item whole: the instance's own, or one that a colleague shares
   (`--kind plan_doc` for a plan document).
   `agentloom kg search` prints excerpts; it now shows each item's title with its id, and the command that reads all of it.
 - `agentloom cite` knows the version DOIs of AgentLoom 3.11.1 and of agentloom-runtime 0.8.1 to 0.12.0.
 
 ### Fixed
+- **Windows: all commands read and write UTF-8 through pipes.** They used the encoding of the country, and assistants run them
+  through pipes: one character outside it ended `agentloom doctor`, `agentloom kg search` or `propose_node` with an error, and
+  other text arrived garbled. Commands that the framework prints say `py -3` there, not `python3`.
 - **`agentloom doctor` asks a session service whether it works** with this computer's access, and names the reason when it does
   not. Every computer in a team got four warnings that nothing had been verified, at every start of a session.
 - **`agentloom init` puts `.venv/` in `.gitignore`**, and so does `agentloom kg join` for an older instance. Without it the

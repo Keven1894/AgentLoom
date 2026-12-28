@@ -31,11 +31,32 @@ You need three things: Git, Python 3.11 or newer, and from your administrator th
 your member id. You also need an empty private Git repository of your own (GitHub, GitLab or your company's), because your
 agent lives in Git and a second computer gets it from there.
 
+If they are new on this computer:
+
+- **Windows:** `winget install Git.Git` and `winget install Python.Python.3.13`; then open a new PowerShell window.
+- **Mac:** `git` offers to install itself the first time you type it. Take Python from
+  [python.org](https://www.python.org/downloads/macos/). When its installer is done, double-click *Install Certificates.command*
+  in the folder it opens; until then this Python trusts no website.
+- Tell Git who you are: `git config --global user.name "Ana Example"` and `git config --global user.email ana@example.com`.
+
+**macOS, Linux:**
+
+<!-- join:posix -->
 ```bash
 mkdir ana-agent && cd ana-agent
-python3 -m venv .venv                       # Windows: py -3 -m venv .venv, and .venv\Scripts\ instead of .venv/bin/
+python3 -m venv .venv
 .venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
 .venv/bin/agentloom init . --name ana --team-of acme --service-url https://team.example.com --pack general
+```
+
+**Windows (PowerShell):**
+
+<!-- join:windows -->
+```powershell
+mkdir ana-agent; cd ana-agent
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+.venv\Scripts\agentloom init . --name ana --team-of acme --service-url https://team.example.com --pack general
 ```
 
 `ana` is your member id, `acme` the team's id. Your agent's id and your member id must be the same. `--pack general` brings the
@@ -45,16 +66,30 @@ agent shows them to you in its first session.
 
 Register this computer. A code goes to your email; type it in:
 
+<!-- join:posix -->
 ```bash
 python3 scripts/enroll_device.py --device ana-laptop
 python3 scripts/check_setup.py              # READY
 ```
 
+<!-- join:windows -->
+```powershell
+py -3 scripts/enroll_device.py --device ana-laptop
+py -3 scripts/check_setup.py                # READY
+```
+
 Put the agent in Git, then open the folder in your editor and say hello:
 
+<!-- join:posix -->
 ```bash
 git init -b main && git add -A && git commit -m "My agent"
 git remote add origin <address of your empty private repository> && git push -u origin main
+```
+
+<!-- join:windows -->
+```powershell
+git init -b main; git add -A; git commit -m "My agent"
+git remote add origin <address of your empty private repository>; git push -u origin main
 ```
 
 **You already have an AgentLoom agent?** It keeps its id. Install the current release in its `.venv` and run
@@ -70,7 +105,8 @@ asks you for the code.
 
 ## 3. Every day
 
-Your agent runs these commands; you can also run them yourself. (`agentloom...` means `.venv/bin/agentloom...`.)
+Your agent runs these commands; you can also run them yourself. (`agentloom...` means `.venv/bin/agentloom...`, on Windows
+`.venv\Scripts\agentloom...`.)
 
 | To | Command |
 |---|---|
@@ -107,12 +143,27 @@ text. Taking back works at once for every later search. It cannot make somebody 
 
 ## 4. A second computer
 
+**macOS, Linux:**
+
+<!-- second:posix -->
 ```bash
-git clone <your repository> && cd ana-agent
-python3 -m venv .venv && .venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+git clone <address of your private repository> ana-agent && cd ana-agent
+python3 -m venv .venv
+.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
 python3 scripts/enroll_device.py --device ana-desktop
-.venv/bin/agentloom-session resume
 ```
+
+**Windows (PowerShell):**
+
+<!-- second:windows -->
+```powershell
+git clone <address of your private repository> ana-agent; cd ana-agent
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+py -3 scripts/enroll_device.py --device ana-desktop
+```
+
+Then open the folder in your editor, or run `agentloom-session resume` yourself.
 
 Each computer keeps its own line of work, called a lane, so two computers never overwrite each other. On a new computer
 `resume` tells you where you stopped on the other one and prints the command that continues it:
@@ -160,8 +211,8 @@ keep passwords and private matters out of what you publish; the server also refu
 
 ## 7. When something changes
 
-- **A computer is lost or sold:** `python3 scripts/enroll_device.py --revoke ana-laptop` on another one, or **Computers** on
-  the web page. It stops at once; your other computers keep working.
+- **A computer is lost or sold:** `python3 scripts/enroll_device.py --revoke ana-laptop` on another one (Windows: `py -3 ...`),
+  or **Computers** on the web page. It stops at once; your other computers keep working.
 - **Access is about to end:** a computer's access lasts 180 days unless your administrator chose otherwise. `agentloom-team
   check` and the web page say so two weeks ahead. Register the computer again under the same name.
 - **HTTP 401, or "access is wrong, stopped or over":** the same: register again.
