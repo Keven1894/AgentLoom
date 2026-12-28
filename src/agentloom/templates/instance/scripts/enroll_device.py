@@ -82,7 +82,8 @@ def call(url: str, tool: str, arguments: dict, token: Optional[str] = None, agai
     except urllib.error.HTTPError as exc:
         if exc.code == 401:
             raise Stop("this computer's access has ended or was never valid; register it with --device") from None
-        raise Stop("%s answered HTTP %d; check the address" % (url, exc.code)) from None
+        raise Stop("%s answered HTTP %d; %s" % (url, exc.code, "check the address" if exc.code < 500 else
+                   "the server is not working right now, so try again in a few minutes")) from None
     except (OSError, ValueError) as exc:
         if "CERTIFICATE_VERIFY_FAILED" in str(exc):
             if WINDOWS and not again:

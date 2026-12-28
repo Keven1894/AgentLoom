@@ -209,7 +209,8 @@ def test_env_is_kept_out_of_git(tmp_path, member, server):
 
 @pytest.mark.parametrize("status,body,said", [
     (401, {}, "access has ended"),
-    (404, {}, "HTTP 404"),
+    (404, {}, "HTTP 404; check the address"),
+    (502, "<html>", "HTTP 502; the server is not working right now"),
     (200, {"jsonrpc": "2.0", "id": 1, "error": {"code": -32602, "message": "unknown tool 'device/enroll_start'"}}, "ask its owner for a token"),
     (200, {"jsonrpc": "2.0", "id": 1, "result": {"isError": True, "content": [{"type": "text", "text": "too many codes"}]}}, "too many codes"),
     (200, "<html>", "no usable answer"),
