@@ -12,7 +12,7 @@ Every AgentLoom instance is described by a single manifest at `.agentloom/instan
 
 | Ownership | Examples | How `agentloom upgrade` Treats Them |
 |---|---|---|
-| **Framework-managed** | `agents/AGENT_BOOTSTRAP.md`, `.env.example`, the 4 general builder skills, installed domain-pack files, generated IDE rule files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/...`) | Tracked by normalized SHA-256 hash in `managed_files`. Updated automatically if unedited; preserved if edited. |
+| **Framework-managed** | `agents/AGENT_BOOTSTRAP.md`, `.env.example`, the 5 general builder skills, installed domain-pack files, generated IDE rule files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/...`) | Tracked by normalized SHA-256 hash in `managed_files`. Updated automatically if unedited; preserved if edited. |
 | **Instance-owned** | `agents/knowledge-graphs/*.json`, your custom skills, `docs/`, `docs/plan/`, `.agentloom/hostrules.json`, `.env` | Created once (by `init`) and **never overwritten** by framework upgrades. |
 
 ### Adopting an Existing Repository

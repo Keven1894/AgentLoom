@@ -97,6 +97,7 @@ VERSION_DOIS: dict[str, dict[str, tuple[str, str]]] = {
     "co-agenticOS": {
         "1.2.0": ("10.5281/zenodo.24815414", "2026"),
         "1.3.0": ("10.5281/zenodo.25677420", "2026"),
+        "1.4.0": ("10.5281/zenodo.25678943", "2026"),
     },
 }
 

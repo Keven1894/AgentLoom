@@ -13,7 +13,7 @@ It is one of three repositories released together in November 2026:
 
 | Repository | What it is | Release |
 |---|---|---|
-| [co-agenticOS](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs | 1.3.0 |
+| [co-agenticOS](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs | 1.4.0 |
 | **AgentLoom** (this one) | The framework you build and govern an agent with | 3.12.0 |
 | [agentloom-runtime](https://github.com/Keven1894/agentloom-runtime) | The library a running agent uses: working-session memory, knowledge sync, host rules, effect gating | 0.12.0 |
 

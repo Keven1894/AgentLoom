@@ -18,6 +18,8 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
   who can read what the instance publishes: on a server with sharing labels nobody, until its person shares an item. The
   old text said that the owner reads everything, which is true only without labels.
 - `agentloom show` prints the instance's id, which is also the person's member id on a team server.
+- New instances take their packs from **co-agenticOS 1.4.0** (3.11.1: 1.3.0). Its `general` pack has the working rules for a team:
+  messages, sharing only on the person's word, and telling a colleague when work that concerns them is finished.
 
 ### Added
 - **`scripts/enroll_device.py`**, written by `agentloom init --team-of` and `agentloom kg join`: registers this computer with

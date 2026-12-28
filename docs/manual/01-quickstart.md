@@ -124,7 +124,7 @@ Install the current release archive (check the [Releases page](https://github.co
 .venv/bin/agentloom init --name "My Lab Agent" --pack general --pack gis
 ```
 
-Available domain packs in `co-agenticOS v1.3.0`: `general`, `gis`, `digital-libraries`, `scientific-visualization`.
+Available domain packs in `co-agenticOS v1.4.0`: `general`, `gis`, `digital-libraries`, `scientific-visualization`.
 
 In one step, `agentloom init` creates:
 - All 7 knowledge-graph files under `agents/knowledge-graphs/` (`builder-*`, `domain-*`, `master-graph.json`);

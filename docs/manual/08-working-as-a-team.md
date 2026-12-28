@@ -35,10 +35,13 @@ agent lives in Git and a second computer gets it from there.
 mkdir ana-agent && cd ana-agent
 python3 -m venv .venv                       # Windows: py -3 -m venv .venv, and .venv\Scripts\ instead of .venv/bin/
 .venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
-.venv/bin/agentloom init . --name ana --team-of acme --service-url https://team.example.com
+.venv/bin/agentloom init . --name ana --team-of acme --service-url https://team.example.com --pack general
 ```
 
-`ana` is your member id, `acme` the team's id. Your agent's id and your member id must be the same.
+`ana` is your member id, `acme` the team's id. Your agent's id and your member id must be the same. `--pack general` brings the
+working rules for a team: tell you about every message, send nothing in your name and share nothing without your yes, and
+propose a message when finished work concerns a colleague. Three rules and two facts of it wait until you accept them; your
+agent shows them to you in its first session.
 
 Register this computer. A code goes to your email; type it in:
 
@@ -55,7 +58,7 @@ git remote add origin <address of your empty private repository> && git push -u 
 ```
 
 **You already have an AgentLoom agent?** It keeps its id. Install the current release in its `.venv` and run
-`agentloom upgrade`; `agentloom show` then prints the id, and the administrator adds you under it. Then run
+`agentloom upgrade --add-pack general`; `agentloom show` then prints the id, and the administrator adds you under it. Then run
 `agentloom kg join --owner acme --service-url https://team.example.com`, and register the computer as above. Its earlier work
 sessions stay on your computer and are not sent to the server. Until your first checkpoint on the server,
 `agentloom-session resume` shows where the last of them stopped.
