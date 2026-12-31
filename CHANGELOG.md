@@ -6,7 +6,7 @@ cadences.
 
 ## Unreleased
 
-## 3.12.0 — 2026-12-28
+## 3.12.0 — 2026-12-30
 
 AgentLoom for a whole team, with agentloom-runtime 0.13.0.
 
