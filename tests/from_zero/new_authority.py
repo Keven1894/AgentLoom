@@ -1,8 +1,8 @@
 """Windows: a computer that has never met the server's certificate authority can still register with it.
 
 Windows fetches an authority when a program of its own first needs it; Python sees only those that are there. GitHub's
-machines know them all, so this one forgets Let's Encrypt first. That needs administrator rights and changes the machine:
-it runs only there, never on somebody's computer.
+machines know them all and are told not to fetch any, so this one forgets Let's Encrypt and goes back to what Windows does
+by itself. That needs administrator rights and changes the machine: it runs only there, never on somebody's computer.
 """
 
 from __future__ import annotations
@@ -20,6 +20,10 @@ FORGET = """$ErrorActionPreference = 'Stop'
 foreach ($store in 'Root', 'AuthRoot') {
   Get-ChildItem "Cert:\\LocalMachine\\$store" | Where-Object Subject -match 'ISRG|Internet Security Research Group' |
     ForEach-Object { Write-Output "forgets $($_.Subject)"; Remove-Item $_.PSPath -ErrorAction SilentlyContinue }
+}
+$policy = 'HKLM:\\Software\\Policies\\Microsoft\\SystemCertificates\\AuthRoot'
+if ((Get-ItemProperty $policy -ErrorAction SilentlyContinue).DisableRootAutoUpdate) {
+  Remove-ItemProperty $policy DisableRootAutoUpdate; Write-Output 'fetches authorities again'
 }"""
 
 
