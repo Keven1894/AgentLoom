@@ -56,7 +56,7 @@ jobs:
         shell: bash
         run: |
           curl -fsSL -o runtime.tar.gz "$RUNTIME"
-          python -m pip install ./runtime.tar.gz .
+          python -m pip install ./runtime.tar.gz . tzdata  # Windows has no time zones for the test's server
 
       - name: Run chapter 8 of the manual, word for word
         run: python tests/from_zero/join.py --runtime runtime.tar.gz
