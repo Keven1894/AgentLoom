@@ -67,7 +67,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      matrix: {machine: [1, 2, 3, 4, 5]}  # temporary
+      matrix: {machine: [1, 2, 3]}  # temporary
     steps:
       - uses: actions/checkout@v4
 

@@ -11,6 +11,7 @@ import os
 import ssl
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -41,9 +42,13 @@ def known() -> bool:
 def register(env: dict) -> None:
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True, env=env)
     assert not known(), "this machine still knows the authority, so this proves nothing"
-    done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
-                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
-    print(done.stdout, done.stderr, flush=True)
+    for _ in range(4):
+        done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
+                              stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
+        print(done.stdout, done.stderr, flush=True)
+        if "answered HTTP" in done.stderr or "CERTIFICATE_VERIFY_FAILED" in done.stderr:
+            break  # anything else is the network or the site: ask again
+        time.sleep(5)
     assert "answered HTTP" in done.stderr, "the script did not get past the certificate"  # no team server there, but an answer
     assert known(), "Windows did not store the authority, so the next program would fail"
 
