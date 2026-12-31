@@ -25,3 +25,43 @@ jobs:
 
       - name: Run pytest
         run: make test
+
+  join:
+    name: Join a team as the manual says (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: "3.11"}
+          - {os: macos-latest, python: "3.15"}
+          - {os: windows-latest, python: "3.13"}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install what the test's team server runs on
+        run: python -m pip install ".[runtime]" tzdata  # Windows has no time zones for the test's server
+
+      - name: Run chapter 8 of the manual, word for word
+        run: python tests/from_zero/join.py
+
+  new-authority:
+    name: Register from a Windows computer that does not know the certificate authority yet
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Forget the authority, then register
+        run: python tests/from_zero/new_authority.py

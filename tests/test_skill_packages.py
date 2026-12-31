@@ -111,6 +111,32 @@ def test_export_refuses_unshareable_text(tmp_path, extra, why):
     assert not (tmp_path / "out").exists() and pkg.load_ledger(a)["exports"] == []
 
 
+A = "Ab3dE6gH9jK2mN5pQ8sT1vW4xY7z"  # put together here, so that no secret scanner stops at this file
+
+
+@pytest.mark.parametrize("secret", [
+    "aws_secret_access_key = " + A + "/" + A[:11], "DB_PASSWORD=Hunter2-Garden", '"api_key": "' + A + '"', "gl" + "pat-" + A[:20],
+    "gl" + "pat-" + A + ".01." + A[:9], "AI" + "za" + (A + A)[:35], "ASIA" + "IOSFODNN7ABCDEFG", "als" + "_" + A,
+    "Bearer ey" + "JhbGciOiJIUzI1NiJ9.ey" + "JzdWIiOiIxMjM0NTY3ODkwIn0." + A,
+    "mysql://root:Hunter2-Garden@db.example.org/prod", "redis://:Hunter2@cache.example.org",
+    "密码：Hunter2-Garden", "数据库密码是 Hunter2-Garden。", "令牌: " + A, "Token：" + A,
+])
+def test_a_credential_is_found_and_not_shown(secret):
+    [problem] = pkg.scan_text("First line.\nUse " + secret)
+    assert problem.startswith("line 2: looks like a credential")
+    assert "Hunt" not in problem and A[:4] not in problem
+
+
+@pytest.mark.parametrize("text", [
+    "api_key = os.environ['SERVICE_KEY']", "const token = process.env.SERVICE_TOKEN", 'API_KEY = "your-key-goes-here"',
+    "DB_PASSWORD=${DB_PASSWORD}", "password: <ask the owner>", "mysql://user:password@db.example.org/prod",
+    "postgres://app:${DB_PASSWORD}@db.example.org", "https://example.org:8443/a@b", "max_tokens: 100000000", "key: a-long-setting-name",
+    "tokenizer: cl100k_base_long", "密码：请向管理员索取，不要写进文件", "密钥由管理员保管", "The secret is that it is simple.",
+])
+def test_what_only_talks_about_credentials_passes(text):
+    assert pkg.scan_text(text) == []
+
+
 def test_the_refusals_are_what_stops_them(tmp_path, monkeypatch):
     """Instrument check: with the scan removed, the bad package exports."""
     a = make_instance(tmp_path / "a", "a")

@@ -6,6 +6,63 @@ cadences.
 
 ## Unreleased
 
+## 3.12.0 — 2026-12-30
+
+AgentLoom for a whole team, with agentloom-runtime 0.13.0.
+
+### Changed
+- **`agentloom[runtime]` pins agentloom-runtime v0.13.0** (3.11 pinned v0.12.0). It brings `agentloom-team-server`, which
+  puts a team's server on an empty Ubuntu machine. See the
+  [runtime changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md).
+- The bootstrap of an instance in a team tells the agent to run `agentloom-team check` at the start of a session, and says
+  who can read what the instance publishes: on a server with sharing labels nobody, until its person shares an item. The
+  old text said that the owner reads everything, which is true only without labels.
+- `agentloom show` prints the instance's id, which is also the person's member id on a team server.
+- New instances take their packs from **co-agenticOS 1.4.0** (3.11.1: 1.3.0). Its `general` pack has the working rules for a team:
+  messages, sharing only on the person's word, and telling a colleague when work that concerns them is finished.
+
+### Added
+- **`scripts/enroll_device.py`**, written by `agentloom init --team-of` and `agentloom kg join`: registers this computer with
+  a team server. A code is emailed to the person; the tokens go straight into `.env` and are never printed. `--list` and
+  `--revoke NAME` show and stop computers. Standard library only, so it works before `.venv` exists. An existing partner gets
+  it with `agentloom upgrade`. It writes nothing while git tracks `.env`: the next commit would publish the access. On a new
+  Windows computer it has Windows fetch the authority behind the server's certificate, which Python alone does not; on a Mac
+  whose Python knows no authority yet it says which file to double-click.
+- **Manual: [Working as a Team](docs/manual/08-working-as-a-team.md) and
+  [Run a Team Server](docs/manual/09-run-a-team-server.md)**, and what AgentLoom gives you, on the first page of the manual and
+  on the landing page.
+- **The manual's commands for joining a team are run as they stand**, on Linux, macOS and Windows, for every pull request
+  (`tests/from_zero/join.py`): two people join, write, share and answer in several languages, lose the server for a moment,
+  and one goes on at a second computer.
+- **`agentloom kg read ITEM [--from MEMBER]`** prints one item whole: the instance's own, or one that a colleague shares
+  (`--kind plan_doc` for a plan document).
+  `agentloom kg search` prints excerpts; it now shows each item's title with its id, and the command that reads all of it.
+- `agentloom cite` knows the version DOIs of AgentLoom 3.11.1 and of agentloom-runtime 0.8.1 to 0.12.0.
+
+### Fixed
+- **Windows: all commands read and write UTF-8 through pipes.** They used the encoding of the country, and assistants run them
+  through pipes: one character outside it ended `agentloom doctor`, `agentloom kg search` or `propose_node` with an error, and
+  other text arrived garbled. A terminal keeps its encoding and shows `?` for what it does not have. Commands that the
+  framework prints say `py -3` there, not `python3`.
+- **`agentloom doctor` asks a session service whether it works** with this computer's access, and names the reason when it does
+  not. Every computer in a team got four warnings that nothing had been verified, at every start of a session.
+- Two `agentloom init` on one computer at the same time, before any pack was cached: the second to finish its download deleted
+  the packs while the first read them, and that one ended with `FileNotFoundError`.
+- **`agentloom init` puts `.venv/` in `.gitignore`**, and so does `agentloom kg join` for an older instance. Without it the
+  first `git add -A` committed the whole environment, which does not work on a second computer. `kg join` says how to take
+  it out when git has it already.
+- The `agentloom kg` commands say what to do when this computer's access is wrong, stopped or over, instead of only `HTTP 401`.
+- `agentloom kg sync` refuses text that looks like a credential before anything is sent, not after. It sends text as UTF-8,
+  which halves a sync in Chinese, and when a large one fails the message names its size.
+- `agentloom kg sync` from an instance that has nothing of its own to publish yet says so and succeeds, instead of `an empty set
+  would delete every row of this instance`. `agentloom doctor` does not ask for a sync then.
+- **`agentloom-skills export` finds more credentials**: GitLab, Google and temporary AWS keys, an AWS secret key, signed web tokens
+  (JWT), an address with a password in it, names such as `DB_PASSWORD`, and Chinese (`密码：`). It no longer refuses a value that
+  is read from the environment, or `your-…`.
+- The quickstart installed v3.7.0. A test now compares the version in every install command of the docs with the package.
+- The manual's menu had no entry for four guides: a team of instances, revising knowledge-graph nodes, runtime readiness and
+  workspace routing.
+
 ## 3.11.1 — 2026-12-27
 
 Three fixes from the first real use of `agentloom exchange` (#75, #76), and co-agenticOS 1.3.0.

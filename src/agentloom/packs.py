@@ -139,7 +139,7 @@ def pack_version(co_root: Path) -> str:
         return marker.read_text(encoding="utf-8").strip() or "unknown"
     try:
         done = subprocess.run(["git", "-C", str(co_root), "describe", "--tags", "--always"],
-                              capture_output=True, text=True, timeout=20)
+                              capture_output=True, encoding="utf-8", errors="replace", timeout=20)
         return done.stdout.strip() or "unknown"
     except (OSError, subprocess.SubprocessError):
         return "unknown"

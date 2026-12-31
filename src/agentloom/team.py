@@ -37,10 +37,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Mapping, Optional
 
+from agentloom.console import PYTHON
 from agentloom.workbench.operational import OperationalClient, OperationalConfig, OpError, scrub
 
 URL_ENV = "AGENTLOOM_MCP_URL"
 TOKEN_ENV = "AGENTLOOM_MCP_TOKEN"
+ENROLL = "scripts/enroll_device.py --device <a short name>"
 #: What a sync publishes; a change here that is not yet synced is what ``doctor`` warns about.
 KNOWLEDGE_PATHS = ("agents",)
 SYNC_TIMEOUT_S = 300.0
@@ -125,7 +127,7 @@ class TeamConfig:
         if not self.url.startswith(("http://", "https://")):
             raise TeamError("no_url", f"the service URL must be http(s); check {URL_ENV} or team.service_url")
         if not self.has_token():
-            raise TeamError("no_token", f"no token: put {TOKEN_ENV}=<token from {self.owner}> in .env")
+            raise TeamError("no_token", f"no token: {access_hint(self.owner)}")
         return OperationalClient(OperationalConfig(endpoint_url(self.url), TOKEN_ENV, None, {}, timeout_s),
                                  environ=self.env)
 
@@ -145,6 +147,9 @@ def call(client: OperationalClient, tool: str, arguments: dict) -> dict:
         result = client.call(tool, arguments)
     except OpError as exc:
         message = f"{tool}: {exc.message}"
+        if exc.status == 401:
+            message = ("this computer's access is wrong, stopped or over (HTTP 401). On a team server, register it again: "
+                       f"{PYTHON} {ENROLL}; otherwise ask for a new {TOKEN_ENV}")
         if exc.status in (404, 405):  # the token is not the problem: say what was tried
             message += f" ({no_endpoint_hint(client.config.url)})"
         raise TeamError(exc.state, str(scrub(message, client.token())), status=exc.status) from None
@@ -155,8 +160,7 @@ def call(client: OperationalClient, tool: str, arguments: dict) -> dict:
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace")
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace")
 
 
 def head(root: Path) -> str:
@@ -169,6 +173,10 @@ def head(root: Path) -> str:
 def uncommitted(root: Path, paths: tuple[str, ...] = KNOWLEDGE_PATHS) -> list[str]:
     done = _git(root, "status", "--porcelain", "--", *paths)
     return [line[3:] for line in done.stdout.splitlines() if line.strip()]
+
+
+def tracks(root: Path, path: str) -> bool:
+    return bool(_git(root, "ls-files", "--", path).stdout.strip())
 
 
 def unpushed_reason(root: Path) -> Optional[str]:
@@ -201,20 +209,26 @@ def changed_since(root: Path, sha: str, paths: tuple[str, ...] = KNOWLEDGE_PATHS
 
 def collect_chunks(root: Path) -> list[dict[str, Any]]:
     """This instance's chunks without framework-managed files and ``:root`` nodes, built by
-    agentloom-runtime's extractors in a child process (they resolve the root at import time)."""
+    agentloom-runtime's extractors in a child process (they resolve the root at import time). Text that looks like
+    a credential is refused there, so that it is not sent at all."""
     with tempfile.TemporaryDirectory(prefix="agentloom-kg-") as tmp:
         out = Path(tmp) / "chunks.json"
         code = ("import json, sys\n"
-                "from agentloom_runtime.kg.team import collect_partner_chunks\n"
-                "json.dump(collect_partner_chunks(), open(sys.argv[1], 'w', encoding='utf-8'))\n")
+                "from agentloom_runtime.kg.team import TeamSyncRefused, collect_partner_chunks\n"
+                "try: out = collect_partner_chunks()\n"
+                "except TeamSyncRefused as exc: out = {'code': exc.code, 'message': exc.message}\n"
+                "json.dump(out, open(sys.argv[1], 'w', encoding='utf-8'))\n")
         env = dict(os.environ, AGENTLOOM_REPO_ROOT=str(root), PYTHONIOENCODING="utf-8")
         done = subprocess.run([sys.executable, "-c", code, str(out)], cwd=str(root), env=env, capture_output=True,
-                              text=True, encoding="utf-8", errors="replace")
+                              encoding="utf-8", errors="replace")
         if done.returncode != 0:
             tail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
             hint = " (needs agentloom-runtime 0.8 or later)" if "collect_partner_chunks" in done.stderr else ""
             raise TeamError("collect", f"could not build the chunk set{hint}: {tail[0][:200]}")
-        return json.loads(out.read_text(encoding="utf-8"))
+        built = json.loads(out.read_text(encoding="utf-8"))
+        if isinstance(built, dict):
+            raise TeamError(built["code"], built["message"])
+        return built
 
 
 # --- sync ---------------------------------------------------------------------------------------------
@@ -262,6 +276,9 @@ def sync(root: Path, manifest: Optional[Mapping[str, Any]], *, dry_run: bool = F
     if not force:
         check_tree(root, last, commit)
     chunks = collect(root)
+    if not chunks and not last and not allow_empty:
+        raise TeamError("nothing", "nothing to publish yet: add a skill or a knowledge page under agents/ first "
+                                   "(what the framework brings is not sent)")
     reply = call(client, "kg/sync", {"chunks": chunks, "commit_sha": commit, "expected_last_commit": last,
                                      "force": force, "dry_run": dry_run, "allow_empty": allow_empty})
     if not reply.get("success"):
@@ -271,12 +288,37 @@ def sync(root: Path, manifest: Optional[Mapping[str, Any]], *, dry_run: bool = F
 
 
 def search(root: Path, manifest: Optional[Mapping[str, Any]], query: str, *, top_k: int = 5,
-           environ: Optional[Mapping[str, str]] = None) -> dict:
+           excerpt_chars: Optional[int] = None, environ: Optional[Mapping[str, str]] = None) -> dict:
     config = require(root, manifest, environ)
-    reply = call(config.client(timeout_s=60.0), "kg/search", {"query": query, "top_k": top_k})
+    reply = call(config.client(timeout_s=60.0), "kg/search", {
+        "query": query, "top_k": top_k, **({"max_content_chars": excerpt_chars} if excerpt_chars else {})})
     if reply.get("success") is False:
         raise TeamError("refused", str(reply.get("error") or "kg/search failed"))
     return reply
+
+
+def read(root: Path, manifest: Optional[Mapping[str, Any]], item: str, *, member: Optional[str] = None,
+         kind: Optional[str] = None, environ: Optional[Mapping[str, str]] = None) -> dict:
+    """One item with its whole text: this instance's own, or one that is shared with it."""
+    config = require(root, manifest, environ)
+    which = {"item": item, **({"from": member} if member else {}), **({"kind": kind} if kind else {})}
+    try:
+        reply = call(config.client(timeout_s=60.0), "kg/read", which)
+    except TeamError as exc:
+        if "unknown tool" in exc.message.lower():
+            raise TeamError("no_such_tool", f"the service of {config.owner} does not send whole items: that takes "
+                                            "agentloom-runtime 0.13 or later, and sharing labels") from None
+        raise
+    if reply.get("success") is False:
+        raise TeamError(str(reply.get("code") or "refused"), str(reply.get("error") or "kg/read failed"))
+    return reply
+
+
+def has_own_knowledge(root: Path) -> bool:
+    try:
+        return bool(collect_chunks(root))
+    except TeamError:
+        return True  # it cannot be built, so there is something to look at
 
 
 # --- doctor ------------------------------------------------------------------------------------
@@ -288,7 +330,7 @@ def _token_hint(exc: TeamError) -> str:
     Any other HTTP status (404: wrong path, 5xx: service down) says nothing about the token.
     """
     if exc.status is not None:
-        return f" (is {TOKEN_ENV} current?)" if exc.status in (401, 403) else ""
+        return f" (is {TOKEN_ENV} current?)" if exc.status == 403 else ""  # a 401 says so itself
     return {"refused": f" (is {TOKEN_ENV} current?)", "error": " (does the token have scope kg:sync?)"}.get(exc.code, "")
 
 
@@ -311,7 +353,8 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
     last = (status.get("state") or {}).get("last_commit")
     dirty = uncommitted(root)
     if not last:
-        checks.append(("team sync", "warn", "never synced: commit, push, `agentloom kg sync`"))
+        checks.append(("team sync", "warn", "never synced: commit, push, `agentloom kg sync`") if has_own_knowledge(root)
+                      else ("team sync", "info", "nothing of its own to publish yet"))
     else:
         changed = changed_since(root, last)
         if changed is None:
@@ -328,6 +371,12 @@ def doctor_checks(root: Path, manifest: Optional[Mapping[str, Any]],
 
 
 # --- joining ---------------------------------------------------------------------------------------
+
+
+def access_hint(owner: str) -> str:
+    """How this computer gets its token: both kinds of service."""
+    return (f"get this computer's access with `{PYTHON} {ENROLL}` "
+            f"(or, if {owner} sent you a token, put it after {TOKEN_ENV}= in .env)")
 
 
 def team_block(owner: str, service_url: Optional[str]) -> dict[str, str]:
@@ -372,7 +421,7 @@ def add_env_keys(root: Path, service_url: Optional[str]) -> list[str]:
 
 
 __all__ = [
-    "KNOWLEDGE_PATHS", "TOKEN_ENV", "URL_ENV", "SyncOutcome", "TeamConfig", "TeamError", "add_env_keys",
+    "KNOWLEDGE_PATHS", "TOKEN_ENV", "URL_ENV", "SyncOutcome", "TeamConfig", "TeamError", "access_hint", "add_env_keys",
     "check_tree", "collect_chunks", "doctor_checks", "environment", "read_env_file", "require", "search", "sync",
     "team_block",
 ]

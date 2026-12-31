@@ -60,7 +60,8 @@ Start every diagnosis with the two built-in health checks:
 
 ```bash
 agentloom doctor               # instance manifest, versions, packs, graphs, validators, skills
-agentloom-session doctor       # Layer 0 store, .env resolution, migrations, identity, embeddings
+agentloom-session doctor       # Layer 0 store, .env resolution, migrations, identity, embeddings;
+                               # with a team server: whether it takes this computer's work
 ```
 
 ![AgentLoom doctor diagnostic triage decision flow](assets/diagrams/m7-doctor-triage.png)
@@ -80,6 +81,7 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | `workspace key` warns `local:` in `agentloom-session doctor` | Repository has no `git remote origin`, so sessions cannot match across machines | Add a git remote (`git remote add origin <url>`). |
 | Archive search returns plausible but lower-quality results | `OPENAI_API_KEY` is missing at query time, silently downgrading hybrid search to lexical-only | Put `OPENAI_API_KEY` in the runtime environment or `.env` and verify with `agentloom-session doctor`. |
 | PowerShell refuses `.venv\Scripts\Activate.ps1` | Windows default script execution policy | Run `Set-ExecutionPolicy -Scope Process Bypass`, or call `.venv\Scripts\agentloom` directly without activating. |
+| Windows: accented letters or other scripts are garbled when you pipe or store our output in PowerShell | Our commands write UTF-8 into pipes, as coding assistants expect; Windows PowerShell reads them in the encoding of the country | Run `[Console]::OutputEncoding = [Text.Encoding]::UTF8` in that window first. |
 | `agentloom kg sync` refused `(stale)` | Another machine synced newer work that this clone has not pulled | `git pull`, then sync again. Use `--force` only when you know the store should go back to this clone's knowledge. |
 | `[FAIL] team service ... token refused` | `AGENTLOOM_MCP_TOKEN` in `.env` is missing, revoked or for another service | Ask the owner for a new token; put it in `.env`. |
 | Multiple instances interfere with each other | `AGENTLOOM_REPO_ROOT`, `AGENTLOOM_AGENT_ID`, or `DATABASE_URL` is set in global OS environment variables | Remove those variables from your global shell/system profile so each instance reads its own `.env`. |
@@ -104,7 +106,19 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | `agentloom cite [--format bibtex\|apa\|methods]` | Output citations for AgentLoom, runtime, and installed domain packs |
 | `agentloom init ... --team-of OWNER [--service-url URL]` / `agentloom kg join --owner OWNER` | Make the instance a partner in a team of instances ([guide](../guides/team-of-instances.md)) |
 | `agentloom kg sync [--dry-run] [--force]` | Publish `agents/` at `HEAD` to the team store (exit 3 when refused: dirty, unpushed, stale) |
-| `agentloom kg search "<query>" [--top-k N] [--json]` | Search this instance's knowledge plus what the owner shared |
+| `agentloom kg search "<query>" [--top-k N] [--json]` | Search this instance's knowledge plus what others shared with it |
+| `agentloom kg read ITEM [--from MEMBER] [--kind KIND] [--json]` | Print one item whole: this instance's own, or one that is shared with it |
+| `python3 scripts/enroll_device.py --device NAME` / `--list` / `--revoke NAME` | Register this computer with the team server by an emailed code, list your computers, stop one |
+
+### `agentloom-team` & `agentloom-team-server` (from `agentloom-runtime`)
+
+| Command | Purpose |
+|---|---|
+| `agentloom-team check` / `seen KEY...` | Everything new in every conversation, and who waits on whom; mark it after the person was told |
+| `agentloom-team send --to ID --title T --body B` / `reply MESSAGE_ID --body B` / `directory` | Write to a colleague's agent, answer, list the team |
+| `agentloom-team share give ITEM --to person:<id>` / `"group:<name>"` / `company` `[--yes]` | Show what would be shared; with `--yes`, share it |
+| `agentloom-team share take` / `private` / `list` / `group-create` / `log` | Take back, make private, see shares and groups, see the record |
+| `agentloom-team-server install` / `check` / `member` / `backup` / `restore` / `upgrade` | On the server, as root: set it up and look after it ([Module 9](09-run-a-team-server.md)) |
 
 ### `agentloom-skills` (Skill Contract & Sharing)
 
@@ -125,7 +139,7 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | Command | Purpose |
 |---|---|
 | `agentloom-session init [--group session\|core\|service\|all]` | Apply checksummed schema migrations (SQLite or MySQL) |
-| `agentloom-session doctor` | Diagnose package path, `.env`, DB connectivity, migrations, identity, and embeddings |
+| `agentloom-session doctor` | Diagnose package path, `.env`, DB connectivity, migrations, identity, and embeddings; with a team server, ask it whether it takes this computer's work |
 | `agentloom-session resume [--lane NAME]` | Recover the latest checkpoint, open plan, and working-tree state |
 | `agentloom-session checkpoint --next "..." [--plan PATH] [--decision "..."]` | Save a terse resume point for the next session |
 | `agentloom-session park [--lane NAME]` | Mark a finished work stream as parked so it stops appearing active |

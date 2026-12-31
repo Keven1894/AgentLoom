@@ -45,18 +45,25 @@ to the graph.
 
 This instance is a partner in the team of `{owner}`. What you know lives in this Git
 repository and in the team store, not on this computer: on a new machine, clone the
-repository, run `python3 scripts/check_setup.py`, put `.env` in place (it holds
-`AGENTLOOM_MCP_TOKEN`), and resume.
+repository, follow `docs/setup-check.md` (`python3 scripts/enroll_device.py --device <name>`
+emails the person a code and writes this computer's own access to `.env`), and resume.
 
+- **At the start of a session, after `resume`:** `agentloom-team check` prints new team
+  messages in every thread. Tell the person first, then run the `seen` command it prints.
 - **Search before you answer a project fact:** `agentloom kg search "<question>"`. It
-  returns this instance's knowledge and what `{owner}` shared with it; each hit names the
-  instance it came from.
+  returns this instance's knowledge and what others shared with it; each hit names the
+  instance it came from. A hit is an excerpt: `agentloom kg read <item> --from <instance>`
+  prints all of it.
 - **Publish after `agents/` changes** (an accepted proposal, a new skill): commit, push,
   then `agentloom kg sync`. It refuses uncommitted or unpushed work, and a clone that is
   behind the last sync. Pull and sync again; `--force` is the person's decision, not yours.
 - **Before a checkpoint**, if `agents/` changed in this session, push and sync first.
-- `{owner}` can read everything this instance syncs. Credentials and personal matters stay
-  out of `agents/`; the service also refuses text that looks like a credential.
+- **Who can read it:** on a server with sharing labels, nobody but this instance until its
+  person shares an item (`agentloom-team share give <item> --to "person:<id>"`, a group, or
+  `company`; it shows what would be shared, and `--yes` comes from the person). If
+  `agentloom-team share list` says the server has no such tool, `{owner}` can read everything
+  this instance syncs. Credentials and personal matters stay out of `agents/` either way; the
+  service also refuses text that looks like a credential.
 
 <!-- agentloom:team:end -->
 ## Step 3 — Checkpoint before you stop
@@ -65,8 +72,9 @@ repository, run `python3 scripts/check_setup.py`, put `.env` in place (it holds
 agentloom-session checkpoint --next "the single most useful next action"
 ```
 
-Write `--next` as an instruction to a competent stranger. When a stream of work is
-finished rather than paused, `agentloom-session park`.
+Write `--next` as an instruction to a competent stranger. If you resumed with `--lane`,
+pass the same `--lane` here. When a stream of work is finished rather than paused,
+`agentloom-session park`.
 
 ---
 

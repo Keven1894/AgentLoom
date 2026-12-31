@@ -351,6 +351,9 @@ class KGUpdater:
 
 
 def main():
+    from agentloom.console import use_utf8
+
+    use_utf8()
     """CLI entry point"""
     import argparse
     
@@ -383,7 +386,7 @@ def main():
             exit(1)
     elif args.patch_file:
         try:
-            with open(args.patch_file, 'r') as f:
+            with open(args.patch_file, 'r', encoding='utf-8') as f:
                 patch = json.load(f)
         except Exception as e:
             print(f"❌ Failed to load patch file: {e}")

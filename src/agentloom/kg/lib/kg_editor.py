@@ -232,6 +232,9 @@ class KGEditor:
 
 
 def main():
+    from agentloom.console import use_utf8
+
+    use_utf8()
     """CLI entry point"""
     import argparse
     

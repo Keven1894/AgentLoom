@@ -98,7 +98,7 @@ def run_validators(workspace: Path | None = None) -> tuple[bool, str]:
         ("Behavior validators", [sys.executable, str(SCRIPTS_VALIDATORS / "run_all.py")]),
     ]:
         out_lines.append(f"--- {label} ---")
-        result = subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=cwd)
+        result = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=env, cwd=cwd)
         out_lines.append(result.stdout[-800:] if result.stdout else "(no stdout)")
         if result.returncode != 0:
             out_lines.append(f"[FAIL] {label} exit={result.returncode}")
@@ -109,6 +109,9 @@ def run_validators(workspace: Path | None = None) -> tuple[bool, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--root", type=Path, default=None,
                    help="Override instance root directory (default: current AgentLoom instance)")

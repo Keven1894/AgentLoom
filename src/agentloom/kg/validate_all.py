@@ -22,6 +22,9 @@ CHECKS = [
 
 
 def main() -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     from agentloom.instance import warn_if_checking_elsewhere
 
     warn_if_checking_elsewhere()

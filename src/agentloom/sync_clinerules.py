@@ -22,6 +22,9 @@ NOTICE = ("agentloom-sync-clinerules is deprecated and will be removed in the ne
 
 
 def main() -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     parser = argparse.ArgumentParser(description="Deprecated: wraps agentloom-hostrules.")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--write", action="store_true", help="regenerate (default)")

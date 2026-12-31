@@ -162,6 +162,26 @@ def test_a_tampered_cache_is_discarded_and_fetched_again(world):
     assert "tampered" not in (again.path / "domains" / "demo" / "governance.md").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("at_the_last_moment", [False, True])
+def test_a_release_that_another_run_cached_meanwhile_is_kept(world, monkeypatch, at_the_last_moment):
+    """Two people set up on one computer, or two windows: the second must not delete what the first is reading."""
+    cached = packfetch.cached_path(TAG)
+
+    def other_run():
+        packfetch.safe_extract(world.net.data, cached)
+        (cached / "theirs").write_text("still here")
+
+    if at_the_last_moment:
+        replace = os.replace
+        monkeypatch.setattr(packfetch.os, "replace", lambda a, b: (cached.exists() or other_run(), replace(a, b)))
+        monkeypatch.setattr(packfetch.time, "sleep", lambda s: None)
+    else:
+        monkeypatch.setattr(packfetch, "OPENER", lambda url, deadline: (other_run(), world.net.data)[1])
+    got = packfetch.obtain(TAG, packfetch.PACK_HASHES[TAG], log=lambda m: None)
+    assert got.path == cached and (cached / "theirs").read_text() == "still here"
+    assert packfetch.tree_sha256(cached) == got.tree_sha256 and not list(cached.parent.glob(".*partial*"))
+
+
 def test_a_tampered_cache_offline_is_refused_not_used(world):
     first = packs.resolve_co_agenticos(tag=TAG, log=lambda s: None)
     (first.path / "domains" / "demo" / "governance.md").write_text("# tampered\n", encoding="utf-8")

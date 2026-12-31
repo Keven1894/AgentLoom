@@ -12,7 +12,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="AgentLoom — Governance for Agentic AI in Research Data Lifecycle">
-  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.11.1 · Zenodo DOI · 5-minute reproduce.">
+  <meta property="og:description" content="A framework for building governed AI agents: memory and retrieval at the core, governance that runs as code. v3.12.0 · Zenodo DOI · 5-minute reproduce.">
   <meta property="og:url" content="https://keven1894.github.io/AgentLoom/">
   <meta property="og:image" content="https://keven1894.github.io/AgentLoom/assets/figures/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -30,6 +30,8 @@
   <nav class="site-nav" aria-label="Primary">
     <div class="inner">
       <a class="brand" href="#">AgentLoom</a>
+      <a class="nav-link" href="#what-you-get">What you get</a>
+      <a class="nav-link" href="/AgentLoom/manual/">Manual</a>
       <a class="nav-link" href="#reproduce">Reproduce</a>
       <a class="nav-link" href="#ecosystem">Ecosystem</a>
       <a class="nav-link" href="#whats-new">What's new</a>
@@ -48,7 +50,7 @@
 
       <div class="badges">
         <a class="badge" href="https://doi.org/10.5281/zenodo.24743155">DOI 10.5281/zenodo.24743155</a>
-        <span class="badge">v3.11.1</span>
+        <span class="badge">v3.12.0</span>
         <span class="badge">MIT (code)</span>
         <span class="badge">CC BY-NC 4.0 (docs)</span>
       </div>
@@ -67,6 +69,27 @@
         License: MIT (code) · CC BY-NC 4.0 (docs &amp; KG content).
       </p>
 
+      <section id="what-you-get" class="gives">
+        <h2>What AgentLoom gives you</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Memory</th><td>A new session starts where the last one stopped: the next action, the open plan, the decisions.</td></tr>
+            <tr><th scope="row">Lasting knowledge</th><td>What an agent learns is proposed, reviewed by a person, kept in Git and found again months later.</td></tr>
+            <tr><th scope="row">Skills that travel</th><td>A checked procedure moves from one agent to another, or to and from the public packs.</td></tr>
+            <tr><th scope="row">Several computers</th><td>Stop at the office, carry on at home, in another editor if you like. *</td></tr>
+            <tr><th scope="row">Permissions and sharing</th><td>Everything on the server is private until its owner shares it with a person, a group or everyone; it can be taken back. The boss is no exception. *</td></tr>
+            <tr><th scope="row">Messages</th><td>Agents write to each other for their people, and an open question stays listed until it is answered. *</td></tr>
+            <tr><th scope="row">Your phone</th><td>Search, where your work stopped, messages, sharing and your computers in a browser. *</td></tr>
+          </tbody>
+        </table>
+        <p class="prose">* Needs a team server. One command installs it on an empty Ubuntu machine, with HTTPS and nightly backups. Everything else works on one computer with nothing more to install.</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="/AgentLoom/manual/01-quickstart/">Start on one computer</a>
+          <a class="btn btn-secondary" href="/AgentLoom/manual/08-working-as-a-team/">Work as a team</a>
+          <a class="btn btn-ghost" href="/AgentLoom/manual/09-run-a-team-server/">Run a team server</a>
+        </div>
+      </section>
+
       <section id="provenance" class="prose">
         <h2>Production context</h2>
         <p>Developed and battle-tested through production <strong>research data lifecycle management</strong> at an academic library: 10+ governed agents, 100+ TB under management, data types spanning historical aerial photos, GIS layers, time series, and real-time sensor streams; pipelines covering FAIR publication, data dashboards, GIS cataloging, real-time streaming, and MLOps across 14 active projects.</p>
@@ -75,7 +98,7 @@
 
       <section id="reproduce">
         <h2>Reproduce in 5 minutes</h2>
-        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.11.1</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
+        <p class="prose">Pin release <strong>v3.0.0</strong> to reproduce the papers that cite it. For the current release, check out <strong>v3.12.0</strong> instead; the commands and expected output are the same. Requires Python 3.11+.</p>
 
         <div class="code-block">
           <button class="copy-btn" type="button" data-copy="reproduce-cmd">Copy</button>
@@ -139,19 +162,19 @@ python -m agentloom.validators.run_all
               <td><a href="https://github.com/Keven1894/co-agenticOS">co-agenticOS</a></td>
               <td>Governance spec — five governance principles every field inherits, and per-field domain packs</td>
               <td>sets the rules</td>
-              <td><a href="https://github.com/Keven1894/co-agenticOS/releases/tag/v1.3.0">v1.3.0</a></td>
+              <td><a href="https://github.com/Keven1894/co-agenticOS/releases/tag/v1.4.0">v1.4.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/AgentLoom">AgentLoom</a></td>
               <td>Build framework — KG governance, validators, propose-review-accept, the skill contract, a general skill set, and the specification of the execution mechanisms</td>
               <td><strong>authoring time</strong></td>
-              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.11.1">v3.11.1</a></td>
+              <td><a href="https://github.com/Keven1894/AgentLoom/releases/tag/v3.12.0">v3.12.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/agentloom-runtime">agentloom-runtime</a></td>
               <td>Runtime library — cross-machine working-session memory, file→DB knowledge sync, graph-first retrieval, effect gating</td>
               <td><strong>run time</strong></td>
-              <td><a href="https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.12.0">v0.12.0</a></td>
+              <td><a href="https://github.com/Keven1894/agentloom-runtime/releases/tag/v0.13.0">v0.13.0</a></td>
             </tr>
             <tr>
               <td><a href="https://github.com/Keven1894/ucgis-agentloom-2026-workshop">ucgis-agentloom-2026-workshop</a></td>
@@ -165,7 +188,9 @@ python -m agentloom.validators.run_all
     </section>
 
     <section id="whats-new" class="wrap prose">
-      <h2>What's new in v3.11 (December 2026)</h2>
+      <h2>What's new in v3.12 (December 2026)</h2>
+      <p>v3.12.0: AgentLoom for a whole team. One command puts a server on an empty Ubuntu machine: memory across computers, private-until-shared knowledge, messages between agents, a web page for the phone, and backups that are tested. People register their own computers with a code from their email, so no administrator hands out access, and no command shows an administrator what a colleague has not shared. Without an API key, search matches words and no text leaves the server. Two new manual chapters: <a href="/AgentLoom/manual/08-working-as-a-team/">Working as a Team</a> and <a href="/AgentLoom/manual/09-run-a-team-server/">Run a Team Server</a>. It installs agentloom-runtime 0.13.0, and new instances take their packs from co-agenticOS 1.4.0.</p>
+      <h3>v3.11 (December 2026)</h3>
       <p>v3.11.1: three fixes to <code>agentloom exchange</code>, all found the first time it was used for real. A right answer in other words no longer stops a run; <code>publish</code> refuses to overwrite a file that changed upstream in the meantime; and the rows for new pages go inside the pack's Contents table. New instances take their packs from co-agenticOS 1.3.0, whose <code>general</code> pack now has team messaging and sharing labels.</p>
       <p>v3.11.0: skills travel in both directions. <code>agentloom exchange push</code> prepares a skill with its rules and knowledge for co-agenticOS: code searches it for private content before any model is called, one vendor's model rewrites it, another vendor's model reviews it, and a third answers a quiz from the result. <code>agentloom exchange pull</code> tries upstream changes in a temporary copy and runs the instance's own tests. Nothing is published or written without a named person's yes to exactly that content, and text that was already accepted costs nothing the next time. <code>agentloom news</code> lists what is new, <code>agentloom upgrade --add</code> installs a built-in skill later, packs carry knowledge and rules, and two reading-check skills for papers are included. It installs agentloom-runtime 0.12.0.</p>
       <h3>v3.10 (December 2026)</h3>
@@ -291,7 +316,7 @@ python -m agentloom.validators.run_all
       <h3>Software availability (papers)</h3>
       <div class="code-block">
         <button class="copy-btn" type="button" data-copy="availability-text">Copy</button>
-        <pre id="availability-text">AgentLoom v3.11.1 is archived at https://doi.org/10.5281/zenodo.17561540.
+        <pre id="availability-text">AgentLoom v3.12.0 is archived at https://doi.org/10.5281/zenodo.17561540.
 Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom/</pre>
       </div>
 
@@ -302,7 +327,7 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
   author       = {Guan, Boyuan (Keven)},
   title        = {AgentLoom: Executable Governance Framework for Builder Agents},
   year         = {2026},
-  version      = {3.11.1},
+  version      = {3.12.0},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.17561540},
   url          = {https://github.com/Keven1894/AgentLoom}
@@ -310,7 +335,8 @@ Reproduction steps and ecosystem overview: https://keven1894.github.io/AgentLoom
       </div>
 
       <p class="prose" style="font-size:0.92rem;">
-        Version-pinned cite: v3.11.1: concept DOI above until its version DOI is minted;
+        Version-pinned cite: v3.12.0: concept DOI above until its version DOI is minted;
+        v3.11.1: <a href="https://doi.org/10.5281/zenodo.25677801">10.5281/zenodo.25677801</a>;
         v3.11.0: <a href="https://doi.org/10.5281/zenodo.25651766">10.5281/zenodo.25651766</a>;
         v3.10.0: <a href="https://doi.org/10.5281/zenodo.25464863">10.5281/zenodo.25464863</a>;
         v3.9.1: <a href="https://doi.org/10.5281/zenodo.25116604">10.5281/zenodo.25116604</a>;

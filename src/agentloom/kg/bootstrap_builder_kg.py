@@ -347,6 +347,9 @@ DOMAIN_BEHAVIORS_ROOT = {
 
 
 def main() -> int:
+    from agentloom.console import use_utf8
+
+    use_utf8()
     plans = [
         (kg_path("builder-knowledge"), "nodes",
          KNOWLEDGE_ROOT, KNOWLEDGE_NODES),

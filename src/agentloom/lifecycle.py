@@ -65,6 +65,8 @@ HOSTRULES_PATH = ".agentloom/hostrules.json"
 #: The new-computer preflight (stdlib only, so it runs before `.venv` exists) and the guide it points to.
 SETUP_CHECK_SCRIPT = "scripts/check_setup.py"
 SETUP_CHECK_DOC = "docs/setup-check.md"
+#: Only for an instance in a team: gets this computer its own access from a team server.
+ENROLL_SCRIPT = "scripts/enroll_device.py"
 CONFLICT_SUFFIX = ".agentloom-new"
 
 #: The general skill set every instance is trained in (no references into this repo).
@@ -160,7 +162,9 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
     ``include_unmanaged`` adds template files the manifest does not list yet
     (``init``); an adopted instance only gets the files it already recorded, so
     ``upgrade`` never pushes new framework files into a repository that did not
-    ask for them. ``add`` names the ones it asked for (``upgrade --add``).
+    ask for them. ``add`` names the ones it asked for (``upgrade --add``). An
+    instance in a team also gets the enrollment script: its instructions, and the
+    hints of ``doctor`` and ``kg sync``, tell people to run it.
     """
     recorded = set((manifest.get("managed_files") or {}).keys()) | add
     want = lambda path: include_unmanaged or path in recorded  # noqa: E731
@@ -175,6 +179,9 @@ def expected_files(root: Path, manifest: dict[str, Any], *, include_unmanaged: b
                             "agentloom:check-setup"))
     if want(SETUP_CHECK_DOC):
         out.append(Expected(SETUP_CHECK_DOC, _template("docs/setup-check.md", manifest), "agentloom:setup-check"))
+    if ENROLL_SCRIPT in recorded or (manifest.get("team") and (include_unmanaged or recorded)):
+        out.append(Expected(ENROLL_SCRIPT, (TEMPLATES / "scripts" / "enroll_device.py").read_text(encoding="utf-8"),
+                            "agentloom:enroll-device"))
     skills_dir = (manifest.get("skills") or {}).get("dir", "agents/skills")
     for name in GENERAL_SKILLS:
         rel = f"{skills_dir}/builder/{name}"
@@ -363,7 +370,7 @@ class ResolveResult:
 def _committed(root: Path, rel: str) -> bool:
     """Is this exact content of the file in git, so that replacing it loses nothing?"""
     def git(*args: str) -> subprocess.CompletedProcess:
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace")
 
     try:
         known = git("ls-files", "--error-unmatch", "--", rel)
@@ -484,7 +491,7 @@ def framework_news(manifest: dict[str, Any]) -> list[str]:
 def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
             co_agenticos: Optional[str | Path] = None, session_store: bool = True, fetch: bool = True,
             offline: bool = False, trust_new: bool = False, to_version: Optional[str] = None,
-            add: tuple[str, ...] = (), add_packs: tuple[str, ...] = ()) -> UpgradeReport:
+            add: tuple[str, ...] = (), add_packs: tuple[str, ...] = (), add_files: tuple[str, ...] = ()) -> UpgradeReport:
     """Bring framework-managed files up to this AgentLoom version (see module docstring).
 
     ``session_store=False`` skips the Layer 0 migration probe, which runs a
@@ -496,7 +503,8 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     ``AGENTLOOM_OFFLINE=1``) never download. ``to_version`` moves the instance to another release.
 
     ``add`` installs built-in skills the instance does not have yet (names, or ``"all"``); ``add_packs`` installs
-    more packs. Nothing new arrives without being named.
+    more packs. ``add_files`` names other framework files to start managing (``kg join`` adds the enrollment
+    script). Nothing new arrives without being named.
     """
     manifest = load_manifest(root)
     if manifest is None:
@@ -506,7 +514,7 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     if unknown:
         raise SystemExit(f"[agentloom upgrade] --add {', '.join(unknown)}: not a built-in skill this instance lacks "
                          f"(available: {', '.join(offered) or 'none'})")
-    wanted = frozenset(offered.values() if "all" in add else (offered[name] for name in add))
+    wanted = frozenset(offered.values() if "all" in add else (offered[name] for name in add)) | frozenset(add_files)
     new_packs = [p for p in dict.fromkeys(add_packs) if p not in {x["id"] for x in manifest.get("packs") or []}]
     if new_packs:
         manifest.setdefault("packs", []).extend({"id": p, "source": "co-agenticOS"} for p in new_packs)
@@ -571,18 +579,42 @@ def upgrade(root: Path, *, check: bool = False, include_unmanaged: bool = False,
     return report
 
 
+def _ask_runtime(root: Path, *args: str) -> Optional[dict[str, Any]]:
+    probe = _run_module(root, "agentloom.runtime_readiness", *args, capture=True)
+    try:
+        data = json.loads(probe.stdout) if probe.returncode == 0 else None
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _runtime_readiness(root: Path) -> dict[str, Any]:
     if not runtime_available():
         return {}
-    probe = _run_module(root, "agentloom.runtime_readiness", capture=True)
-    if probe.returncode == 0:
-        try:
-            data = json.loads(probe.stdout)
-            if isinstance(data, dict):
-                return data
-        except ValueError:
-            pass
-    return {"backend": "unknown", "features": {}, "groups": {}}
+    return _ask_runtime(root) or {"backend": "unknown", "features": {}, "groups": {}}
+
+
+def _session_checks(root: Path, readiness: dict[str, Any], *, offline: bool) -> list[tuple[str, str, str]]:
+    """The session store and what it can do. A session service is asked: only it knows whether it works."""
+    if not readiness:
+        return [("session store", "warn", "install agentloom[runtime] to use session memory")]
+    if readiness["backend"] != "remote":
+        ready = readiness["groups"].get("session") == "ready"
+        detail = "local session schema is ready" if ready else "session schema is pending or unverified"
+        return [("session store", "ok" if ready else "warn", detail), *_runtime_feature_checks(readiness)]
+    if offline:
+        return [("session store", "info", "a session service; not asked (--offline)")]
+    answer = _ask_runtime(root, "--service")
+    if answer is None:
+        return [("session store", "warn", "a session service; this Runtime cannot ask it whether it works")]
+    url, problem, off = answer["url"], answer["problem"], answer["off"]
+    if answer["mode"] == "dormant":
+        return [("session store", "info", f"a session service; not asked {off}")]
+    if problem:
+        return [("session store", "fail", problem if url in problem else f"{url}: {problem}")]
+    if off:
+        return [("session store", "info", f"{url} answers; this computer saves nothing there now {off}")]
+    return [("session store", "ok", f"{url} takes this computer's checkpoints")]
 
 
 def _layer0_migrations(root: Path, *, check: bool) -> str:
@@ -631,13 +663,13 @@ def _runtime_feature_checks(readiness: dict[str, Any]) -> list[tuple[str, str, s
             if groups.get("session") == "ready":
                 state, detail = "ok", "local checkpoint schema and client are ready"
             else:
-                state, detail = "warn", "client supports guarded writes; verify the configured store or service"
+                state, detail = "warn", "client supports guarded writes; verify the configured store"
         elif groups.get(group) == "ready":
             state, detail = "ok", "local schema is ready; verify deployment configuration before enabling publishing"
         elif groups.get(group) == "pending":
             state, detail = "warn", f"local schema pending; inspect and explicitly install the {group} group"
         else:
-            state, detail = "warn", "client capability found; the target migration or service is unverified"
+            state, detail = "warn", "client capability found; the target migration is unverified"
         checks.append((feature, state, detail))
     return checks
 
@@ -714,6 +746,15 @@ class InitReport:
 
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9._-]+", "-", text.lower()).strip("-") or "instance"
+
+
+def ignore_local_files(root: Path) -> None:
+    """Keep what belongs to one computer out of git: the environment, the access, files left for a person to merge."""
+    gitignore = root / ".gitignore"
+    lines = (_read(gitignore) or "").splitlines()
+    missing = [entry for entry in (".venv/", ".env", ".env.enroll-pending", "*.agentloom-new") if entry not in lines]
+    if missing:
+        gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
 
 
 def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] = None,
@@ -810,11 +851,7 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
     write_manifest(root, manifest)
     report.created.append(str(MANIFEST_RELPATH).replace("\\", "/"))
 
-    gitignore = root / ".gitignore"
-    lines = (_read(gitignore) or "").splitlines()
-    missing = [entry for entry in (".env", "*.agentloom-new") if entry not in lines]
-    if missing:
-        gitignore.write_text("\n".join([*lines, *missing]) + "\n", encoding="utf-8")
+    ignore_local_files(root)
 
     # Framework-managed files: the upgrade rule creates them and records their hashes.
     report.upgrade = upgrade(root, include_unmanaged=True, co_agenticos=co_root)
@@ -836,13 +873,12 @@ def init(root: Path, *, name: Optional[str] = None, instance_id: Optional[str] =
                                  else f"FAILED ({(done.stderr or done.stdout).strip()[-200:]})"))
 
     if team_block:
-        from agentloom.team import TOKEN_ENV, add_env_keys
+        from agentloom.team import access_hint, add_env_keys
 
         added = add_env_keys(root, team_block.get("service_url"))
         report.team.append(f"partner in the team of {team_block['owner']}"
                            + (f"; .env: added {', '.join(added)}" if added else ""))
-        report.team.append(f"next: put {TOKEN_ENV} from {team_block['owner']} in .env, commit and push, "
-                           "then `agentloom kg sync`")
+        report.team.append(f"next: {access_hint(team_block['owner'])}; then commit, push and `agentloom kg sync`")
 
     if verify:
         report.checks = run_checks(root)
@@ -908,14 +944,7 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
                        "(python -m agentloom.kg.accept_proposal --proposal <file>): " + ", ".join(report.proposals)))
     for line in report.news:
         checks.append(("news", "info", line))
-    readiness = _runtime_readiness(root)
-    if readiness:
-        state = readiness["groups"].get("session")
-        detail = "local session schema is ready" if state == "ready" else "session schema is pending or unverified"
-        checks.append(("session store", "ok" if state == "ready" else "warn", detail))
-        checks.extend(_runtime_feature_checks(readiness))
-    else:
-        checks.append(("session store", "warn", "install agentloom[runtime] to use session memory"))
+    checks.extend(_session_checks(root, _runtime_readiness(root), offline=offline))
 
     from agentloom.team import doctor_checks as team_checks
 
@@ -926,7 +955,8 @@ def doctor(root: Path, co_agenticos: Optional[str | Path] = None, offline: bool 
 
 def join_team(root: Path, owner: str, service_url: Optional[str] = None) -> tuple[UpgradeReport, list[str]]:
     """Make an existing instance a partner: the manifest's ``team`` block, the ``.env`` keys, and
-    the framework files that render it (the bootstrap, ``.env.example``, the editor rule files)."""
+    the framework files that render it (the bootstrap, ``.env.example``, the editor rule files), plus
+    ``scripts/enroll_device.py``. Running it again on a partner adds what a newer AgentLoom brings."""
     from agentloom.team import add_env_keys, team_block
 
     manifest = load_manifest(root)
@@ -935,4 +965,5 @@ def join_team(root: Path, owner: str, service_url: Optional[str] = None) -> tupl
     manifest["team"] = team_block(owner, service_url)
     write_manifest(root, manifest)
     added = add_env_keys(root, service_url)
-    return upgrade(root), added
+    ignore_local_files(root)  # AgentLoom before 3.12 did not name the environment, and now the instance goes to more computers
+    return upgrade(root, add_files=(ENROLL_SCRIPT,)), added

@@ -112,6 +112,8 @@ python -m agentloom_runtime.kg.sync.validate             # exit 1 on any drift
 
 ### Tier 1 across a team of instances (`agentloom-runtime v0.8.0+`)
 
+For everyday use by a team, read [Module 8](08-working-as-a-team.md); to set the server up, [Module 9](09-run-a-team-server.md). This section is the mechanism.
+
 A partner instance publishes its curated knowledge to an owner's service and searches the team's knowledge there, with one token and no database credential:
 
 ```bash

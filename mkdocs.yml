@@ -69,13 +69,19 @@ nav:
       - "5. Governance & Domain Packs": manual/05-governance-and-packs.md
       - "6. Developer API & Operations": manual/06-developer-and-ops.md
       - "7. Evaluation, Citation, Troubleshooting & CLI": manual/07-reference-and-troubleshooting.md
+      - "8. Working as a Team": manual/08-working-as-a-team.md
+      - "9. Run a Team Server": manual/09-run-a-team-server.md
   - Guides:
       - Start Here Card: guides/START_HERE.md
       - Local Workbench Details: guides/workbench.md
+      - A Team of Instances (reference): guides/team-of-instances.md
       - Domain Packs: guides/packs.md
       - Skill Sharing: guides/skill-sharing.md
       - Exchanging Skills with Upstream: guides/skill-exchange.md
       - Which Editors Load the Bootstrap Rule: guides/editor-compatibility.md
+      - Revising Knowledge-Graph Nodes: guides/kg-revisions.md
+      - Runtime Readiness: guides/runtime-readiness.md
+      - Workspace Routing: guides/workspace-routing.md
       - co-agenticOS Integration: guides/co-agenticOS-integration-guide.md
       - Workshop Snapshot: guides/workshop-snapshot.md
   - Architecture & Protocols:

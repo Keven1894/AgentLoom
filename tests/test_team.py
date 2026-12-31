@@ -104,6 +104,22 @@ def test_join_turns_an_existing_instance_into_a_partner(tmp_path):
     assert added_again == []
 
 
+def test_join_keeps_the_environment_of_one_computer_out_of_git(tmp_path, capsys):
+    """Instances made before 3.12 did not ignore it; a copy of it on another computer does not start."""
+    root = tmp_path / "solo"
+    lifecycle.init(root, layer0="none", verify=False)
+    ignore = root / ".gitignore"
+    ignore.write_text(".env\nmine", encoding="utf-8")
+    (root / ".venv" / "bin").mkdir(parents=True)
+    (root / ".venv" / "bin" / "python").write_text("", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    join = ("kg", "join", "--root", str(root), "--owner", "lab-owner", "--service-url", "https://lab.example.test/mcp")
+    assert "git rm" not in _run(capsys, *join)[1]
+    assert ignore.read_text(encoding="utf-8").splitlines()[:3] == [".env", "mine", ".venv/"]
+    subprocess.run(["git", "-C", str(root), "add", "-f", ".venv"], check=True)
+    assert "git rm -r -q --cached .venv" in _run(capsys, *join)[1]
+
+
 def test_join_keeps_an_edited_bootstrap(tmp_path):
     root = tmp_path / "alice"
     lifecycle.init(root, name="alice", layer0="none", verify=False)
@@ -336,6 +352,99 @@ def test_a_token_without_the_sync_scope_is_named(world, capsys):
     assert code == 0
 
 
+@needs_team_runtime
+def test_a_new_instance_with_nothing_of_its_own_is_not_a_failure(world, capsys):
+    root = world["root"]
+    graph = root / "agents" / "knowledge-graphs" / "domain-skills-graph.json"
+    data = json.loads(graph.read_text(encoding="utf-8"))
+    graph.write_text(json.dumps({**data, "skills": [s for s in data["skills"] if s["id"].endswith(":root")]}), encoding="utf-8")
+    _commit_push(root, "nothing left")
+    code, out = _run(capsys, "kg", "sync", "--root", str(root))
+    assert code == 0 and "nothing to publish" in out and "refused" not in out
+    sync_rows = [c for c in team.doctor_checks(root, load_manifest(root)) if c[0] == "team sync"]
+    assert sync_rows == [("team sync", "info", "nothing of its own to publish yet")]
+
+
+@pytest.fixture
+def colleague(world):
+    """The same store behind a service with per-item sharing; Bob shares a page in two parts with Alice."""
+    from agentloom_runtime.db import connect
+    from agentloom_runtime.kg.spaces import Spaces
+    from agentloom_runtime.service import ServicePolicy, ToolService
+    from agentloom_runtime.service.mcp_http import serve
+    from agentloom_runtime.service.team_tools import team_tools
+
+    settings = runtime_team.TeamSettings(owner_instance="acme", embedding_model=runtime_team.KEYWORDS)
+    spaces = Spaces(connect, team=lambda: ("acme", "alice", "bob"))
+    item = {"source_file": "g.json", "node_id": "knowledge:domain:handbook", "node_type": "concept", "topic": "Repair handbook"}
+    conn = connect()
+    runtime_team.sync_instance(conn, "bob", [
+        {**item, "chunk_id": "h", "content": "Concept: Repair handbook\n\nStep by step.\n\n"},
+        {**item, "chunk_id": "h#0001", "content": "Concept: Repair handbook\n\nThe spare key hangs behind the blue cabinet."},
+    ], settings=settings, commit_sha="b" * 40)
+    conn.close()
+    spaces.assign("bob", ["knowledge:domain:handbook"], "person:alice", confirm=True)
+    tools = team_tools(settings, connect=connect, token_store=world["store"], audience=AUD, spaces=spaces)
+    server = serve(ToolService(tools, ServicePolicy(mode="enforce", audience=AUD), world["store"]), "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    (world["root"] / ".env").write_text(f"{team.TOKEN_ENV}={world['token']}\n"
+                                        f"{team.URL_ENV}=http://127.0.0.1:{server.server_address[1]}\n", encoding="utf-8")
+    yield world
+    server.shutdown()
+
+
+@needs_team_runtime
+def test_what_a_colleague_shares_is_found_and_read_whole(colleague, capsys):
+    root = str(colleague["root"])
+    code, out = _run(capsys, "kg", "search", "where is the spare key", "--root", root)
+    assert code == 0 and "[bob] Repair handbook" in out and "blue cabinet" in out
+    command = "kg read knowledge:domain:handbook --from bob"
+    assert f"agentloom {command}" in out
+    code, out = _run(capsys, *command.split(), "--root", root)
+    assert code == 0 and out.startswith("[bob] Repair handbook  knowledge:domain:handbook  (person:alice)\n\n")
+    assert out.endswith("Step by step.\n\nThe spare key hangs behind the blue cabinet.\n")
+    assert json.loads(_run(capsys, *command.split(), "--json", "--root", root)[1])["text"].startswith("Step")
+    code, out = _run(capsys, "kg", "read", "knowledge:domain:salaries", "--root", root)
+    assert code == 2 and "not_found" in out
+    code, out = _run(capsys, *command.split(), "--kind", "plan_doc", "--root", root)
+    assert code == 2 and "not_found" in out, "the kind is part of the question"
+
+
+@needs_team_runtime
+def test_a_credential_is_refused_before_anything_is_sent(world, monkeypatch, capsys):
+    root, calls, real = world["root"], [], team.call
+    page = next((root / "agents" / "skills").rglob("*tides*.md"))
+    page.write_text(page.read_text(encoding="utf-8") + "\nKey: glpat-" + "Ab3" * 9 + "\n", encoding="utf-8")
+    _commit_push(root, "a key by mistake")
+    monkeypatch.setattr(team, "call", lambda client, tool, arguments: calls.append(tool) or real(client, tool, arguments))
+    code, out = _run(capsys, "kg", "sync", "--root", str(root))
+    assert code == 2 and "refused (credential)" in out and "GitLab token" in out and "Ab3Ab3" not in out
+    assert calls == ["kg/sync_status"], "the text did not leave the machine"
+
+
+def test_an_item_of_which_the_store_has_only_the_beginning_says_so(tmp_path, monkeypatch, capsys):
+    reply = {"instance_id": "bob", "item_id": "k", "topic": "K", "text": "The first half", "audience": ["company"]}
+    lifecycle.init(tmp_path / "x", layer0="none", verify=False)
+    for cut in (True, False, None):  # None: a service that does not say
+        monkeypatch.setattr(team, "read", lambda *a, **k: {**reply, **({} if cut is None else {"truncated": cut})})
+        assert ("only the beginning" in _run(capsys, "kg", "read", "k", "--root", str(tmp_path / "x"))[1]) is bool(cut)
+
+
+def test_the_rest_of_a_plan_document_is_asked_for_as_one(tmp_path, monkeypatch, capsys):
+    hit = {"instance_id": "bob", "node_id": "docs/plan/todo/summer hours.md", "kind": "plan_doc", "excerpt": "...", "whole": False}
+    monkeypatch.setattr(team, "search", lambda *a, **k: {"results": [hit, {**hit, "whole": True}, {"instance_id": "bob"}]})
+    lifecycle.init(tmp_path / "x", layer0="none", verify=False)
+    out = _run(capsys, "kg", "search", "hours", "--root", str(tmp_path / "x"))[1]
+    assert out.count("All of it:") == 1
+    assert "agentloom kg read 'docs/plan/todo/summer hours.md' --from bob --kind plan_doc" in out
+
+
+@needs_team_runtime
+def test_a_server_that_cannot_send_whole_items_is_named(world, capsys):
+    code, out = _run(capsys, "kg", "read", "skill:domain:tides", "--root", str(world["root"]))
+    assert code == 2 and "agentloom-runtime 0.13 or later, and sharing labels" in out and world["token"] not in out
+
+
 def test_an_instance_outside_a_team_has_no_team_checks(tmp_path):
     root = tmp_path / "solo"
     lifecycle.init(root, layer0="none", verify=False)
@@ -448,8 +557,10 @@ def test_a_wrong_token_still_names_the_token(tmp_path, mcp_service):
     service = mcp_service(token="good")
     root, manifest = _team_root(tmp_path, f"{service.base}/mcp", token="als_wrong_token_value")
     detail = team.doctor_checks(root, manifest, environ={})[0][2]
-    assert "HTTP 401" in detail and f"is {team.TOKEN_ENV} current?" in detail
+    assert "HTTP 401" in detail and team.TOKEN_ENV in detail and f"register it again: {team.PYTHON} scripts/enroll_device.py" in detail
     assert "no MCP endpoint" not in detail and "als_wrong_token_value" not in detail
+    with pytest.raises(team.TeamError, match="wrong, stopped or over"):  # the other commands say the same
+        team.search(root, manifest, "tides", environ={})
 
 
 def test_a_server_error_blames_neither_the_token_nor_the_path(tmp_path, mcp_service):

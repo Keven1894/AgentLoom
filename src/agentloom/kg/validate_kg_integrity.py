@@ -296,6 +296,9 @@ class KGValidator:
 
 
 def main():
+    from agentloom.console import use_utf8
+
+    use_utf8()
     parser = argparse.ArgumentParser(description="Validate KG integrity")
     parser.add_argument('--role', choices=['builder', 'domain'], help="KG role to validate")
     parser.add_argument('--all', action='store_true', help="Validate both KGs")

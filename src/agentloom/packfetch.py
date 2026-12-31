@@ -48,10 +48,11 @@ CONNECT_TIMEOUT_S = 10
 TOTAL_TIMEOUT_S = 60
 
 # The co-agenticOS release this AgentLoom was released with, and the tree hash of each release it knows.
-PACK_RELEASE = "v1.3.0"
+PACK_RELEASE = "v1.4.0"
 PACK_HASHES = {
     "v1.2.0": "e56b096acad40545a491578e6344fa5ad93128bc260bed886cae44d83637d45e",
     "v1.3.0": "882c6fa75aef381bf1a98cf991b6a01d058de0c1326f7c61a96178f6fb6f8d09",
+    "v1.4.0": "bbb913448eb847fae8d936044e3ff6c624b3dc87b791710628692cc0c1404511",
 }
 
 
@@ -232,6 +233,14 @@ def _sweep_partials(parent: Path, max_age_s: float = 3600.0) -> None:
             continue
 
 
+def _digest(path: Path) -> str:
+    """The hash of the tree at ``path``, or ``""`` when there is none that can be read."""
+    try:
+        return tree_sha256(path) if path.is_dir() else ""
+    except OSError:
+        return ""
+
+
 @dataclass
 class Obtained:
     path: Path
@@ -250,10 +259,7 @@ def obtain(tag: str, expected_sha256: Optional[str], *, offline: bool = False,
         raise FetchError(f"{tag!r} is not a release tag (vX.Y.Z)")
     cached = cached_path(tag)
     if cached.is_dir():
-        try:
-            digest = tree_sha256(cached)
-        except OSError:
-            digest = ""
+        digest = _digest(cached)
         if digest and (expected_sha256 is None or digest == expected_sha256):
             return Obtained(cached, digest, "cache")
         log(f"the cached co-agenticOS {tag} does not match its hash; discarding it")
@@ -274,11 +280,17 @@ def obtain(tag: str, expected_sha256: Optional[str], *, offline: bool = False,
                 f"co-agenticOS {tag} does not match the expected hash (got {digest[:16]}…, "
                 f"expected {expected_sha256[:16]}…): refusing it")
         (staging / MARKER).write_text(tag + "\n", encoding="utf-8")
-        _remove(cached)
-        try:
-            _retrying(lambda: os.replace(staging, cached))
-        except OSError as exc:
-            raise FetchError(f"could not move the verified release into the cache: {exc}") from None
+        # Another run may put the same release there meanwhile and read it: that one stays. Only a wrong one is removed.
+        there = cached.exists()
+        if _digest(cached) != digest:
+            if there:
+                _remove(cached)
+            try:
+                _retrying(lambda: os.replace(staging, cached))
+            except OSError as exc:
+                if _digest(cached) != digest:
+                    raise FetchError(f"could not move the verified release into the cache: {exc}") from None
+        _remove(staging)
     except BaseException:
         _remove(staging)
         raise
