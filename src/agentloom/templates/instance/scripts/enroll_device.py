@@ -50,12 +50,20 @@ def endpoint(server: str) -> str:
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, parts.path if parts.path not in ("", "/") else "/mcp", "", ""))
 
 
+FETCH = """[Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+$request = [Net.WebRequest]::Create($env:AGENTLOOM_FETCH); $request.Timeout = 30000
+try { $request.GetResponse().Close() } catch { }
+[Threading.Thread]::Sleep(1000)"""
+
+
 def fetch_authority(url: str) -> None:
     """Windows fetches the authority behind a certificate when a program of its own first meets it, and Python sees only
-    those that are there. So on a new computer Windows' own curl has to open the address once."""
-    curl = os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32", "curl.exe")
+    those that are there. So on a new computer Windows' own PowerShell has to open the address once, and stay a moment:
+    after a program that ends at once, such as curl, the authority is often not stored."""
+    shell = os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
     try:
-        subprocess.run([curl, "--silent", "--max-time", "30", "--output", "NUL", url], stdin=subprocess.DEVNULL, timeout=40)
+        subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", FETCH], env=dict(os.environ, AGENTLOOM_FETCH=url),
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
     except (OSError, subprocess.SubprocessError):
         pass  # the request after it says what is wrong
 
@@ -77,7 +85,9 @@ def call(url: str, tool: str, arguments: dict, token: Optional[str] = None, agai
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                        "params": {"name": tool, "arguments": arguments}}).encode()
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers), timeout=60) as reply:
+        # its own context: from 3.12 on Python keeps the first one, which does not know what Windows has fetched since
+        with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers), timeout=60,
+                                    context=ssl.create_default_context()) as reply:
             rpc = json.loads(reply.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 401:

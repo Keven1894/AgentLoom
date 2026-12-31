@@ -8,6 +8,7 @@ by itself. That needs administrator rights and changes the machine: it runs only
 from __future__ import annotations
 
 import os
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -29,7 +30,7 @@ if ((Get-ItemProperty $policy -ErrorAction SilentlyContinue).DisableRootAutoUpda
 
 def known() -> bool:
     try:
-        urllib.request.urlopen(SITE, timeout=60).close()
+        urllib.request.urlopen(SITE, timeout=60, context=ssl.create_default_context()).close()  # Python keeps its first one
     except urllib.error.URLError as exc:
         if "CERTIFICATE_VERIFY_FAILED" not in str(exc):
             raise
@@ -37,18 +38,23 @@ def known() -> bool:
     return True
 
 
+def register(env: dict) -> None:
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True, env=env)
+    assert not known(), "this machine still knows the authority, so this proves nothing"
+    done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
+                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
+    print(done.stdout, done.stderr, flush=True)
+    assert "answered HTTP" in done.stderr, "the script did not get past the certificate"  # no team server there, but an answer
+    assert known(), "Windows did not store the authority, so the next program would fail"
+
+
 def main() -> int:
     if os.name != "nt" or os.environ.get("GITHUB_ACTIONS") != "true":
         sys.exit("only for GitHub's Windows machines: it removes certificate authorities")
     # Started from PowerShell 7, Windows PowerShell inherits its module path and then has no Cert: drive.
     env = {name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True, env=env)
-    assert not known(), "this machine still knows the authority, so this proves nothing"
-    done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
-                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
-    print(done.stdout, done.stderr)
-    assert "answered HTTP" in done.stderr, "the script did not get past the certificate"  # no team server there, but an answer
-    assert known()
+    for _ in range(5):  # finds a way that works only sometimes
+        register(env)
     print("A new Windows computer can register.")
     return 0
 

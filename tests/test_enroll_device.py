@@ -244,21 +244,25 @@ def test_what_the_person_reads_when_the_server_says_no(member, status, body, sai
 def test_windows_opens_the_address_once_when_the_authority_is_new_to_it(member, monkeypatch, windows, tries, opened):
     module, asked, started = load(member), [], []
 
-    def urlopen(request, timeout):
-        asked.append(request.full_url)
+    def urlopen(request, timeout, context):
+        assert context.verify_mode is module.ssl.CERT_REQUIRED and context.check_hostname
+        assert all(context is not earlier for earlier in asked)  # an earlier one does not know the new authority
+        asked.append(context)
         if not started:
             raise module.urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate")
         return io.BytesIO(json.dumps({"result": {"content": [{"text": "{\"enroll_id\": \"e1\"}"}]}}).encode())
 
     monkeypatch.setattr(module, "WINDOWS", windows)
     monkeypatch.setattr(module.urllib.request, "urlopen", urlopen)
-    monkeypatch.setattr(module.subprocess, "run", lambda command, **kw: started.append(command))
+    monkeypatch.setattr(module.subprocess, "run", lambda command, **kw: started.append((command, kw["env"])))
     try:
         assert module.call("https://team.example.org/mcp", "device/enroll_start", {}) == {"enroll_id": "e1"} and windows
     except module.Stop as exc:
         assert not windows and "CERTIFICATE_VERIFY_FAILED" in str(exc)
     assert len(asked) == tries and len(started) == opened
-    assert all(c[0].endswith("curl.exe") and c[-1] == "https://team.example.org/mcp" for c in started)
+    for command, env in started:  # the address is no part of the command, whatever is in it
+        assert command[0].endswith("powershell.exe") and env["AGENTLOOM_FETCH"] == "https://team.example.org/mcp"
+        assert "team.example.org" not in " ".join(command)
     monkeypatch.setattr(module, "fetch_authority", lambda url: None)  # it did not help: say so, do not go on trying
     started.clear()
     with pytest.raises(module.Stop, match="CERTIFICATE_VERIFY_FAILED"):
@@ -270,7 +274,7 @@ def test_a_python_without_any_authority_is_told_apart_from_a_wrong_address(membe
     """What Python from python.org is on a Mac until the last step of its installation has been done."""
     module = load(member)
 
-    def urlopen(request, timeout):
+    def urlopen(request, timeout, context):
         raise module.urllib.error.URLError("[SSL: CERTIFICATE_VERIFY_FAILED] unable to get local issuer certificate")
 
     monkeypatch.setattr(module, "WINDOWS", False)
