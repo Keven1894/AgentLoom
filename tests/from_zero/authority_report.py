@@ -20,11 +20,12 @@ def shell(text):
 WAYS = {"curl": lambda: subprocess.run(["C:/Windows/System32/curl.exe", "--silent", "--output", "NUL", SITE + "/mcp"]),
         "PowerShell, ends at once": lambda: shell(FETCH.rsplit("\n", 1)[0]),
         "PowerShell, stays a second": lambda: shell(FETCH)}
-for name, ask in WAYS.items():
-    found = []
-    for _ in range(10):
+found = {name: [] for name in WAYS}
+for _ in range(10):
+    for name, ask in WAYS.items():
         subprocess.run(SHELL + [FORGET], env=ENV, check=True, stdout=subprocess.DEVNULL)
         assert not there()
         ask()
-        found.append(there())
-    print(name, sum(found), "of", len(found), flush=True)
+        found[name].append(int(there()))
+for name, hits in found.items():
+    print("RESULT", name, sum(hits), "of", len(hits), hits, flush=True)

@@ -65,6 +65,9 @@ jobs:
     name: Register from a Windows computer that does not know the certificate authority yet
     runs-on: windows-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: {machine: [1, 2, 3, 4, 5]}  # temporary
     steps:
       - uses: actions/checkout@v4
 
