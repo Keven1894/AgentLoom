@@ -65,9 +65,6 @@ jobs:
     name: Register from a Windows computer that does not know the certificate authority yet
     runs-on: windows-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix: {machine: [1, 2, 3]}  # temporary
     steps:
       - uses: actions/checkout@v4
 
@@ -78,7 +75,3 @@ jobs:
 
       - name: Forget the authority, then register
         run: python tests/from_zero/new_authority.py
-
-      - name: What this machine says (temporary)
-        if: always()
-        run: python tests/from_zero/authority_report.py

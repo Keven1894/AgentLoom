@@ -58,8 +58,8 @@ try { $request.GetResponse().Close() } catch { }
 
 def fetch_authority(url: str) -> None:
     """Windows fetches the authority behind a certificate when a program of its own first meets it, and Python sees only
-    those that are there. So on a new computer Windows' own PowerShell has to open the address once, and stay a moment:
-    after a program that ends at once, such as curl, the authority is often not stored."""
+    those that are there. So on a new computer Windows' own PowerShell has to open the address once. Not
+    its curl: on some machines the authority was not stored after it, in more than half of the tries."""
     shell = os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
     try:
         subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", FETCH], env=dict(os.environ, AGENTLOOM_FETCH=url),
