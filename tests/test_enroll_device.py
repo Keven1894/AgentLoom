@@ -108,6 +108,17 @@ def test_an_assistant_registers_in_two_steps_and_nothing_secret_is_printed(membe
     assert (member / ".env").stat().st_mode & 0o077 == 0
     out = capsys.readouterr()
     assert "SECRET" not in out.out + out.err and "for 180 days" in out.out
+    assert env["AGENTLOOM_TEAM_EMAIL"] == "off"  # no mail account here
+
+
+@pytest.mark.parametrize("mine", ["EMAIL_ACCOUNT=ana@example.org", "AGENTLOOM_TEAM_EMAIL=on"])
+def test_a_computer_with_a_mail_account_or_its_own_choice_keeps_it(member, server, monkeypatch, mine):
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    (member / ".env").write_text(mine + "\n", encoding="utf-8")
+    assert server.main(["--device", "laptop"], member) == 0
+    assert server.main(["--device", "laptop", "--code", "12345678"], member) == 0
+    text = (member / ".env").read_text(encoding="utf-8")
+    assert mine in text and "AGENTLOOM_TEAM_EMAIL=off" not in text and "AGENTLOOM_MCP_TOKEN=als_MCP_SECRET" in text
 
 
 def test_a_person_types_the_code_and_may_mistype_it(member, server, monkeypatch, capsys):

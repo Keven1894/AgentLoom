@@ -6,6 +6,20 @@ cadences.
 
 ## Unreleased
 
+## 3.13.0 — 2026-12-30
+
+A message between colleagues has two texts, with agentloom-runtime 0.14.0.
+
+### Changed
+- **`agentloom[runtime]` pins agentloom-runtime v0.14.0** (3.12 pinned v0.13.0). `agentloom-team notify` and `reply` take the
+  complete hand-off for the colleague's agent (`--context`) and a short email for the colleague (`--summary`). The message goes
+  first, and neither goes out alone. See the [runtime changelog](https://github.com/Keven1894/agentloom-runtime/blob/main/CHANGELOG.md).
+- `scripts/enroll_device.py` writes `AGENTLOOM_TEAM_EMAIL=off` on a computer without a mail account, so that the team uses messages
+  only. **A computer that was registered before needs this line in `.env`**, or a mail account; without either, `notify` and
+  `reply` refuse and say so.
+- The bootstrap of an instance in a team tells the agent how to write to a colleague and to show its person both texts first.
+- New instances take their packs from **co-agenticOS 1.5.0** (3.12.0: 1.4.0), whose messaging skills work the same way.
+
 ## 3.12.0 — 2026-12-30
 
 AgentLoom for a whole team, with agentloom-runtime 0.13.0.

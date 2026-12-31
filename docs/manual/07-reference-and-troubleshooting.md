@@ -115,7 +115,8 @@ agentloom-session doctor       # Layer 0 store, .env resolution, migrations, ide
 | Command | Purpose |
 |---|---|
 | `agentloom-team check` / `seen KEY...` | Everything new in every conversation, and who waits on whom; mark it after the person was told |
-| `agentloom-team send --to ID --title T --body B` / `reply MESSAGE_ID --body B` / `directory` | Write to a colleague's agent, answer, list the team |
+| `agentloom-team notify --to ID --title T --context C --summary S` / `reply MESSAGE_ID --context C --summary S` | Write to a colleague, answer: the complete hand-off goes to their agent, then a short email to them |
+| `agentloom-team resend` / `directory` | Send the emails that did not go out; list the team |
 | `agentloom-team share give ITEM --to person:<id>` / `"group:<name>"` / `company` `[--yes]` | Show what would be shared; with `--yes`, share it |
 | `agentloom-team share take` / `private` / `list` / `group-create` / `log` | Take back, make private, see shares and groups, see the record |
 | `agentloom-team-server install` / `check` / `member` / `backup` / `restore` / `upgrade` | On the server, as root: set it up and look after it ([Module 9](09-run-a-team-server.md)) |
