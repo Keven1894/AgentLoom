@@ -46,6 +46,8 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
   framework prints say `py -3` there, not `python3`.
 - **`agentloom doctor` asks a session service whether it works** with this computer's access, and names the reason when it does
   not. Every computer in a team got four warnings that nothing had been verified, at every start of a session.
+- Two `agentloom init` on one computer at the same time, before any pack was cached: the second to finish its download deleted
+  the packs while the first read them, and that one ended with `FileNotFoundError`.
 - **`agentloom init` puts `.venv/` in `.gitignore`**, and so does `agentloom kg join` for an older instance. Without it the
   first `git add -A` committed the whole environment, which does not work on a second computer. `kg join` says how to take
   it out when git has it already.
