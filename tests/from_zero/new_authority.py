@@ -11,7 +11,6 @@ import os
 import ssl
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -42,14 +41,12 @@ def known() -> bool:
 def register(env: dict) -> None:
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True, env=env)
     assert not known(), "this machine still knows the authority, so this proves nothing"
-    for _ in range(4):
-        done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
-                              stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
-        print(done.stdout, done.stderr, flush=True)
-        if "answered HTTP" in done.stderr or "CERTIFICATE_VERIFY_FAILED" in done.stderr:
-            break  # anything else is the network or the site: ask again
-        time.sleep(5)
-    assert "answered HTTP" in done.stderr, "the script did not get past the certificate"  # no team server there, but an answer
+    done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
+                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
+    print(done.stdout, done.stderr, flush=True)
+    # No team server there. The site answers and hangs up before it has read the request, and then Windows may drop the
+    # answer (10054, 10053). Both come after the certificate.
+    assert any(sign in done.stderr for sign in ("answered HTTP", "WinError 10054", "WinError 10053")), "not past the certificate"
     assert known(), "Windows did not store the authority, so the next program would fail"
 
 
