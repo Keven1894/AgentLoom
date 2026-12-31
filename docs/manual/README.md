@@ -18,9 +18,9 @@ Welcome to the **AgentLoom User Manual** — the single entry point for using, b
 
 | Repository | Role | Current Baseline |
 |---|---|---|
-| [**co-agenticOS**](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs (`general`, `gis`, `digital-libraries`, `scientific-visualization`) | `v1.4.0` |
-| [**AgentLoom**](https://github.com/Keven1894/AgentLoom) | Authoring-time framework: `agentloom init / upgrade / doctor / cite / ui / news / exchange`, KG governance, validators, `agentloom-skills` | `v3.12.0` |
-| [**agentloom-runtime**](https://github.com/Keven1894/agentloom-runtime) | Run-time library: Layer 0 sessions (SQLite / MySQL / Session Service), KG & Tier 2/3 sync, federated & deep retrieval, `EffectGate`, `agentloom-server`, the model workflow engine, `agentloom-team`, `agentloom-team-server` | `v0.13.0` |
+| [**co-agenticOS**](https://github.com/Keven1894/co-agenticOS) | Governance principles and per-field domain packs (`general`, `gis`, `digital-libraries`, `scientific-visualization`) | `v1.5.0` |
+| [**AgentLoom**](https://github.com/Keven1894/AgentLoom) | Authoring-time framework: `agentloom init / upgrade / doctor / cite / ui / news / exchange`, KG governance, validators, `agentloom-skills` | `v3.13.0` |
+| [**agentloom-runtime**](https://github.com/Keven1894/agentloom-runtime) | Run-time library: Layer 0 sessions (SQLite / MySQL / Session Service), KG & Tier 2/3 sync, federated & deep retrieval, `EffectGate`, `agentloom-server`, the model workflow engine, `agentloom-team`, `agentloom-team-server` | `v0.14.0` |
 | [**agentloom-reference-instance**](https://github.com/Keven1894/agentloom-reference-instance) | Minimal working instance built with `agentloom init` — clone to first checkpoint in ~15 minutes | `main` (CI on 3 OSes) |
 
 ### What you can do with it

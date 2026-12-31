@@ -184,13 +184,13 @@ def day(ana: Computer, ben: Computer, reachable) -> None:
     ana.ours(*give, "--yes")
     assert "120" in ben.ours(*find) and "上门维修一次 120 美元" in ben.ours("agentloom", "kg", "read", item, "--from", "ana")
 
-    ana.ours("agentloom-team", "send", "--to", "ben", "--title", TITLE, "--body", BODY)
+    ana.ours("agentloom-team", "notify", "--to", "ben", "--title", TITLE, "--context", BODY)
     news = ben.ours("agentloom-team", "check")
     assert TITLE in news and BODY in news, news
     ben.ours("agentloom-team", *re.search(r"^  agentloom-team (seen .+)$", news, re.M).group(1).split())
     assert "0 new message(s)" in ben.ours("agentloom-team", "check")
     message = re.search(r"^\[WAITING ON YOU\] .* \| (\S+) \| last", news, re.M).group(1)
-    ben.ours("agentloom-team", "reply", message, "--body", ANSWER, "--status", "resolved")
+    ben.ours("agentloom-team", "reply", message, "--context", ANSWER, "--status", "resolved")
     assert ANSWER in ana.ours("agentloom-team", "check")
 
     ana.ours("agentloom-team", "share", "private", item)

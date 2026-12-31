@@ -50,6 +50,11 @@ emails the person a code and writes this computer's own access to `.env`), and r
 
 - **At the start of a session, after `resume`:** `agentloom-team check` prints new team
   messages in every thread. Tell the person first, then run the `seen` command it prints.
+- **To write to a colleague:** `agentloom-team notify --to <member> --title "..." --context "..." --summary "..."`; to answer,
+  `reply MESSAGE_ID` with the same two texts. `--context` is the complete hand-off for their agent, `--summary` a short text
+  their person can read. Show your person both before you send. With `AGENTLOOM_TEAM_EMAIL=off` in `.env` (no mail account on
+  this computer) only the hand-off goes out; otherwise the summary is emailed too. Exit code 2: the email
+  failed; run `agentloom-team resend` and do not write the message again.
 - **Search before you answer a project fact:** `agentloom kg search "<question>"`. It
   returns this instance's knowledge and what others shared with it; each hit names the
   instance it came from. A hit is an excerpt: `agentloom kg read <item> --from <instance>`

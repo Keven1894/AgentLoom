@@ -208,7 +208,11 @@ def finish(root: Path, server: str, enroll_id: str, code: str) -> None:
     got = call(server, "device/enroll_finish", {"enroll_id": enroll_id, "code": "".join(code.split())})
     pending_file(root).unlink(missing_ok=True)
     env, before = root / ".env", env_values(root)
+    # agentloom-team sends a message and an email together. Without a mail account it would send nothing, so say that
+    # this computer uses messages only. Whoever set either of the two already keeps what they set.
+    messages_only = not any(os.environ.get(k) or before.get(k) for k in ("EMAIL_ACCOUNT", "AGENTLOOM_TEAM_EMAIL"))
     write_private(env, with_values(env.read_text(encoding="utf-8") if env.is_file() else "", {
+        **({"AGENTLOOM_TEAM_EMAIL": "off"} if messages_only else {}),
         "AGENTLOOM_AGENT_ID": got["agent_id"], "AGENTLOOM_OPERATOR_ID": got["agent_id"],
         "AGENTLOOM_SESSION_URL": got["session_url"], "AGENTLOOM_SESSION_TOKEN": got["session_token"],
         URL: got["mcp_url"], TOKEN: got["mcp_token"]}))

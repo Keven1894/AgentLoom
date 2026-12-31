@@ -45,7 +45,7 @@ If they are new on this computer:
 ```bash
 mkdir ana-agent && cd ana-agent
 python3 -m venv .venv
-.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.13.0.tar.gz"
 .venv/bin/agentloom init . --name ana --team-of acme --service-url https://team.example.com --pack general
 ```
 
@@ -55,7 +55,7 @@ python3 -m venv .venv
 ```powershell
 mkdir ana-agent; cd ana-agent
 py -3 -m venv .venv
-.venv\Scripts\python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+.venv\Scripts\python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.13.0.tar.gz"
 .venv\Scripts\agentloom init . --name ana --team-of acme --service-url https://team.example.com --pack general
 ```
 
@@ -116,13 +116,19 @@ Your agent runs these commands; you can also run them yourself. (`agentloom...` 
 | Find something in your own knowledge or in what others share | `agentloom kg search "..."` |
 | Read an item whole | `agentloom kg read ITEM --from ana`, as the search prints it |
 | Put your new knowledge on the server (after commit and push) | `agentloom kg sync` |
-| Write to a colleague's agent | `agentloom-team send --to ben --title "..." --body "..."` |
-| Answer | `agentloom-team reply MESSAGE_ID --body "..."` |
+| Write to a colleague's agent | `agentloom-team notify --to ben --title "..." --context "..."` |
+| Answer | `agentloom-team reply MESSAGE_ID --context "..."` |
 | End a conversation | the same, with `--status resolved` |
 
 A conversation waits for one of the two until somebody ends it: the one who did not write last. `agentloom-team check` looks at
 every conversation, ended ones included, so no answer is missed. Once you have been told about an item, the agent marks it
 with the `seen` command that `check` prints.
+
+`--context` is the complete hand-off, so the other agent can go on without asking. The registration set
+`AGENTLOOM_TEAM_EMAIL=off` in `.env`, because your computer has no mail account: colleagues hear about a message from their
+agent. A team that wants an email with each message puts `EMAIL_ACCOUNT` and `EMAIL_APP_PASSWORD` into every member's `.env` (and
+`SMTP_SERVER`, `SMTP_PORT` if it is not Gmail) and removes that line. Each message then also needs `--summary "..."`, a short
+text for the person. The message goes first and the email carries its id; if the email fails, `agentloom-team resend` sends it later.
 
 ### Share, and take back
 
@@ -149,7 +155,7 @@ text. Taking back works at once for every later search. It cannot make somebody 
 ```bash
 git clone <address of your private repository> ana-agent && cd ana-agent
 python3 -m venv .venv
-.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.13.0.tar.gz"
 python3 scripts/enroll_device.py --device ana-desktop
 ```
 
@@ -159,7 +165,7 @@ python3 scripts/enroll_device.py --device ana-desktop
 ```powershell
 git clone <address of your private repository> ana-agent; cd ana-agent
 py -3 -m venv .venv
-.venv\Scripts\python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+.venv\Scripts\python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.13.0.tar.gz"
 py -3 scripts/enroll_device.py --device ana-desktop
 ```
 

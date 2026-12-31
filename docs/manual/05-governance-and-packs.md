@@ -55,7 +55,7 @@ You do not need to write code or open an IDE to govern an AgentLoom team. Follow
 
 A **domain pack** bundles a discipline's governance placements (`docs/governance/<pack>/governance.md`), rubrics, and reusable skills (`agents/skills/domain/*.md`).
 
-### Available packs in `co-agenticOS v1.4.0`
+### Available packs in `co-agenticOS v1.5.0`
 
 | Pack | Focus | Included Seed Skills |
 |---|---|---|

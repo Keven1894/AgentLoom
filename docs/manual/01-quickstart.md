@@ -111,7 +111,7 @@ Install the current release archive (check the [Releases page](https://github.co
 
 ```bash
 # Windows: replace .venv/bin/python with .venv\Scripts\python
-.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.12.0.tar.gz"
+.venv/bin/python -m pip install "agentloom[runtime] @ https://github.com/Keven1894/AgentLoom/archive/refs/tags/v3.13.0.tar.gz"
 ```
 
 ### 2. Initialize the instance (with optional domain packs)
@@ -124,7 +124,7 @@ Install the current release archive (check the [Releases page](https://github.co
 .venv/bin/agentloom init --name "My Lab Agent" --pack general --pack gis
 ```
 
-Available domain packs in `co-agenticOS v1.4.0`: `general`, `gis`, `digital-libraries`, `scientific-visualization`.
+Available domain packs in `co-agenticOS v1.5.0`: `general`, `gis`, `digital-libraries`, `scientific-visualization`.
 
 In one step, `agentloom init` creates:
 - All 7 knowledge-graph files under `agents/knowledge-graphs/` (`builder-*`, `domain-*`, `master-graph.json`);

@@ -23,8 +23,8 @@ First hit wins:
 ## What a download does
 
 ```text
-fetching co-agenticOS v1.4.0 from github.com ...
-  81 pack files, verified (bbb913448eb847fa…), cached in <cache>/packs/co-agenticOS/v1.4.0
+fetching co-agenticOS v1.5.0 from github.com ...
+  81 pack files, verified (5aec4cef92141e16…), cached in <cache>/packs/co-agenticOS/v1.5.0
 ```
 
 - **Only** `https` from `github.com` (and `codeload.github.com`, which it redirects to), within 60 seconds and 25 MB.

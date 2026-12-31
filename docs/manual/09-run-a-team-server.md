@@ -30,7 +30,7 @@ On the server:
 ```bash
 sudo -i
 apt-get update && apt-get install -y python3-venv
-V=0.13.0
+V=0.14.0
 python3 -m venv /opt/agentloom-team/versions/$V
 /opt/agentloom-team/versions/$V/bin/pip install \
   "agentloom-runtime[server] @ https://github.com/Keven1894/agentloom-runtime/archive/refs/tags/v$V.tar.gz"
@@ -138,7 +138,7 @@ them once more.
 ## 5. Upgrades
 
 ```bash
-agentloom-team-server upgrade 0.14.0
+agentloom-team-server upgrade 0.15.0        # the version you want
 ```
 
 It installs the new version beside the old one, makes a backup, switches, and checks that every service answers. If one
