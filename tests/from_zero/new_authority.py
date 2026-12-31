@@ -36,7 +36,9 @@ def known() -> bool:
 def main() -> int:
     if os.name != "nt" or os.environ.get("GITHUB_ACTIONS") != "true":
         sys.exit("only for GitHub's Windows machines: it removes certificate authorities")
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True)
+    # Started from PowerShell 7, Windows PowerShell inherits its module path and then has no Cert: drive.
+    env = {name: value for name, value in os.environ.items() if name.upper() != "PSMODULEPATH"}
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", FORGET], check=True, env=env)
     assert not known(), "this machine still knows the authority, so this proves nothing"
     done = subprocess.run([sys.executable, str(SCRIPT), "--device", "laptop", "--member", "ana", "--server", SITE],
                           stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
