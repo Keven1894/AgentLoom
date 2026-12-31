@@ -56,6 +56,9 @@ AgentLoom for a whole team, with agentloom-runtime 0.13.0.
   which halves a sync in Chinese, and when a large one fails the message names its size.
 - `agentloom kg sync` from an instance that has nothing of its own to publish yet says so and succeeds, instead of `an empty set
   would delete every row of this instance`. `agentloom doctor` does not ask for a sync then.
+- **`agentloom-skills export` finds more credentials**: GitLab, Google and temporary AWS keys, an AWS secret key, signed web tokens
+  (JWT), an address with a password in it, names such as `DB_PASSWORD`, and Chinese (`密码：`). It no longer refuses a value that
+  is read from the environment, or `your-…`.
 - The quickstart installed v3.7.0. A test now compares the version in every install command of the docs with the package.
 - The manual's menu had no entry for four guides: a team of instances, revising knowledge-graph nodes, runtime readiness and
   workspace routing.

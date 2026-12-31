@@ -65,15 +65,24 @@ MACHINE_PATH_RES = [
     re.compile(r"(?<![\w./-])/[a-z]/(?:projects|Users)/"),               # Git Bash drive paths
 ]
 SECRET_RES = [
-    re.compile(r"AKIA[0-9A-Z]{16}"),
-    re.compile(r"\b(?:ghp|gho|ghs|ghu)_[A-Za-z0-9]{30,}"),
+    re.compile(r"(?:AKIA|ASIA)[0-9A-Z]{16}"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{30,}"),
+    re.compile(r"\bgl(?:pat|dt|rt|ptt)-[A-Za-z0-9_.-]{20,}"),
+    re.compile(r"\b(?:ghp|gho|ghs|ghu|ghr)_[A-Za-z0-9]{30,}"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{30,}"),
     re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}"),
-    re.compile(r"\bxox[abps]-[A-Za-z0-9-]{10,}"),
+    re.compile(r"\bxox[abeprs]-[A-Za-z0-9-]{10,}"),
     re.compile(r"\bATATT[A-Za-z0-9_=-]{20,}"),
-    re.compile(r"\bals_[0-9a-f]{8}_[0-9a-f]{16,}"),
+    re.compile(r"\bals_[A-Za-z0-9_-]{16,}"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),  # a signed web token (JWT)
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    re.compile(r"(?i)\b(?:password|passwd|secret|api[_-]?key|token)\b\s*[:=]\s*['\"]?(?![<{$*])[^\s'\"<>{}`]{8,}"),
+    # an address with a password in it; user:password@ is how a guide writes it
+    re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@<>{}$'\"`]*:(?!(?:password|passwd|pass|pw|secret|token|[x.*]+)@)[^\s/@<>{}$'\"`]{3,}@"),
+    # also the end of a longer name: DB_PASSWORD, aws_secret_access_key
+    re.compile(r"(?i)(?<![A-Za-z0-9])(?:password|passwd|secret|api[_-]?key|access[_-]?key|token)\b['\"]?\s*[:=]\s*"
+               r"['\"]?(?![<{$*]|your[-_]|os\.|process\.env|getenv)[^\s'\"<>{}`]{8,}"),
+    re.compile(r"(?i)(?:(?:密码|口令|密钥|令牌)\s*(?:[:：=]|是|为)|(?:password|secret|key|token)\s*：)\s*"
+               r"['\"“]?(?![<{$*])[^\s'\"<>{}`\u0080-\uffff]{8,}"),
 ]
 BEHAVIOR_RES = [re.compile(r"\bbehavior:[a-z][\w:-]*"), re.compile(r"\]\([^)]*behaviors/[^)]*\)")]
 _LINK_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
@@ -111,8 +120,8 @@ def scan_text(text: str) -> list[str]:
             problems.append(f"line {_line_of(text, m.start())}: behavior reference {m.group(0)!r}")
     for rx in SECRET_RES:
         for m in rx.finditer(text):
-            problems.append(f"line {_line_of(text, m.start())}: looks like a credential "
-                            f"({m.group(0)[:6]}…)")
+            shown = m.group(0)[:6 if m.group(0).isascii() else 2]  # the name or the kind, hardly anything of the secret
+            problems.append(f"line {_line_of(text, m.start())}: looks like a credential ({shown}…)")
     return problems
 
 
