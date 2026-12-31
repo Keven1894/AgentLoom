@@ -61,6 +61,21 @@ jobs:
       - name: Run chapter 8 of the manual, word for word
         run: python tests/from_zero/join.py --runtime runtime.tar.gz
 
-      - name: Register from a Windows computer that does not know the certificate authority yet
-        if: runner.os == 'Windows'
+  new-authority:
+    name: Register from a Windows computer that does not know the certificate authority yet
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Forget the authority, then register
         run: python tests/from_zero/new_authority.py
+
+      - name: What this machine says (temporary)
+        if: failure()
+        run: python tests/from_zero/authority_report.py
